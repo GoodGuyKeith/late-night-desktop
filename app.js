@@ -227,8 +227,81 @@ $('#expand').onclick=expand;
 function plain(on){document.body.classList.toggle('plain-mode',on);$('#desk').hidden=on;$('#plain-page').hidden=!on;gameStates();$(on?'#return':'#plain').focus()}
 $('#plain').onclick=()=>plain(true);$('#return').onclick=()=>plain(false);
 let muted=true,playing=false,synth;
-function tone(){if(muted)return;try{synth??=new AudioContext();void synth.resume();const o=synth.createOscillator(),g=synth.createGain();o.type='sine';o.frequency.value=330;g.gain.setValueAtTime(.024,synth.currentTime);g.gain.exponentialRampToValueAtTime(.0001,synth.currentTime+.1);o.connect(g);g.connect(synth.destination);o.start();o.stop(synth.currentTime+.1)}catch{}}
-$('#sound').onclick=()=>{muted=!muted;$('#sound').classList.toggle('audible',!muted);$('#sound').title=muted?'Sound muted':'Interface sounds on';$('#sound').setAttribute('aria-label',muted?'Unmute sound':'Mute sound');$('#sound').setAttribute('aria-pressed',String(muted));tone()};
+// Render the switch, plastic shell and plate as short damped resonances.
+// Cache a few strikes per cap size. No recordings or microphone are needed.
+const switchSounds=new Map();
+let switchBus;
+function switchBuffer(ctx,size,up,variant){
+ const id=size*6+Number(up)*3+variant;
+ if(switchSounds.has(id))return switchSounds.get(id);
+ const rate=ctx.sampleRate,buffer=ctx.createBuffer(1,Math.ceil(rate*.128),rate);
+ const samples=buffer.getChannelData(0);
+ const pitch=[1,.894,.718][size]*(up?1.29:1)*(1+.018*(variant-1));
+ function impact(delay,strength){
+   const offset=Math.round(delay*rate);
+   let low=0,body=0,deep=0;
+   for(let i=offset;i<samples.length;i++){
+     const t=(i-offset)/rate;
+     const noise=Math.random()*2-1;
+     low+=.49*(noise-low);body+=.145*(low-body);
+     deep+=.052*(body-deep);
+     const tick=(low-body)*.92*Math.exp(-t*390)+1.18*(body-deep)*Math.exp(-t*96)
+       +deep*.73*Math.exp(-t*64);
+
+     const p=t*pitch*Math.PI*2;
+     const shell=.15*Math.sin(p*827)*Math.exp(-t*230)+.17*Math.sin(p*1553)*Math.exp(-t*348)
+       +.09*Math.sin(p*2941)*Math.exp(-t*680);
+     const plate=.126*Math.sin(p*359)*Math.exp(-t*127)+.074*Math.sin(p*497)*Math.exp(-t*96)
+       +.052*Math.sin(2*Math.PI*189*t)*Math.exp(-t*75);
+     samples[i]+=strength*(tick+shell+(up?.44:1)*plate)*(1-Math.exp(-t*12000));
+   }
+ }
+ impact(0,.26);
+ impact(up?.0028:.0054,1);
+ impact(.008+variant*.0007,.24);
+ impact(.014+variant*.0006,.13);
+ if(size)impact(.0107+.00065*variant,size===2?.43:.25);
+ switchSounds.set(id,buffer);
+ return buffer;
+}
+window.addEventListener('desk-switch',({detail:{size,up,pan}})=>{
+ if(muted||!synth||!switchBus)return;
+ try{
+   if(synth.state==='suspended')void synth.resume().catch(()=>{});
+   const source=synth.createBufferSource(),gain=synth.createGain();
+   source.buffer=switchBuffer(synth,size,up,Math.floor(Math.random()*3));
+   source.playbackRate.value=.98+Math.random()*.04;
+   gain.gain.value=(up?.082:.18)*(.93+Math.random()*.14);
+   source.connect(gain);
+   if(synth.createStereoPanner){
+     const stereo=synth.createStereoPanner();stereo.pan.value=pan;gain.connect(stereo);stereo.connect(switchBus);
+   }else gain.connect(switchBus);
+   source.start();
+ }catch{/* Audio is optional. Keyboard input and visuals still work. */}
+});
+function soundToggle(){
+ muted=!muted;
+ const button=$('#sound');
+ button.classList.toggle('audible',!muted);
+ button.title=muted?'Sound muted':'Interface sounds on';
+ button.setAttribute('aria-label',muted?'Unmute sound':'Mute sound');
+ button.setAttribute('aria-pressed',String(muted));
+ if(muted){
+   // Disconnect any strikes still ringing. Re-enabling uses a fresh bus.
+   switchBus?.disconnect();switchBus=null;
+   return;
+ }
+ try{
+   synth??=new AudioContext();
+   void synth.resume().catch(()=>{});
+   switchBus=synth.createGain();switchBus.connect(synth.destination);
+   const o=synth.createOscillator(),g=synth.createGain();
+   o.frequency.value=330;g.gain.setValueAtTime(.024,synth.currentTime);
+   g.gain.exponentialRampToValueAtTime(.0001,synth.currentTime+.1);
+   o.connect(g);g.connect(switchBus);o.start();o.stop(synth.currentTime+.1);
+ }catch{/* The desktop remains usable without Web Audio. */}
+}
+$('#sound').onclick=soundToggle;
 $('#record').onclick=()=>{playing=!playing;$('#record').classList.toggle('playing',playing);$('#record').setAttribute('aria-pressed',String(playing));$('#record').setAttribute('aria-label',playing?'Stop record':'Turn record on');$('#record-label').textContent=playing?'Record turning. No track loaded.':'Record stopped. No track loaded.';tone()};
 function time(){let d=new Date();$('#clock').textContent=d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});$('#clock').dateTime=d.toISOString()}time();setInterval(time,30000);
 document.addEventListener('keydown',e=>{if(e.defaultPrevented||e.isComposing||e.target.closest('textarea,.game-stage')||document.querySelector('dialog[open]')||e.key!=='Escape')return;if(document.body.classList.contains('plain-mode'))plain(false);else if(active)hideWindow(active);else if(document.body.classList.contains('expanded'))expand()});

@@ -1,6 +1,6 @@
 // One perspective camera owns the exterior, glass, furniture and miniatures.
 // The HTML operating system remains live and independently keyboard accessible.
-const host=document.getElementById('study-scene'),screen=document.querySelector('.desktop-screen');
+const host=document.getElementById('study-scene'),monitorFrame=document.querySelector('.monitor-frame');
 const phone=matchMedia('(max-width:700px)'),reduce=matchMedia('(prefers-reduced-motion:reduce)');
 const css=document.createElement('style');css.textContent=`
 #study-scene .physical-room{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -35,7 +35,7 @@ async function start(){
  if(!gl)throw new Error('WebGL 2 unavailable');
  renderer=new T.WebGLRenderer({canvas,context:gl,antialias:!mobile,alpha:false});renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.04;
  renderer.shadowMap.enabled=!mobile;renderer.shadowMap.type=T.PCFSoftShadowMap;
- const [{buildRoom},{buildProps},{buildCity}]=await Promise.all([import('./room.js'),import('./props.js'),import('./city.js')]);
+ const [{buildRoom},{buildProps},{buildCity}]=await Promise.all([import('./room.js?v=keys2'),import('./props.js'),import('./city.js')]);
  const scene=new T.Scene();scene.background=new T.Color(0x1a2941);scene.fog=new T.FogExp2(0x445575,.036);
  const eyeNormal=new T.Vector3(0,Math.sin(Math.PI/12),Math.cos(Math.PI/12)),D=1.8;
  const camera=new T.PerspectiveCamera(24,1,.015,150),refCamera=new T.PerspectiveCamera(24,1672/941,.015,150);
@@ -176,7 +176,8 @@ async function start(){
  }
  function layout(){
   if(document.body.classList.contains('expanded')||document.body.classList.contains('plain-mode'))return;
-  const W=host.clientWidth,H=host.clientHeight,R=screen.getBoundingClientRect();if(R.width<1||R.height<1)return;
+  // The desktop scales during Back to desk. Only its stationary frame defines the camera.
+  const W=host.clientWidth,H=host.clientHeight,R=monitorFrame.getBoundingClientRect();if(R.width<1||R.height<1)return;
   renderer.setPixelRatio(Math.min(devicePixelRatio||1,mobile?1.2:1.5));renderer.setSize(W,H,false);
   const h=.80*R.height/R.width;room.setScreen(h);calibrate(camera,W,H,R,room.screenCenter);city.fitWeather();
   const tiny=H>W;
@@ -220,7 +221,7 @@ async function start(){
   }
   scene.updateMatrixWorld(true);updateHit(W,H);refreshMirror();dirty=true;renderer.shadowMap.needsUpdate=true;
  }
- const change=()=>{layoutPending=true;dirty=true};const observer=new ResizeObserver(change);observer.observe(screen);observer.observe(host);const bodyObserver=new MutationObserver(change);bodyObserver.observe(document.body,{attributes:true,attributeFilter:['class']});
+ const change=()=>{layoutPending=true;dirty=true};const observer=new ResizeObserver(change);observer.observe(monitorFrame);observer.observe(host);const bodyObserver=new MutationObserver(change);bodyObserver.observe(document.body,{attributes:true,attributeFilter:['class']});
  const mq=()=>{canvas.dataset.motion=reduce.matches?'reduced':'ambient';change();};reduce.addEventListener('change',mq);mq();let visible=!document.hidden;
  const vis=()=>{visible=!document.hidden;prev=-1;dirty=true};document.addEventListener('visibilitychange',vis);
  function draw(ms){raf=requestAnimationFrame(draw);if(!visible)return;
@@ -234,8 +235,9 @@ async function start(){
   }if(wasHidden){wasHidden=false;layoutPending=true;dirty=true}
   if(layoutPending){layoutPending=false;layout()}
   const keyMotion=keys.updateKeys(ms,reduce.matches);
+  const lightMotion=keys.updateBar(ms,reduce.matches);
   if(keyMotion)renderer.shadowMap.needsUpdate=true;
-  if(reduce.matches&&!dirty&&!keyMotion)return;
+  if(reduce.matches){dirty=dirty||keyMotion||lightMotion;if(!dirty)return;}
   // Two 60Hz ticks may be stamped 33.3ms instead of 33.333ms.
   // A desktop-only tolerance avoids wasting a third tick; mobile keeps its budget.
   if(prev>=0&&ms-prev+(mobile?0:1)<1000/(mobile?22:30)&&!dirty)return;

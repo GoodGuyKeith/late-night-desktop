@@ -134,15 +134,54 @@ const stylusBody=cyl(stylus,0,.002,0,.0032,.0035,.143,mat(0xe5d9c5,.39),'Ceramic
 const tip=cyl(stylus,-.075,.002,0,.0003,.0034,.010,mat(0xe5d9c5,.46),'Stylus tip',16);tip.rotation.z=Math.PI/2;
 const keyboard=new T.Group();room.add(keyboard);keyboard.name='NUT65 · silver aluminium';keyboard.position.set(0,.75,.45);
 softBox(keyboard,0,.001,0,.768,.002,.197,.017,mat(0x2b2830,.91),'Wool desk mat');
-softBox(keyboard,0,.006,0,.746,.009,.177,.013,mat(0xababaf,.38,.65),'Graphite lower case');
-softBox(keyboard,0,.011,0,.745,.0024,.176,.012,mat(0xd1d4d7,.27,.75),'Polished silver seam');
-softBox(keyboard,0,.015,0,.744,.007,.175,.011,mat(0xcfd3d8,.42,.61),'Bead-blasted aluminium frame');
-softBox(keyboard,0,.018,0,.725,.003,.159,.006,mat(0x484950,.82),'Recessed switch plate');
-// Four diffusers in a dark channel, softly lit in the room palette.
+softBox(keyboard,0,.006,0,.746,.009,.177,.013,mat(0x929aa5,.34,.66),'Graphite lower case');
+softBox(keyboard,0,.011,0,.745,.0024,.176,.012,mat(0xf0ede7,.2,.8),'Polished silver seam');
+softBox(keyboard,0,.015,0,.744,.007,.175,.011,mat(0xc1c8d1,.31,.7),'Bead-blasted aluminium frame');
+softBox(keyboard,0,.018,0,.725,.003,.159,.006,mat(0x252530,.88),'Recessed switch plate');
+// A milled highlight on the front chamfer and a shadow line below the frame.
+box(keyboard,0,.017,.08755,.721,.0011,.0006,mat(0xe6e8ed,.23,.7),'Upper polished chamfer');
+box(keyboard,0,.0028,.088,.722,.0014,.0008,mat(0x303139,.61),'Lower case undercut');
+// Local amber strike, followed by a short cool falloff along the diffuser.
 box(keyboard,0,.0087,.0886,.709,.008,.0018,mat(0x232631,.42),'Recessed light strip');
+const diffusers=[],pulses=[];
+const glass=new T.MeshBasicMaterial({vertexColors:true,toneMapped:false});
 for(let j=0;j<4;j++){
- const light=[0xffd9a1,0xa8dce5,0xb6c6f5,0xffd9a1][j];
- box(keyboard,(j-1.5)*.176,.0087,.0897,.172,.0032,.0007,mat(light,.34,0,{emissive:light,emissiveIntensity:.72}),'Frosted light bar');
+ const x=(j-1.5)*.176;
+ const g=new T.BoxGeometry(.172,.0047,.0007,30,1,1);
+ const pos=g.attributes.position,base=new T.Color([0xb39676,0x709299,0x828da5,0xb39676][j]);
+ const colors=new T.BufferAttribute(new Float32Array(pos.count*3),3).setUsage(T.DynamicDrawUsage);
+ for(let i=0;i<pos.count;i++)colors.setXYZ(i,base.r,base.g,base.b);
+ g.setAttribute('color',colors);
+ const strip=mesh(g,glass,keyboard,x,.0087,.0897,'Frosted light bar');
+ strip.castShadow=strip.receiveShadow=false;
+ diffusers.push({pos,colors,base,x});
+}
+const amber=new T.Color(0xffedc1),ice=new T.Color(0x99e8ff),led=new T.Color();
+function updateBar(now,instant){
+ if(!pulses.length)return false;
+ const duration=instant?135:365;
+ while(pulses.length&&now-pulses[0].start>=duration)pulses.shift();
+ for(const {pos,colors,base,x} of diffusers){
+   for(let i=0;i<pos.count;i++){
+     let peak=0,wave=0;
+     for(const pulse of pulses){
+       const age=Math.max(0,now-pulse.start)/duration;
+       const distance=Math.abs(pos.getX(i)+x-pulse.x);
+       if(instant){
+         if(distance<.051)peak=1;
+       }else{
+         const fade=1-age*age;
+         peak=Math.max(peak,Math.exp(-distance*distance/.0038)*fade*fade);
+         const edge=(distance-.24*age)/.052;
+         wave=Math.max(wave,Math.exp(-edge*edge)*fade*.9);
+       }
+     }
+     led.copy(base).lerp(ice,wave).lerp(amber,peak);
+     colors.setXYZ(i,led.r,led.g,led.b);
+   }
+   colors.needsUpdate=true;
+ }
+ return true;
 }
 softBox(keyboard,.2128,.019,.062,.021,.0036,.031,.002,mat(0xb9bfc5,.41,.65),'Arrow cluster divider');
 // A 16-unit compact layout. Codes follow physical positions, independently
@@ -162,9 +201,9 @@ rows.forEach((row,r)=>{
    if(r===4&&code==='ArrowLeft')unit+=.5;
    const accent=code==='Escape'||code==='Enter';
    const mod=width!==1&&code!=='Space'||code.startsWith('Arrow')||unit===7;
-   const key={code,label,x:(unit+width/2)*pitch,z:(r-2)*.031,w:width*pitch-.0024,
-     y:.0295+[.0024,.0012,0,0,.0008][r],tilt:[.13,.09,.05,.015,-.025][r],
-     tint:new T.Color(accent?(code==='Escape'?0x747a83:0x797f87):mod?0xa6acb4:0xf5f6f6),
+   const key={code,label,x:(unit+width/2)*pitch,z:(r-2)*.031,w:width*pitch-.0034,
+     y:.0295+[.009,.0054,.0026,.0006,0][r],tilt:[.21,.145,.08,.025,-.03][r],
+     tint:new T.Color(accent?(code==='Escape'?0x747a83:0x797f87):mod?0xa2a7b0:0xeceeee),
      accent,travel:0,until:0,held:new Set()};
    byCode.set(code,key);slots.push(key);unit+=width;
  }
@@ -191,30 +230,32 @@ const atlas=texture(2048,1152,(c,w,h)=>{
 const positions=[],keyUV=[],faces=[],tints=[],owners=[];
 // Build rounded shells in metres so the spacebar has the same corner radius
 // as single keys. The last three contours form the shallow fingertip dish.
-const rings=[[0,-.007,.0026],[.0002,-.005,.0027],[.0023,.005,.0034],[.0031,.0066,.0037],
- [.0042,.0073,.0041],[.0054,.0074,.004],[.007,.0069,.0038],[.010,.0062,.0032]];
+const rings=[[0,-.009,.0021],[.0003,-.006,.0023],[.0028,.004,.0028],[.0036,.0069,.0033],
+ [.0045,.0081,.0037],[.0055,.0084,.0039],[.0066,.0077,.0036],[.010,.0062,.0032]];
 const sides=20;
 slots.forEach((key,index)=>{
  const first=positions.length/3,base=faces.length;
  const cos=Math.cos(key.tilt),sin=Math.sin(key.tilt);
  function vertex(x,y,z,shade){
+   // Convex spacebar, dished alphas, and shadowed skirts.
+   if(key.code==='Space'&&y>.004)y+=.0036*Math.max(0,1-Math.abs(z)/.01);
    positions.push(key.x+x,key.y+y*cos-z*sin,key.z+z*cos+y*sin);
    keyUV.push((index%8+.5+x/key.w*.94)/8,1-(Math.floor(index/8)+.5+z/.029*.94)/9);
    if(key.accent)tints.push(shade,shade,shade);else tints.push(key.tint.r*shade,key.tint.g*shade,key.tint.b*shade);
  }
  rings.forEach(([inset,y,r],row)=>{
-   const a=key.w/2-inset,b=.0146-inset;
+   const a=key.w/2-inset,b=.0141-inset;
    for(let i=0;i<sides;i++){
      const corner=Math.floor(i/5),angle=corner*Math.PI/2+(i%5)*Math.PI/8;
      vertex((corner===0||corner===3?1:-1)*(a-r)+r*Math.cos(angle),y,
-       (corner<2?1:-1)*(b-r)+r*Math.sin(angle),[.36,.56,.80,.93,1,1,1,1][row]);
+       (corner<2?1:-1)*(b-r)+r*Math.sin(angle),[.10,.22,.46,.68,.95,1,.95,.87][row]);
      if(row){
        const u=first+(row-1)*sides+i,v=first+(row-1)*sides+(i+1)%sides;
        faces.push(u,u+sides,v,v,u+sides,v+sides);
      }
    }
  });
- const centre=positions.length/3;vertex(0,.006,0,1);
+ const centre=positions.length/3;vertex(0,.0056,0,.87);
  for(let i=0;i<sides;i++)faces.push(centre,centre-sides+(i+1)%sides,centre-sides+i);
  for(let i=base;i<faces.length;i+=3)owners.push(key);
  key.first=first;key.end=positions.length/3;
@@ -224,17 +265,29 @@ const keyPosition=new T.Float32BufferAttribute(positions,3).setUsage(T.DynamicDr
 const keyColors=new T.Float32BufferAttribute(tints,3).setUsage(T.DynamicDrawUsage);
 keyG.setAttribute('position',keyPosition);keyG.setAttribute('uv',new T.Float32BufferAttribute(keyUV,2));
 keyG.setAttribute('color',keyColors);keyG.setIndex(faces);keyG.computeVertexNormals();keyG.computeBoundingSphere();keyG.boundingSphere.radius+=.01;
-const caps=mesh(keyG,mat(0xffffff,.53,.015,{map:atlas,vertexColors:true}),keyboard,0,0,0,'Sculpted PBT caps');
+const caps=mesh(keyG,mat(0xffffff,.42,.01,{map:atlas,vertexColors:true}),keyboard,0,0,0,'Sculpted PBT caps');
 const moving=new Set();
+function switchSound(key,up){
+ const size=key.w>.18?2:key.w>.069?1:0;
+ window.dispatchEvent(new CustomEvent('desk-switch',{detail:{size,up,pan:key.x*.52}}));
+}
 function press(code,source,now){
  const key=byCode.get(code);
  if(!key||key.held.has(source))return;
+ if(!key.held.size){
+   if(pulses.length===10)pulses.shift();
+   pulses.push({x:key.x,start:now});
+   switchSound(key,false);
+ }
  key.held.add(source);key.until=now+110;moving.add(key);
 }
-function release(code,source){byCode.get(code)?.held.delete(source)}
+function release(code,source){
+ const key=byCode.get(code);
+ if(key?.held.delete(source)&&!key.held.size)switchSound(key,true);
+}
 function resetKeys(){
  for(const key of moving){key.held.clear();key.until=0}
- updateKeys(Infinity,true);
+ updateKeys(Infinity,true);updateBar(Infinity,true);
 }
 function updateKeys(now,instant){
  if(!moving.size)return false;
@@ -260,7 +313,7 @@ function updateKeys(now,instant){
  }
  return changed;
 }
-keyboard.userData={press,release,resetKeys,updateKeys,hit(ray){
+keyboard.userData={press,release,resetKeys,updateKeys,updateBar,hit(ray){
  const hit=ray.intersectObject(caps,false)[0];return hit&&owners[hit.faceIndex].code;
 }};
 // Small hand-thrown planter. Measurements below are in metres.
