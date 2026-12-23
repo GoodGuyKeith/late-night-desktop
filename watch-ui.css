@@ -107,3 +107,5 @@ body.physical-room-on .wi-desk span{display:none}
 .wi-inspect.carrying article{pointer-events:none}
 .wi-inspect:not(.carrying) :is(header,footer){transition:opacity .18s}
 @media(prefers-reduced-motion:reduce){.wi-inspect:not(.carrying) :is(header,footer){transition:none}}
+
+.wi-inspect.carrying .wi-stage canvas{position:fixed;inset:0;width:100vw;height:100dvh}

@@ -35,7 +35,7 @@ async function start(){
  if(!gl)throw new Error('WebGL 2 unavailable');
  renderer=new T.WebGLRenderer({canvas,context:gl,antialias:!mobile,alpha:false});renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.04;
  renderer.shadowMap.enabled=!mobile;renderer.shadowMap.type=T.PCFSoftShadowMap;
- const [{buildRoom},{buildProps},{buildCity}]=await Promise.all([import('./room.js?v=keys3'),import('./props.js'),import('./city.js')]);
+ const [{buildRoom},{buildProps},{buildCity}]=await Promise.all([import('./room.js?v=keys3'),import('./props.js?v=ink1'),import('./city.js')]);
  const scene=new T.Scene();scene.background=new T.Color(0x1a2941);scene.fog=new T.FogExp2(0x445575,.036);
  const eyeNormal=new T.Vector3(0,Math.sin(Math.PI/12),Math.cos(Math.PI/12)),D=1.8;
  const camera=new T.PerspectiveCamera(24,1,.015,150),refCamera=new T.PerspectiveCamera(24,1672/941,.015,150);
@@ -156,16 +156,25 @@ async function start(){
   const {id,g,ao}=item,btn=document.querySelector('[data-desk-item="'+id+'"]');if(!btn)continue;
   item.btn=btn;
   btn.deskPose=()=>{
+    g.updateWorldMatrix(true,false);
     const center=new T.Vector3(0,id==='car'?.44:id==='pen'?.184:0,0).applyMatrix4(g.matrixWorld);
     const distance=-center.clone().applyMatrix4(camera.matrixWorldInverse).z;
     center.project(camera);
     return {x:(center.x+1)*W/2,y:(1-center.y)*H/2,
       scale:H*camera.projectionMatrix.elements[5]*g.scale.x/(2*distance),
-      q:camera.quaternion.clone().invert().multiply(g.quaternion)};
+      contact:1-item.hover*.55,q:camera.quaternion.clone().invert().multiply(g.quaternion)};
+  };
+  // Retain the contact shadow until the miniature has cleared the desk.
+  const contact=id==='pen'?.56:id==='car'?.92:.87;
+  btn.shadowAt=amount=>{
+    ao.visible=amount>0;
+    ao.material.opacity=contact*amount;
+    renderer.render(scene,camera);
   };
   btn.lift=out=>{
-    g.visible=ao.visible=!out;
-    if(out){item.hover=0;g.position.y=item.base;g.quaternion.copy(item.rotation);ao.material.opacity=id==='pen'?.56:.88}
+    g.visible=!out;
+    if(!out){ao.visible=true;ao.material.opacity=contact}
+    if(out){item.hover=0;g.position.y=item.base;g.quaternion.copy(item.rotation)}
     renderer.shadowMap.needsUpdate=true;
     refreshMirror();renderer.render(scene,camera);dirty=true;
   };
@@ -175,6 +184,18 @@ async function start(){
   }
  }
  function layout(){
+  const outside=document.body.classList.contains('looking-out');
+  room.room.visible=props.group.visible=!outside;
+  for(const {ao,g} of items)ao.visible=!outside&&g.visible;
+  if(outside){
+    const w=host.clientWidth,h=host.clientHeight;
+    renderer.setPixelRatio(Math.min(devicePixelRatio||1,mobile?1.2:1.5));renderer.setSize(w,h,false);
+    // Frame the railway on portrait displays and show both streets on wide screens.
+    const scale=Math.max(w/2050,h/740);
+    const centre=836+Math.max(0,1-w/(scale*1570))*730;
+    calibrate(camera,w,h,{left:w/2+(324-centre)*scale,top:h/2+(111-300)*scale,width:1024*scale,height:540*scale},new T.Vector3(0,1.074,0));
+    city.fitWeather();resetKeyboard();dirty=true;return;
+  }
   if(document.body.classList.contains('expanded')||document.body.classList.contains('plain-mode'))return;
   // The desktop scales during Back to desk. Only its stationary frame defines the camera.
   const W=host.clientWidth,H=host.clientHeight,R=monitorFrame.getBoundingClientRect();if(R.width<1||R.height<1)return;
@@ -225,7 +246,7 @@ async function start(){
  const mq=()=>{canvas.dataset.motion=reduce.matches?'reduced':'ambient';change();};reduce.addEventListener('change',mq);mq();let visible=!document.hidden;
  const vis=()=>{visible=!document.hidden;prev=-1;dirty=true};document.addEventListener('visibilitychange',vis);
  function draw(ms){raf=requestAnimationFrame(draw);if(!visible)return;
-  const hidden=document.body.classList.contains('expanded')||document.body.classList.contains('plain-mode')||document.querySelector('dialog.wi-inspect[open]');
+  const hidden=document.body.classList.contains('asleep')||document.body.matches('.expanded:not(.looking-out)')||document.body.classList.contains('plain-mode')||document.querySelector('dialog.wi-inspect[open]');
   if(hidden){
     if(!wasHidden)resetKeyboard();
     if(layoutPending&&document.querySelector('dialog.wi-inspect[open]')){
@@ -255,7 +276,7 @@ async function start(){
       if(id==='pen')g.rotateX(-.35*t);
       else if(id==='car'){g.rotateY(-.075*t);g.position.y=item.base+t*.002}
       else g.rotateY(.13*t);
-      ao.material.opacity=(id==='pen'?.56:.88)*(1-t*.55);renderer.shadowMap.needsUpdate=true;
+      ao.material.opacity=(id==='pen'?.56:id==='car'?.92:.87)*(1-t*.55);renderer.shadowMap.needsUpdate=true;
     }
   }
   if(room.plant.userData.flex(dt,reduce.matches))renderer.shadowMap.needsUpdate=true;

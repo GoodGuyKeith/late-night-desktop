@@ -1,4 +1,4 @@
-const css=document.createElement('link');css.rel='stylesheet';css.href=new URL('./watch-ui.css',import.meta.url);document.head.append(css);
+const css=document.createElement('link');css.rel='stylesheet';css.href=new URL('./watch-ui.css?v=ink1',import.meta.url);document.head.append(css);
 const svg='<svg viewBox="0 0 80 145" aria-hidden="true"><defs><linearGradient id="wi-metal"><stop stop-color="#626360"/><stop offset=".27" stop-color="#b3aba0"/><stop offset=".5" stop-color="#666966"/><stop offset=".83" stop-color="#a7a39c"/><stop offset="1" stop-color="#6c6962"/></linearGradient></defs><g stroke="#514f4d" fill="url(#wi-metal)"><rect x="25" y="4" width="30" height="137" rx="6"/><path d="M26 13h28m-28 9h28m-28 9h28m-28 9h28m-28 65h28m-28 9h28m-28 9h28m-28 9h28"/><rect x="66" y="65" width="6" height="10" rx="2"/><circle cx="40" cy="71" r="31"/></g><circle cx="40" cy="71" r="25.5" fill="#222824" stroke="#e2d9c9"/><g stroke="#d7cdb6" stroke-width="2"><path d="M40 48v5m0 37v5M17 71h5m36 0h5M40 71l-9-9m9 9 14-10"/></g><circle cx="40" cy="71" r="2" fill="#c9af86"/></svg>';
 const desk=document.createElement('button');desk.className='wi-desk';desk.type='button';desk.setAttribute('aria-label','Inspect the watch on the desk');desk.innerHTML='<img src="./watch-desk.webp" alt="" draggable="false"><span>Inspect watch</span>';document.querySelector('#desk').append(desk);
 const plain=document.createElement('button');plain.type='button';plain.className='wi-plain';plain.textContent='Inspect the watch prototype';document.querySelector('#plain-page').append(plain);
@@ -96,9 +96,13 @@ function paint(){
   if(!dlg.open||!model)return;
   const w=stage.clientWidth,h=stage.clientHeight;
   if(!w||!h)return;
-  if(cam.width!==w||cam.height!==h){
-    renderer.setSize(w,h,false);
-    cam.width=w;cam.height=h;
+  // Keep the inspection framing, extending the frustum through the UI margins
+  // during travel so a low desk position never clips the model.
+  const moving=dlg.classList.contains('carrying');
+  const r=stage.getBoundingClientRect(),cw=moving?innerWidth:w,ch=moving?innerHeight:h;
+  if(cam.width!==cw||cam.height!==ch){
+    renderer.setSize(cw,ch,false);
+    cam.width=cw;cam.height=ch;
   }
   const aspect=w/h;
   const portrait=clamp((1.38-aspect)/.57,0,1);
@@ -122,6 +126,11 @@ function paint(){
       (extent*Math.cos(a)+narrow*Math.sin(a))/aspect)/zoom;
   }
   cam.top=height/2;cam.bottom=-cam.top;cam.right=cam.top*aspect;cam.left=-cam.right;
+  if(moving){
+    const unit=height/h;
+    cam.left-=r.left*unit;cam.top+=r.top*unit;
+    cam.right=cam.left+cw*unit;cam.bottom=cam.top-ch*unit;
+  }
   cam.updateProjectionMatrix();
   const angle=progress(clamp(spread*1.55,0,1))*(1-focusAmount);
   model.rotation.set(tilt-.075*angle,spin-.635*angle,-.16+angle*(.07-portrait*1.37),'ZYX');
@@ -150,12 +159,14 @@ function paint(){
   }
   model.scale.setScalar(1);
   if(pose&&travel<1){
-    const r=stage.getBoundingClientRect(),u=1-travel,px=height/h;
+    const u=1-travel,px=height/h;
     model.quaternion.slerp(pose.q,u);
-    model.scale.setScalar(travel+u*pose.scale*px);
+    const size=travel*(.55+.45*travel);
+    model.scale.setScalar(size+(1-size)*pose.scale*px);
     model.position.set((pose.x-r.left-w*.5)*px*u,
-      (r.top+h*.5-pose.y)*px*u+.105*height*Math.sin(travel*Math.PI),0);
+      (r.top+h*.5-pose.y)*px*u+.105*height*Math.sin(travel*Math.PI)*u,0);
   }
+  renderer.toneMappingExposure=.97-(kind==='car'?.05:.14)*(1-travel);
   renderer.render(scene,cam);
   if(!prop)shadeDesk(parts,w,h,height);
 }
@@ -302,7 +313,7 @@ function lightRoom(T,plate){
 async function init(){if(loading)return loading;return loading=(async()=>{try{const [T,{createWatchModel}]=await Promise.all([import('./vendor/three.module.min.js'),import('./watch-model.js')]);renderer=new T.WebGLRenderer({alpha:true,antialias:true});renderer.setPixelRatio(Math.min(Math.max(devicePixelRatio,1.45),2));renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.97;scene=new T.Scene();cam=new T.OrthographicCamera(-3,3,3,-3,.1,50);cam.position.z=12;
 lightRoom(T,studioBackdrop());
 T3=T;
-({inspectProp}=await import('./src/scene/props.js'));
+({inspectProp}=await import('./src/scene/props.js?v=ink1'));
 model=createWatchModel(T,true);models.set('watch',model);
 ray=new T.Raycaster();stagePoint=new T.Vector2();
 model.userData.parts.forEach((g,i)=>chooser.add(new Option(g.name,i)));
@@ -315,7 +326,7 @@ function reset(){
   separate(0,true);
 }
 let busy=false,travel=1,pose=null,kind='watch',T3,inspectProp;
-const models=new Map(),names={watch:'Overseas Dual Time',pen:'Century #3776',car:'SF-26 study'};
+const models=new Map(),names={watch:'Overseas Dual Time',pen:'Platinum #3776 Century',car:'SF-26 study'};
 function mount(id){
   if(model)scene.remove(model);
   kind=id;
@@ -326,17 +337,24 @@ function mount(id){
   ground.hidden=id!=='watch';
 }
 function transfer(out){
-  const duration=reduce.matches||!pose?0:out?580:510;
+  const duration=reduce.matches||!pose?0:out?680:610;
   const start=performance.now();
+  let width=innerWidth,height=innerHeight,shadow=-1;
   busy=true;dlg.classList.add('carrying');
   function step(now){
     const t=duration?clamp((now-start)/duration,0,1):1;
     travel=progress(out?t:1-t);
-    dlg.style.setProperty('--carry',travel);
+    if(width!==innerWidth||height!==innerHeight){
+      width=innerWidth;height=innerHeight;pose=origin.deskPose?.();
+    }
+    const contact=(pose?.contact??1)*(1-progress(Math.min(1,travel/.16)));
+    if(shadow!==contact){origin.shadowAt?.(contact);shadow=contact}
+    dlg.style.setProperty('--carry',progress(travel));
     paint();
     if(t<1){requestAnimationFrame(step);return}
     if(!out){origin.lift?.(false);dlg.close()}
     dlg.classList.remove('carrying');busy=false;
+    if(out)paint();
   }
   step(start);
 }
@@ -367,7 +385,7 @@ function putDown(){
     }
     pose=origin.deskPose?.();transfer(false);
   };
-  if(needJoin){animate();requestAnimationFrame(join)}else transfer(false);
+  if(needJoin){animate();requestAnimationFrame(join)}else join();
 }
 dlg.oncancel=e=>{e.preventDefault();putDown()};
 // Prepare on intent without ever replacing the desk with a loading screen.

@@ -63,22 +63,24 @@ function builder(T, name) {
 }
 
 function fountainPen(T,low){
-  const b=builder(T,'Capped fountain pen · lacquer and champagne brass'),n=low?20:40;
-  const lacquer=b.mat('Brown-black polished lacquer',0x100f19,.11,.17,.86);
-  const gold=b.mat('Champagne brass',0xc39555,.79,.22);
-  const bright=b.mat('Bright cut brass',0xe5b874,.84,.17);
+  const b=builder(T,'Platinum #3776 Century · black resin and gold'),n=low?32:80;
+  const lacquer=b.mat('Polished black resin',0x07070a,.04,.23,.94);
+  const gold=b.mat('Gold trim',0xe5ae55,.86,.23);
+  const bright=b.mat('Polished gold bevel',0xffda88,.88,.15);
   const ebon=b.mat('Ebony finial',0x191415,.17,.25,.47);
   function turn(m,profile){
-    b.add(loft(T,profile.map(([x,r])=>[x,.184,0,r,r]),n),m);
+    const rings=profile.map(([x,r])=>new T.Vector2(r,x));
+    b.add(new T.LatheGeometry(rings,n).rotateZ(-Math.PI/2),m,0,.184);
+
   }
   b.section("Barrel");
-  turn(lacquer,[[-1.9,.012],[-1.884,.048],[-1.853,.071],[-1.77,.098],[-1.55,.132],[-1.27,.145],[-.85,.154],[-.35,.159],[.04,.159],[.16,.151]]);
+  turn(lacquer,[[-1.9,0],[-1.884,.048],[-1.853,.071],[-1.77,.098],[-1.55,.132],[-1.27,.145],[-.85,.154],[-.35,.159],[.04,.159],[.16,.151],[.16,.122],[.08,.122]]);
   turn(gold,[[-1.584,.129],[-1.571,.133],[-1.544,.135],[-1.534,.133]]);
   b.section("Grip and nib");
-  turn(lacquer,[[.06,.133],[.18,.136],[.28,.115],[.48,.098],[.57,.104],[.6,.108],[.61,.086]]);
+  turn(lacquer,[[.06,0],[.06,.133],[.18,.136],[.28,.115],[.48,.098],[.57,.104],[.6,.108],[.61,.086],[.61,0]]);
   for(let j=0;j<7;j++)turn(ebon,[[.13+j*.014,.137],[.136+j*.014,.143],[.142+j*.014,.137]]);
   turn(gold,[[.573,.108],[.59,.11],[.6,.105]]);
-  turn(ebon,[[.6,.064],[.79,.064],[.94,.026]]);
+  turn(ebon,[[.6,.064],[.79,.064],[.94,.026],[.94,0]]);
   for(let i=0;i<12;i++)turn(ebon,[[.61+i*.021,.066],[.615+i*.021,.078],[.622+i*.021,.066]]);
   // Two curved tines, the slit, breather and exposed feed.
   for(const side of [-1,1]){
@@ -94,20 +96,50 @@ function fountainPen(T,low){
     b.beam([.62,.252,side*.052],[.775,.255,side*.07],.003,bright);
     b.beam([.775,.255,side*.07],[.948,.247,side*.019],.003,bright);
   }
-  b.add(new T.SphereGeometry(.015,12,8),ebon,.828,.262,0);
+  // Heart breather and the engraved shoulders of the nib.
+  const heart=new T.Shape();
+  heart.moveTo(.022,0);
+  heart.bezierCurveTo(.002,.01,-.021,.031,-.018,.009);
+  heart.quadraticCurveTo(-.017,.003,-.011,0);
+  heart.bezierCurveTo(-.031,-.017,-.008,-.031,.022,0);
+  const ink=b.mat('Recessed engraving',0x38200b,.12,.46);
+  ink.side=T.DoubleSide;
+  b.add(new T.ShapeGeometry(heart).rotateX(-Math.PI/2),ink,.818,.264,0);
+  // Fine incised 14K mark across the curved surface.
+  const strokes=[[[0,1],[1,2],[1,0]],[[2,2],[2,1],[3,1]],[[3,2],[3,0]],
+    [[4,0],[4,2]],[[5,2],[4,1],[5,0]]];
+  const mark=([u,v])=>[.7+.014*v,.266-.045*((u-2.5)*.014/.115)**2,(u-2.5)*.014];
+  for(const stroke of strokes)for(let i=1;i<stroke.length;i++)b.beam(mark(stroke[i-1]),mark(stroke[i]),.0016,ink);
   b.add(new T.SphereGeometry(.013,12,8),bright,1.095,.232,0);
   b.section("Cap");
-  // Inner lip and a narrow shadow line at the open end of the cap.
-  b.add(new T.TorusGeometry(.149,.011,8,40).rotateY(Math.PI/2),gold,.017,.184,0);
-  turn(gold,[[.02,.154],[.034,.169],[.055,.180],[.117,.180],[.142,.171]]);
-  turn(lacquer,[[.131,.172],[.151,.178],[.37,.182],[1.1,.179],[1.47,.171],[1.58,.16],[1.64,.149]]);
-  turn(bright,[[.183,.178],[.19,.182],[.206,.182],[.211,.179]]);
-  turn(gold,[[.251,.18],[.254,.183],[.267,.183],[.271,.18]]);
-  turn(gold,[[1.536,.166],[1.55,.17],[1.583,.166],[1.6,.157]]);
-  turn(ebon,[[1.587,.157],[1.641,.148],[1.704,.122],[1.748,.09],[1.781,.05],[1.792,.008]]);
-  for(const x of [.035,.122,.24,1.549])turn(bright,[[x,.176],[x+.006,.18],[x+.011,.174]]);
-  b.add(loft(T,[[.38,.339,.022,.032,.027],[.425,.364,.022,.043,.03],[.48,.377,.022,.032,.016],[1.26,.373,.022,.043,.013],[1.49,.36,.022,.054,.023],[1.556,.33,.022,.051,.02]],18),bright);
-  return b.finish();
+  // A continuous hollow shell, including the rolled open lip and inner wall.
+  turn(lacquer,[[1.61,0],[1.59,.115],[1.43,.149],[.03,.16],[.018,.163],
+    [.015,.169],[.02,.175],[.035,.178],[.37,.182],[1.08,.179],[1.43,.171],[1.55,.162],
+    [1.61,.152],[1.68,.132],[1.734,.101],[1.769,.067],[1.787,.034],[1.792,0]]);
+  const ring=(x,r,width)=>turn(bright,[[x,r-.006],[x+.003,r],[x+width-.003,r],[x+width,r-.006]]);
+  ring(.048,.182,.014);ring(.214,.184,.017);ring(1.512,.17,.044);
+  turn(gold,[[.076,.177],[.08,.183],[.088,.185],[.188,.185],[.196,.182],[.2,.178]]);
+  ring(.08,.186,.012);ring(.184,.186,.012);
+  // Arched spring clip with a folded heel and a rounded contact bead.
+  b.add(loft(T,[[.386,.371,0,.006,.005],[.399,.374,0,.032,.013],
+    [.43,.38,0,.042,.015],[.54,.389,0,.036,.012],[.88,.393,0,.032,.01],
+    [1.28,.391,0,.043,.012],[1.46,.384,0,.053,.015],[1.514,.372,0,.055,.018],
+    [1.536,.355,0,.053,.02],[1.54,.339,0,.048,.012]],24),bright);
+  b.add(new T.SphereGeometry(.026,20,12).scale(1.4,1,1),gold,.43,.381,0);
+  const model=b.finish();
+  if(!low&&typeof document!=='undefined'){
+    // Wrap lettering around the band so the inscription follows its reflections.
+    const canvas=document.createElement('canvas');canvas.width=2048;canvas.height=160;
+    const ctx=canvas.getContext('2d');
+    ctx.fillStyle='#442606';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.font='bold 76px Georgia, serif';
+    for(const x of [512,1536])ctx.fillText('PLATINUM  •  #3776  •  JAPAN',x,82,930);
+    const map=new T.CanvasTexture(canvas);map.anisotropy=4;map.colorSpace=T.SRGBColorSpace;
+    const band=new T.LatheGeometry([new T.Vector2(.1852,.093),new T.Vector2(.1852,.183)],n);
+    const text=new T.Mesh(band.rotateZ(-Math.PI/2),new T.MeshStandardMaterial({map,alphaTest:.35,roughness:.4}));
+    text.position.y=.184;model.getObjectByName('Cap').add(text);
+  }
+  return model;
 }
 
 function racingMiniature(T,low){

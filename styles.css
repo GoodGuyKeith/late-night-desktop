@@ -222,3 +222,37 @@
 @container (max-width:470px){.work-spread{display:block}.exhibit,.exhibit:not(.exhibit-notes){width:100%;grid-template-columns:36% minmax(0,1fr);gap:10px;margin-bottom:9px}.exhibit .gallery-art svg{height:100%;min-height:80px}.exhibit-notes{grid-template-columns:43% minmax(0,1fr)}.exhibit-copy small{font-size:8px}.exhibit-copy em{font-size:13px}.work-gallery header{display:block}}
 
 .slot-study{width:100%;margin:7px 0;border-collapse:collapse;font:12px/1.5 ui-monospace,monospace}.slot-study :is(td,th){padding:4px 5px;text-align:left;border-bottom:1px solid #bdc7b9}.slot-study td{color:#345748;background:#e2e9d8}.slot-study tbody tr:nth-child(2) td:last-child{color:#725d32;background:#efe7cd}.slot-study tbody tr:nth-child(3) td:first-of-type{color:#784e41;background:#f0ddd1}
+
+/* The menu keeps its icon controls available in the compact desktop. */
+.menu #outside,.menu #power,#city-view button,#wake{display:inline-flex;align-items:center;justify-content:center;gap:.45em}
+.menu #power{margin-left:.55em;border-left:1px solid #fff2;padding-inline:.85em}
+.menu #power:hover{background:#713c39}
+#outside svg,#power svg,#wake svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+@container(max-width:680px){
+ .menu #outside span,.menu time{display:none}
+ .desktop-screen .menu button{padding-inline:.45em}
+}
+.desktop-screen.single-pane .menu{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,3fr);gap:3px;padding:0 3px}
+.desktop-screen.single-pane .menu .work-links{display:none}
+.desktop-screen.single-pane .menu .os-switch{width:100%;max-width:100%;min-width:0}
+.desktop-screen.single-pane .menu>div{display:grid;grid-template-columns:repeat(5,1fr);width:100%;gap:0}
+.desktop-screen.single-pane .menu #power,.desktop-screen.single-pane .menu>div button{min-width:0;width:100%;padding:0;margin:0;justify-content:center}
+.desktop-screen.single-pane .menu :is(time,#outside span,.expand-label){display:none}
+body.looking-out #desk,body.looking-out [data-desk-item]{visibility:hidden}
+body.looking-out #study-scene{visibility:visible!important}
+body.looking-out:not(.physical-room-on) #study-scene{transform-origin:50% 0;transform:scale(1.43)}
+#city-view,#sleep-view{width:100%;height:100%;max-width:none;max-height:none;inset:0;margin:0;padding:0;border:0;background:transparent;color:#fff;overflow:hidden}
+#city-view::backdrop,#sleep-view::backdrop{background:transparent}
+#city-view button,#wake{min-height:44px;border-radius:24px;padding:0 18px;border:1px solid #f0ecd744;background:#101823c9;color:#fff8ee;backdrop-filter:blur(12px);font:500 14px system-ui;cursor:pointer}
+#city-view button{position:absolute;top:max(20px,env(safe-area-inset-top));left:max(20px,env(safe-area-inset-left))}
+#city-view button span{font-size:20px}
+#sleep-view[open]{display:grid;place-items:center;background:radial-gradient(ellipse at center,#111825,#040609 69%)}
+#wake svg{width:21px;height:21px;color:#ffdbab}
+#city-view button:hover,#wake:hover{background:#263343}
+#city-view button:focus-visible,#wake:focus-visible{outline:2px solid #ffdea4;outline-offset:4px}
+@media(prefers-reduced-motion:no-preference){
+ body.looking-out #study-scene,#sleep-view[open]{animation:window-light .42s ease-out}
+ @keyframes window-light{from{filter:brightness(.4)}to{filter:brightness(1)}}
+}
+
+body.looking-out #desk{opacity:0;pointer-events:none}

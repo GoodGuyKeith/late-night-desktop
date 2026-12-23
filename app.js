@@ -220,10 +220,36 @@ items.slice(0,6).forEach(([name,type,content],i)=>{const b=document.createElemen
 function portfolio(page){openFile(0);windows.get(0).showCase(page,true)}
 $('#about-work').onclick=()=>openFile(8);$('#view-work').onclick=()=>portfolio('gallery');
 reflow();
-function expand(){const on=document.body.classList.toggle('expanded');$('.expand-label').textContent=on?'Back to desk':'Expand';$('#expand').setAttribute('aria-pressed',String(on));reflow();
+function expand(){const on=document.body.classList.toggle('expanded');$('.expand-label').textContent=on?'Back to desk':'Expand';$('#expand').setAttribute('aria-label',on?'Back to desk':'Expand');$('#expand').setAttribute('aria-pressed',String(on));reflow();
   animate(desktop,[{opacity:.35,transform:'scale(.96)'},{opacity:1,transform:'none'}],310);
 }
 $('#expand').onclick=expand;
+const cityView=$('#city-view'),sleepView=$('#sleep-view');
+$('#outside').onclick=()=>{
+ document.body.classList.add('looking-out');
+ cityView.showModal();
+};
+function backInside(){
+ document.body.classList.remove('looking-out');
+ cityView.close();
+ $('#outside').focus({preventScroll:true});
+}
+$('#back-inside').onclick=backInside;
+cityView.oncancel=e=>{e.preventDefault();backInside()};
+$('#power').onclick=()=>{
+ // Keep a reversible sleep state in the current tab if close is disallowed.
+ document.body.classList.add('asleep');
+ sleepView.showModal();
+ if(synth)void synth.suspend().catch(()=>{});
+ window.close();
+};
+sleepView.oncancel=e=>e.preventDefault();
+$('#wake').onclick=()=>{
+ document.body.classList.remove('asleep');
+ sleepView.close();
+ if(synth&&!muted)void synth.resume().catch(()=>{});
+ $('#outside').focus({preventScroll:true});
+};
 function plain(on){document.body.classList.toggle('plain-mode',on);$('#desk').hidden=on;$('#plain-page').hidden=!on;gameStates();$(on?'#return':'#plain').focus()}
 $('#plain').onclick=()=>plain(true);$('#return').onclick=()=>plain(false);
 let muted=true,playing=false,synth;
@@ -302,6 +328,6 @@ function soundToggle(){
  }catch{/* The desktop remains usable without Web Audio. */}
 }
 $('#sound').onclick=soundToggle;
-$('#record').onclick=()=>{playing=!playing;$('#record').classList.toggle('playing',playing);$('#record').setAttribute('aria-pressed',String(playing));$('#record').setAttribute('aria-label',playing?'Stop record':'Turn record on');$('#record-label').textContent=playing?'Record turning. No track loaded.':'Record stopped. No track loaded.';tone()};
+$('#record').onclick=()=>{playing=!playing;$('#record').classList.toggle('playing',playing);$('#record').setAttribute('aria-pressed',String(playing));$('#record').setAttribute('aria-label',playing?'Stop record':'Turn record on');$('#record-label').textContent=playing?'Record turning. No track loaded.':'Record stopped. No track loaded.';};
 function time(){let d=new Date();$('#clock').textContent=d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});$('#clock').dateTime=d.toISOString()}time();setInterval(time,30000);
 document.addEventListener('keydown',e=>{if(e.defaultPrevented||e.isComposing||e.target.closest('textarea,.game-stage')||document.querySelector('dialog[open]')||e.key!=='Escape')return;if(document.body.classList.contains('plain-mode'))plain(false);else if(active)hideWindow(active);else if(document.body.classList.contains('expanded'))expand()});
