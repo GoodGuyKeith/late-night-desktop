@@ -295,9 +295,10 @@ body.looking-out:not(.physical-room-on) #study-scene{transform-origin:50% 0;tran
  .work-gallery .exhibit-copy strong{font:500 clamp(17px,3.3cqw,25px)/1.08 Georgia,serif;letter-spacing:-.035em}
  .work-gallery .exhibit-copy strong:after{content:' ↗';font:12px/1 system-ui,sans-serif;color:#516984}
  .work-gallery .exhibit-copy em{font:italic 13px/1.22 Georgia,serif}.work-gallery .exhibit-credit{font:10px/1.25 system-ui,sans-serif}
- .work-gallery .open-case{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
- .work-gallery .demo-link{margin: auto 0 0;min-height:38px;padding:5px 12px}
- .work-gallery .gallery-credit{font-size:9px;margin:2px 0 0;line-height:1.2}
+ .work-gallery .open-case{position:static;width:auto;height:auto;overflow:visible;clip-path:none}
+ .work-gallery .gallery-actions{margin-top:auto;display:grid;grid-template-rows:auto minmax(24px,auto);justify-items:start;align-items:start;gap:3px;width:100%}
+ .work-gallery .demo-link{margin:0;min-height:38px;padding:5px 12px}
+ .work-gallery .gallery-credit{font-size:9px;margin:0;line-height:1.2}
 }
 @container (min-width:480px){
  .work-gallery .work-spread{grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(8px,2.1cqw,20px)}
@@ -324,3 +325,121 @@ body.looking-out #desk{opacity:0;pointer-events:none}
 .desktop-screen .file-window:not(.is-readme) .paper.terminal-stage{padding:0;min-height:0;overflow:auto;background:#14211e}
 
 :is(.casebook,.profile-record) :is(a,button,summary):focus-visible{outline:2px solid #345d93;outline-offset:2px}
+
+/* Power anchors the menu; tools share one type scale in both desktop modes. */
+.desktop-screen .menu,.desktop-screen.single-pane .menu{display:flex;align-items:center;justify-content:flex-start;gap:0;padding-left:0}
+.desktop-screen .menu :is(button,select,time){font:inherit;letter-spacing:inherit}
+.desktop-screen .menu time{font-variant-numeric:tabular-nums}
+.desktop-screen .menu #power,.desktop-screen.single-pane .menu #power{flex:0 0 auto;width:auto;min-width:30px;margin:0;padding:0 .65em;border-left:0;border-right:1px solid #fff2}
+.desktop-screen.single-pane .menu{font-size:clamp(11px,3cqw,13px)}
+.desktop-screen.single-pane .menu .os-switch{font:inherit;letter-spacing:inherit;flex:0 1 7.7em;min-width:0;width:auto;max-width:40%;height:100%;padding:0 .25em}
+.desktop-screen .menu #menu-tools,.desktop-screen.single-pane .menu #menu-tools{display:flex;align-items:center;gap:0;width:auto;margin-inline-start:auto;height:100%}
+.desktop-screen .menu #menu-tools button{display:inline-flex;align-items:center;justify-content:center;width:auto;min-width:30px;height:100%;padding:0 .65em}
+.desktop-screen .menu #expand svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+.menu #expand .restore-corners,.menu #expand[aria-pressed=true] .expand-corners{display:none}
+.menu #expand[aria-pressed=true] .restore-corners{display:block}
+@container (max-width:389px){
+ .desktop-screen .menu #menu-tools button,.desktop-screen .menu #power{min-width:26px;padding:0 4px}
+}
+
+@container (min-width:240px){
+ .desktop-screen.single-pane .menu #menu-tools button,.desktop-screen.single-pane .menu #power{min-width:44px}
+}
+
+
+/* Layout audit: bound both launcher dimensions to each actual monitor, not viewport width. */
+.desktop-screen{
+ --menu-height:max(36px,5.1cqh);
+ --launcher-row:clamp(47px,14cqh,94px);
+}
+.desktop-screen.single-pane{--menu-height:45px}
+.desktop-screen .menu,.desktop-screen.single-pane .menu{
+ height:var(--menu-height);min-height:var(--menu-height);
+}
+.desktop-screen .menu :is(#power,#menu-tools button){
+ min-width:36px;min-height:0;
+}
+.desktop-screen.single-pane .menu :is(#power,#menu-tools button){
+ min-width:44px;
+}
+.desktop-screen .menu :is(#power,#menu-tools button):focus-visible,
+.desktop-screen .menu .os-switch:focus-visible{
+ outline-offset:-3px
+}
+@media(any-pointer:coarse),(max-width:1024px) and (orientation:portrait){
+ .desktop-screen{--menu-height:max(45px,5.1cqh)}
+ .desktop-screen .menu :is(#power,#menu-tools button){min-width:44px}
+}
+@container (max-width:250px){
+ .desktop-screen.single-pane .menu :is(#power,#menu-tools button){min-width:36px}
+}
+.desktop-screen.window-covered .os-switch{
+ display:block;font:inherit;color:#faf7ec;background:#162234;border:1px solid #adb6b966;
+ border-radius:4px;min-width:0;width:auto;max-width:40%;height:100%;padding:0 .4em;
+}
+.desktop-screen .menu :is(#power,#menu-tools button){flex-shrink:0}
+.desktop-screen.single-pane .menu .os-switch{max-width:40%;min-width:0}
+.desktop-screen.window-covered :is(#files,.player){visibility:hidden}
+
+.desktop-screen:not(.one-row):not(.two-rows):not(.single-pane) #files{
+ top:max(calc(var(--menu-height) + 8px),11%);
+ height:auto;display:grid;
+ grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(4,var(--launcher-row));
+ gap:3px 2px;
+}
+.desktop-screen:not(.two-rows):not(.one-row):not(.single-pane) #files button:nth-child(7){
+ position:static;grid-area:4/1;width:100%;
+}
+.desktop-screen #files button{
+ display:flex;flex-direction:column;align-items:center;justify-content:center;
+ min-width:0;min-height:0;height:100%;width:100%;padding:2px 1px;
+ gap:3px;white-space:normal;text-align:center;overflow:visible;box-sizing:border-box;
+}
+.desktop-screen #files button>span{
+ max-width:100%;min-width:0;display:block;overflow-wrap:anywhere;
+ line-height:1.14;margin:auto 0 0;
+}
+.desktop-screen:not(.one-row):not(.two-rows):not(.single-pane) #files :is(.folder-art,svg){
+ width:65%;height:auto;min-height:0;max-height:calc(var(--launcher-row) - 26px);
+ max-width:98px;object-fit:contain;flex-shrink:1;
+}
+.desktop-screen #files button>span{flex-shrink:0}
+.desktop-screen:is(.one-row,.two-rows,.single-pane) :is(#files,.player){
+ top:calc(var(--menu-height) + 8px);
+}
+.desktop-screen:is(.one-row,.two-rows,.single-pane) #files{
+ height:auto;gap:3px 3px;
+}
+.desktop-screen:is(.two-rows,.single-pane) #files{
+ grid-template:repeat(2,minmax(45px,auto))/repeat(4,minmax(0,1fr));
+}
+.desktop-screen.one-row #files{
+ left:1%;width:82%;grid-template: minmax(44px,auto)/repeat(7,minmax(0,1fr));
+}
+.desktop-screen.one-row #files button:nth-child(n){
+ font-size:clamp(9px,1.65cqw,11px);
+}
+.desktop-screen:is(.one-row,.two-rows,.single-pane) #files :is(.folder-art,svg){
+ height:24px;width:min(36px,95%);max-height:24px;object-fit:contain;flex:none;
+}
+.desktop-screen:not(.one-row):not(.two-rows):not(.single-pane) .player{
+ top:max(calc(var(--menu-height) + 8px),11%);
+}
+.desktop-screen #files button:focus-visible{outline-offset:-2px}
+
+.desktop-screen .is-readme .status{
+ flex:0 0 36px;min-height:36px;gap:4px;padding-inline:8px 12px;
+}
+.desktop-screen .is-readme .status button{min-height:36px;padding:0 3px;white-space:normal;line-height:1.1}
+.desktop-screen.single-pane .is-readme .status{flex-basis:44px;min-height:44px}
+.desktop-screen.single-pane .is-readme .status button{min-height:44px}
+@media(any-pointer:coarse){
+ .desktop-screen .is-readme .status{flex-basis:44px;min-height:44px}
+ .desktop-screen .is-readme .status button{min-height:44px}
+}
+.note-projects{display:none}
+.desktop-screen.single-pane:not(.note-and-icons) .note-projects,
+.desktop-screen.window-covered .note-projects{display:inline-block}
+.desktop-screen .file-window:not(.is-readme) .paper.game-stage{
+ display:flex;flex-direction:column;flex:1 1 0%;padding:0;overflow:hidden;min-height:0;
+}

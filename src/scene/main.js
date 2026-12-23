@@ -22,20 +22,27 @@ body.physical-room-on .wi-desk img,body.physical-room-on .wi-desk svg{visibility
 body.physical-room-on .wi-desk{background:none!important;transform:none!important;border:none;min-width:0;min-height:0;box-shadow:none}
 body.expanded #study-scene,body.plain-mode #study-scene{visibility:hidden}
 `;document.head.append(css);
-let renderer,canvas,stop=()=>{},fallbackStarted=false;
-const revealDesk=()=>document.documentElement.classList.remove('scene-await');
-async function fallback(e){if(fallbackStarted)return;fallbackStarted=true;stop();console.warn('3D room unavailable; using accessible illustrated desk.',e?.message||e);
- document.body.classList.remove('physical-room-on');if(canvas)canvas.remove();renderer?.dispose();host.dataset.mode='illustrated-fallback';
- const b=document.querySelector('.wi-desk');if(b)b.removeAttribute('style');
- try{await Promise.allSettled([import('../../scene.js'),import('../../props.js')])}finally{revealDesk()}}
+const boot=window.deskSceneBoot;
+let renderer,canvas,stop=()=>{};
+function clearPhysical(){
+ stop();document.body.classList.remove('physical-room-on');canvas?.remove();renderer?.dispose();renderer=undefined;
+ for(const b of document.querySelectorAll('[data-desk-item]')){
+  if(b.deskPose)b.removeAttribute('style');
+  delete b.deskPose;delete b.carry;delete b.land;
+ }
+}
+window.addEventListener('desk-scene-fallback',clearPhysical,{once:true});
+function fallback(e){boot.fallback(e)}
 async function start(){
  const T=await import('../../vendor/three.module.min.js');
+ if(boot.mode!=='loading')return;
  canvas=document.createElement('canvas');canvas.className='physical-room';canvas.setAttribute('aria-hidden','true');
  const mobile=phone.matches,gl=canvas.getContext('webgl2',{alpha:false,antialias:!mobile,powerPreference:mobile?'low-power':'high-performance',preserveDrawingBuffer:false});
  if(!gl)throw new Error('WebGL 2 unavailable');
  renderer=new T.WebGLRenderer({canvas,context:gl,antialias:!mobile,alpha:false});renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.04;
  renderer.shadowMap.enabled=!mobile;renderer.shadowMap.type=T.PCFSoftShadowMap;
- const [{buildRoom},{buildProps},{buildCity}]=await Promise.all([import('./room.js?v=keys3'),import('./props.js?v=glide1'),import('./city.js')]);
+ const [{buildRoom},{buildProps},{buildCity}]=await Promise.all([import('./room.js'),import('./props.js?v=sf26-pit'),import('./city.js')]);
+ if(boot.mode!=='loading')return;
  const scene=new T.Scene();scene.background=new T.Color(0x1a2941);scene.fog=new T.FogExp2(0x445575,.036);
  const eyeNormal=new T.Vector3(0,Math.sin(Math.PI/12),Math.cos(Math.PI/12)),D=1.8;
  const camera=new T.PerspectiveCamera(24,1,.015,150),refCamera=new T.PerspectiveCamera(24,1672/941,.015,150);
@@ -264,12 +271,16 @@ async function start(){
  const change=()=>{layoutPending=true;dirty=true};const observer=new ResizeObserver(change);observer.observe(monitorFrame);observer.observe(host);const bodyObserver=new MutationObserver(change);bodyObserver.observe(document.body,{attributes:true,attributeFilter:['class']});
  const mq=()=>{canvas.dataset.motion=reduce.matches?'reduced':'ambient';change();};reduce.addEventListener('change',mq);mq();let visible=!document.hidden;
  const vis=()=>{visible=!document.hidden;prev=-1;dirty=true};document.addEventListener('visibilitychange',vis);
+ function markRendered(){
+  if(canvas.dataset.drawCalls===undefined)boot.ready();
+  canvas.dataset.drawCalls=renderer.info.render.calls;canvas.dataset.triangles=renderer.info.render.triangles;canvas.dataset.elapsed=elapsed.toFixed(2);
+ }
  function draw(ms){raf=requestAnimationFrame(draw);if(!visible)return;
   const hidden=document.body.classList.contains('asleep')||document.body.matches('.expanded:not(.looking-out)')||document.body.classList.contains('plain-mode')||document.querySelector('dialog.wi-inspect[open]');
   if(hidden){
     if(!wasHidden)resetKeyboard();
     if(layoutPending&&document.querySelector('dialog.wi-inspect[open]')){
-      layoutPending=false;layout();renderer.render(scene,camera);
+      layoutPending=false;layout();renderer.render(scene,camera);markRendered();
     }
     wasHidden=true;prev=-1;return
   }if(wasHidden){wasHidden=false;layoutPending=true;dirty=true}
@@ -302,8 +313,7 @@ async function start(){
   }
   if(room.plant.userData.flex(dt,reduce.matches))renderer.shadowMap.needsUpdate=true;
   city.update?.(reduce.matches?0:dt,elapsed);renderer.render(scene,camera);renderer.shadowMap.autoUpdate=false;
-  if(canvas.dataset.drawCalls===undefined)revealDesk();
-  canvas.dataset.drawCalls=renderer.info.render.calls;canvas.dataset.triangles=renderer.info.render.triangles;canvas.dataset.elapsed=elapsed.toFixed(2);dirty=false;
+  markRendered();dirty=false;
  }
  stop=()=>{
    listeners.abort();
@@ -314,4 +324,4 @@ async function start(){
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();fallback(new Error('Graphics context lost'))},{once:true});
  layout();draw(performance.now());
 }
-start().catch(fallback);
+if(boot.mode==='loading')start().catch(fallback);

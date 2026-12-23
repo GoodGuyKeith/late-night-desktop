@@ -1,4 +1,4 @@
-const css=document.createElement('link');css.rel='stylesheet';css.href=new URL('./watch-ui.css?v=glide1',import.meta.url);document.head.append(css);
+const css=document.createElement('link');css.rel='stylesheet';css.href=new URL('./watch-ui.css?v=fieldnotes-audit1',import.meta.url);document.head.append(css);
 const svg='<svg viewBox="0 0 80 145" aria-hidden="true"><defs><linearGradient id="wi-metal"><stop stop-color="#626360"/><stop offset=".27" stop-color="#b3aba0"/><stop offset=".5" stop-color="#666966"/><stop offset=".83" stop-color="#a7a39c"/><stop offset="1" stop-color="#6c6962"/></linearGradient></defs><g stroke="#514f4d" fill="url(#wi-metal)"><rect x="25" y="4" width="30" height="137" rx="6"/><path d="M26 13h28m-28 9h28m-28 9h28m-28 9h28m-28 65h28m-28 9h28m-28 9h28m-28 9h28"/><rect x="66" y="65" width="6" height="10" rx="2"/><circle cx="40" cy="71" r="31"/></g><circle cx="40" cy="71" r="25.5" fill="#222824" stroke="#e2d9c9"/><g stroke="#d7cdb6" stroke-width="2"><path d="M40 48v5m0 37v5M17 71h5m36 0h5M40 71l-9-9m9 9 14-10"/></g><circle cx="40" cy="71" r="2" fill="#c9af86"/></svg>';
 const desk=document.createElement('button');desk.className='wi-desk';desk.type='button';desk.setAttribute('aria-label','Inspect the watch on the desk');desk.innerHTML='<img src="./watch-desk.webp" alt="" draggable="false"><span>Inspect watch</span>';document.querySelector('#desk').append(desk);
 const plain=document.createElement('button');plain.type='button';plain.className='wi-plain';plain.textContent='Inspect the watch prototype';document.querySelector('#plain-page').append(plain);
@@ -6,13 +6,17 @@ const dlg=document.createElement('dialog');
 dlg.className='wi-inspect';
 dlg.setAttribute('aria-labelledby','wi-title');
 dlg.innerHTML=`<article>
-<header><button data-c="close" autofocus>‹ &nbsp; Back to desk</button><details><summary>Controls &nbsp; ···</summary><aside><select aria-label="Inspect component" disabled><option value="-1">All components</option></select>
+<header><button data-c="close" autofocus>‹ &nbsp; Back to desk</button><div class="wi-header-actions"><button class="wi-notes-toggle" type="button" aria-expanded="false" aria-controls="wi-notes"><svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="2.8" width="12" height="14.4" rx="2"/><path d="M7.5 3v14M10 7h3m-3 3h2"/></svg><span>Field notes</span></button><details><summary>Controls &nbsp; ···</summary><aside><select aria-label="Inspect component" disabled><option value="-1">All components</option></select>
 <div class="wi-tools" role="group" aria-label="Watch controls"></div>
-<small class="wi-hint">Scroll to separate or assemble. Drag to rotate. Select a separated part for a closer look.</small>
-</aside></details></header>
+<small class="wi-hint">Drag to rotate; pinch or use +/− to zoom. Use the slider (or scroll) to separate or assemble. Select a separated part for a closer look.</small>
+</aside></details></div></header>
 <section class="wi-stage" aria-label="Watch viewer. Drag or use arrow keys to rotate." tabindex="0">
 <div class="wi-art">${svg}</div></section>
-<footer><div class="wi-id"><h2 id="wi-title">Overseas Dual Time</h2><small hidden></small></div>
+<section class="wi-notes" id="wi-notes" aria-labelledby="wi-notes-title" hidden>
+<div class="wi-notes-head"><span>Field notes</span><button class="wi-notes-close" type="button" aria-label="Close field notes"><svg viewBox="0 0 16 16" width="16" height="16" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="m4 4 8 8m0-8-8 8"/></svg></button></div>
+<div class="wi-notes-copy" tabindex="0" role="group" aria-labelledby="wi-notes-title"><h3 id="wi-notes-title"></h3><p></p></div><span class="wi-notes-cue" aria-hidden="true" hidden>More below ↓</span>
+</section>
+<footer><div class="wi-id"><h2 id="wi-title">Overseas Dual Time</h2><small hidden></small><p class="wi-static-notice" hidden>Static illustration · 3D viewing is unavailable on this device.</p></div>
 <div class="wi-split"><button data-c="assembled">Assembled</button>
 <input aria-label="Exploded view" type="range" min="0" max="100" value="0" step="1">
 <button data-c="split">Exploded</button></div>
@@ -50,11 +54,15 @@ const captions=[
   'Rotor · A weighted arc winds the spring',
   'Back · A clear window into the movement'
 ];
+let driverYaw=.53,driverPitch=.31;
 function focusPart(i){
   tag.hidden=true;
   if(!model)return;
   if(i>=0){
     if(chosen!==i)focusAmount=0;
+    if(model.userData.parts[i].name==='Steering wheel'){
+      driverYaw=spin;driverPitch=tilt;turnTarget=spin;
+    }
     chosen=i;
     focusGoal=1;
     slider.disabled=true;
@@ -93,7 +101,7 @@ function shadeDesk(parts,w,h,height){
   ground.style.cssText='left:'+key[0]+'px;top:'+key[1]+'px;width:'+key[2]*2.25+'px;opacity:'+key[3];
 }
 function paint(){
-  if(!dlg.open||!model)return;
+  if(failed||!dlg.open||!model)return;
   const w=stage.clientWidth,h=stage.clientHeight;
   if(!w||!h)return;
   // Keep the inspection framing, extending the frustum through the UI margins
@@ -116,15 +124,26 @@ function paint(){
   let height=((span+(exploded-span)*t)*(1-focusAmount)+partHeight*focusAmount)/zoom;
   const prop=kind!=='watch',car=kind==='car';
   const portraitTurn=clamp((1.05-aspect)/.46,0,1);
+  const selected=car&&chosen>=0?model.userData.parts[chosen].name:'';
   if(prop){
     const wide=(car?5.1:4.15)+(car?2.9:2.25)*t;
     const nib=kind==='pen'&&chosen===2;
-    const narrow=car?3.36+2.3*t:1.44-(nib?1.01*focusAmount:0);
-    const length=chosen<0?wide:car?(chosen===0?5.2:3.95):nib?.7:2.4;
+    const closeups={
+      wheel:[1.04,.89],brake:[.53,.49],wing:[2.08,1.26],cover:[1.97,1.37],unit:[1.1,.713]
+    };
+    const [partWidth,partDepth]=selected==='Steering wheel'?[.34,.226]:
+      selected==='Cockpit'?[.88,.605]:selected==='Halo'?[1.025,.74]:selected==='Rear wing'?[1.56,1.18]:closeups[selected.split(' ').pop()]||[4.97,2.8];
+    const tall=3.07+2.64*t;
+    const narrow=car?tall+(partDepth-tall)*focusAmount:1.44-(nib?1.01*focusAmount:0);
+    const length=chosen<0?wide:car?partWidth:nib?.7:2.4;
     const extent=wide+(length-wide)*focusAmount;
     const a=portraitTurn*Math.PI*.5;
     height=Math.max(narrow,extent*Math.sin(a)+narrow*Math.cos(a),
       (extent*Math.cos(a)+narrow*Math.sin(a))/aspect)/zoom;
+  }
+  if(selected==='Steering wheel'){
+    const fit=Math.max(.226,.322/aspect)/zoom;
+    height+=(fit-height)*focusAmount;
   }
   cam.top=height/2;cam.bottom=-cam.top;cam.right=cam.top*aspect;cam.left=-cam.right;
   if(moving){
@@ -135,8 +154,14 @@ function paint(){
   cam.updateProjectionMatrix();
   const angle=progress(clamp(spread*1.55,0,1))*(1-focusAmount);
   model.rotation.set(tilt-.075*angle,spin-.635*angle,-.16+angle*(.07-portrait*1.37),'ZYX');
-  if(prop)model.rotation.set(tilt+(car?.36*t:0),spin,(car?0:.24)+portraitTurn*1.39,'ZYX');
-  model.userData.explode(spread);
+  if(prop){
+    const overhead=car?t*(1-focusAmount):0;
+    const turnSide=selected.includes(' right ')?Math.PI*focusAmount:0;
+    const driver=selected==='Steering wheel'?focusAmount:0;
+    model.rotation.set(tilt+.61*overhead-driverPitch*driver+(selected==='Cockpit'?.55*focusAmount:0)+(selected==='Power unit'?.22*focusAmount:0),spin-Math.atan2(Math.sin(driverYaw+Math.PI/2),Math.cos(driverYaw+Math.PI/2))*driver-.41*overhead+turnSide+(selected.endsWith('wing')?.54*focusAmount:0),
+      (car?0:.24)+portraitTurn*1.39*(1-driver),'ZYX');
+  }
+  model.userData.explode(spread,focusAmount);
   if(!prop){
   model.userData.rotor.rotation.z=chosen===6?rotor*(1-focusAmount):rotor;
   model.userData.tick(new Date());
@@ -151,7 +176,7 @@ function paint(){
       group.scale.setScalar(1-focusAmount*.95);
     }else group.scale.setScalar(1);
   }
-  const shift=chosen<0?0:parts[chosen].position.z+[.255,.17,.22,.16,0,-.14,-.30,-.34][chosen];
+  const shift=prop||chosen<0?0:parts[chosen].position.z+[.255,.17,.22,.16,0,-.14,-.30,-.34][chosen];
   model.position.set(0,0,-shift*focusAmount).applyQuaternion(model.quaternion);
   if(prop){
     model.position.set(0,0,0);
@@ -235,7 +260,7 @@ function scrub(amount){
 slider.oninput=()=>separate(+slider.value/100,true);
 let lastTick=-1;
 setInterval(()=>{
-  if(!dlg.open||document.hidden||!model||dlg.classList.contains('carrying'))return;
+  if(failed||!dlg.open||document.hidden||!model||dlg.classList.contains('carrying'))return;
   const second=Math.floor(Date.now()/1000);
   if(reduce.matches&&lastTick===second)return;
   lastTick=second;
@@ -330,23 +355,73 @@ function lightRoom(T,plate){
 async function init(){if(loading)return loading;return loading=(async()=>{try{const [T,{createWatchModel}]=await Promise.all([import('./vendor/three.module.min.js'),import('./watch-model.js?v=glide1')]);renderer=new T.WebGLRenderer({alpha:true,antialias:true});renderer.setPixelRatio(Math.min(Math.max(devicePixelRatio,1.45),2));renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.97;scene=new T.Scene();cam=new T.OrthographicCamera(-3,3,3,-3,.1,50);cam.position.z=12;
 lightRoom(T,studioBackdrop());
 T3=T;
-({inspectProp}=await import('./src/scene/props.js?v=glide1'));
+({inspectProp}=await import('./src/scene/props.js?v=sf26-pit'));
 model=createWatchModel(T,true);models.set('watch',model);
 ray=new T.Raycaster();stagePoint=new T.Vector2();
 model.userData.parts.forEach((g,i)=>chooser.add(new Option(g.name,i)));
 chooser.disabled=false;
-scene.add(model);stage.append(renderer.domElement);stage.classList.add('wi-ready');paint()}catch(e){failed=true;hint.style.display='block';hint.style.marginTop='.35em';hint.textContent='Static illustration · 3D viewing is unavailable on this device.';tools.hidden=true;chooser.hidden=true;slider.parentElement.hidden=true}})()}
+scene.add(model);stage.append(renderer.domElement);stage.classList.add('wi-ready');paint()}catch(e){failed=true;renderer?.domElement.remove();dlg.querySelector('.wi-room')?.remove();stage.classList.remove('wi-ready');renderer?.dispose();}})()}
 function reset(){
-  spin=turnTarget=kind==='car'?.45:kind==='pen'?-.13:-.29;tilt=kind==='car'?.34:kind==='pen'?1.12:.11;zoom=zoomTarget=1;rotor=0;
+  spin=turnTarget=kind==='car'?.53:kind==='pen'?-.13:-.29;tilt=kind==='car'?.31:kind==='pen'?1.12:.11;zoom=zoomTarget=1;rotor=0;
   chosen=-1;focusGoal=focusAmount=0;slider.disabled=false;
   chooser.value='-1';detail.textContent='Concept model · Illustrative movement';
   separate(0,true);
 }
 let busy=false,travel=1,pose=null,kind='watch',T3,inspectProp;
-const models=new Map(),names={watch:'Overseas Dual Time',pen:'Platinum #3776 Century',car:'SF-26 study'};
+const models=new Map(),names={watch:'Overseas Dual Time',pen:'Platinum #3776 Century',car:'SF-26 · 44'};
+const fieldNotes={
+  watch:"For me, this is an endgame watch. I love how versatile it is, but what really draws me in is the finishing. The longer I look at it, the more little details I notice, and that's what makes it so special to me.",
+  pen:"My very first fountain pen, and the one that got me into the hobby. It makes even an ordinary page of notes feel a little more deliberate. There’s something particularly satisfying about finding an ink and nib combination that feels just right.",
+  car:"I've always been a Lewis Hamilton supporter. Beyond watching him race, what keeps me interested in F1 is everything that goes on behind the scenes. I find it fascinating how a small engineering decision or a change in strategy can completely alter the outcome of a race."
+};
+const notesPane=dlg.querySelector('#wi-notes'), notesToggle=dlg.querySelector('.wi-notes-toggle');
+const notesClose=notesPane.querySelector('.wi-notes-close'), notesCopy=notesPane.querySelector('.wi-notes-copy'),notesCue=notesPane.querySelector('.wi-notes-cue');
+function updateNotesCue(){
+  notesCue.hidden=notesPane.hidden||notesCopy.scrollHeight-notesCopy.clientHeight-notesCopy.scrollTop<=2;
+}
+notesCopy.addEventListener('scroll',updateNotesCue,{passive:true});
+new ResizeObserver(updateNotesCue).observe(notesCopy);
+function showNotes(show,moveFocus=false){
+  if(show)panel.open=false;
+  notesPane.hidden=!show;
+  dlg.classList.toggle('wi-notes-open',show);
+  notesToggle.setAttribute('aria-expanded',String(show));
+  if(show)notesCopy.scrollTop=0;
+  updateNotesCue();
+  if(moveFocus)(show?notesClose:notesToggle).focus({preventScroll:true});
+}
+notesToggle.addEventListener('click',()=>{if(!busy)showNotes(notesPane.hidden,true)});
+notesClose.addEventListener('click',()=>showNotes(false,true));
+panel.addEventListener('toggle',()=>{if(panel.open&&!notesPane.hidden)showNotes(false)});
+
+function setInspectorLabels(id,isStatic=false){
+  const label=names[id];
+  stage.setAttribute('aria-label',isStatic?label+' static illustration':label+' viewer. Drag or use arrow keys to rotate.');
+  tools.setAttribute('aria-label',label+' controls');
+}
+function showStatic(id){
+  dlg.classList.add('wi-static');
+  panel.hidden=slider.parentElement.hidden=dlg.querySelector('[data-c=flip]').hidden=true;
+  dlg.querySelector('.wi-static-notice').hidden=false;
+  stage.removeAttribute('tabindex');
+  stage.setAttribute('role','img');
+  setInspectorLabels(id,true);
+  const art=stage.querySelector('.wi-art');
+  if(id==='watch')art.innerHTML=svg;
+  else{
+    const image=new Image();
+    image.src=new URL(id==='pen'?'./prop-assets/fountain-pen.webp':'./prop-assets/open-wheel.webp',import.meta.url);
+    image.alt='';
+    art.replaceChildren(image);
+  }
+  title.textContent=names[id];
+  dlg.showModal();
+  dlg.querySelector('[data-c=close]').focus();
+}
 function mount(id){
   if(model)scene.remove(model);
   kind=id;
+  setInspectorLabels(id);
   if(!models.has(id))models.set(id,inspectProp(T3,id));
   model=models.get(id);scene.add(model);
   chooser.length=1;
@@ -379,8 +454,12 @@ function transfer(out){
 async function open(e){
   if(busy||dlg.open)return;
   busy=true;origin=e.currentTarget;
+  const noteKind=origin.dataset.deskItem||'watch';
+  showNotes(false);
+  notesPane.querySelector('h3').textContent=names[noteKind];
+  notesCopy.querySelector('p').textContent=fieldNotes[noteKind];
   await init();
-  if(failed){busy=false;dlg.showModal();return}
+  if(failed){busy=false;showStatic(noteKind);return}
   mount(origin.dataset.deskItem||'watch');
   reset();
   // Warm the inspection shaders before beginning the lift.
@@ -391,7 +470,7 @@ async function open(e){
 }
 function putDown(){
   if(busy||!dlg.open)return;
-  panel.open=false;tag.hidden=true;
+  showNotes(false);panel.open=false;tag.hidden=true;
   if(failed){dlg.close();return}
   busy=true;pts.clear();
   turnTarget=spin;
@@ -407,7 +486,7 @@ function putDown(){
   };
   join();
 }
-dlg.oncancel=e=>{e.preventDefault();putDown()};
+dlg.oncancel=e=>{e.preventDefault();if(!notesPane.hidden)showNotes(false,true);else putDown()};
 // Prepare on intent without ever replacing the desk with a loading screen.
 function warm(){
   if(!loading&&document.body.classList.contains('physical-room-on'))init();
@@ -418,6 +497,7 @@ for(const id of ['car','pen']){
   const btn=document.createElement('button');
   btn.type='button';btn.className='wi-desk other-prop';btn.dataset.deskItem=id;
   btn.setAttribute('aria-label',id==='car'?'Inspect the Formula 1 model':'Inspect the fountain pen');
+  const label=document.createElement('span');label.textContent=id==='car'?'Inspect Formula 1 model':'Inspect fountain pen';btn.append(label);
   btn.onclick=open;btn.addEventListener('pointerenter',warm);desk.parentNode.append(btn);
 }
 window.addEventListener('hashchange',()=>{
@@ -445,14 +525,18 @@ function cmd(k){
 }
 dlg.onclick=e=>{const b=e.target.closest('[data-c]');if(b)cmd(b.dataset.c)};
 dlg.addEventListener('close',()=>{
-  panel.open=false;pts.clear();
+  showNotes(false);panel.open=false;pts.clear();
   if(location.hash==='#watch')history.replaceState(null,'',location.pathname+location.search);
   (origin===plain&&document.querySelector('#plain-page').hidden?desk:origin)?.focus({preventScroll:true});
 });
 window.addEventListener('keydown',e=>{
+  if(dlg.open&&!notesPane.hidden){
+    if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();showNotes(false,true);return}
+    if(notesPane.contains(e.target))return;
+  }
   if(dlg.open&&panel.open&&e.key==='Escape'){e.preventDefault();panel.open=false;panel.querySelector('summary').focus();return}
   if(dlg.open&&busy){e.preventDefault();e.stopImmediatePropagation();return}
-  if(!dlg.open||e.target===chooser&&e.key!=='Escape'||e.target===slider&&e.key!=='Escape')return;
+  if(!dlg.open||failed&&e.key!=='Escape'||e.target===chooser&&e.key!=='Escape'||e.target===slider&&e.key!=='Escape')return;
   if(e.key==='PageUp'||e.key==='PageDown'){
     e.preventDefault();if(!focusGoal)separate(e.key==='PageUp'?1:0);return;
   }
@@ -469,17 +553,26 @@ function pick(e){
   ray.setFromCamera(stagePoint,cam);
   let part=ray.intersectObject(model,true)[0]?.object;
   while(part&&part.parent!==model)part=part.parent;
+  // Preserve exact hits. Only expand into empty space around the small hub.
+  if(!part&&kind==='car'){
+    const i=model.userData.parts.findIndex(p=>p.name==='Steering wheel');
+    if(i>=0){
+      const hub=model.userData.centers[i].clone().applyMatrix4(model.userData.parts[i].matrixWorld).project(cam);
+      if(Math.hypot((hub.x-stagePoint.x)*r.width/2,(hub.y-stagePoint.y)*r.height/2)<22)return i;
+    }
+  }
   return model.userData.parts.indexOf(part);
 }
 stage.onpointerleave=()=>tag.hidden=true;
 stage.onpointerdown=e=>{
   tag.hidden=true;
-  if(busy||e.button!==0)return;
+  if(failed||busy||e.button!==0)return;
   stage.setPointerCapture(e.pointerId);
   pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
   gesture=pts.size===1?{x:e.clientX,y:e.clientY}:null;
 };
 stage.onpointermove=e=>{
+  if(failed)return;
   const prev=pts.get(e.pointerId);
   if(!prev){
     const part=pick(e);
@@ -513,6 +606,7 @@ stage.onpointerup=e=>{
 };
 stage.onpointercancel=stage.onlostpointercapture=e=>{pts.delete(e.pointerId);gesture=null};
 stage.addEventListener('wheel',e=>{
+  if(failed)return;
   e.preventDefault();
   if(busy)return;
   const delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?500:1);

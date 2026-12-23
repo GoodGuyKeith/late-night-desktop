@@ -1,4 +1,4 @@
-// Last Train / Night Parcel: all tiles, sprites and bitmap type are drawn locally.
+// Night Parcel: all tiles, sprites and bitmap type are drawn locally.
 const GLYPHS={
 A:'0e11111f111111',B:'1e11111e11111e',C:'0f10101010100f',D:'1e11111111111e',E:'1f10101e10101f',F:'1f10101e101010',G:'0e11101711110f',H:'1111111f111111',I:'0e04040404040e',J:'0702020212120c',K:'11121418141211',L:'1010101010101f',M:'111b1515111111',N:'11191915131311',O:'0e11111111110e',P:'1e11111e101010',Q:'0e11111115120d',R:'1e11111e141211',S:'0f10100e01011e',T:'1f040404040404',U:'1111111111110e',V:'11111111110a04',W:'1111111515150a',X:'11110a040a1111',Y:'11110a04040404',Z:'1f01020408101f','0':'0e11131519110e','1':'040c040404040e','2':'0e11010204081f','3':'1e01010e01011e','4':'02060a121f0202','5':'1f10101e01011e','6':'0e10101e11110e','7':'1f010204080808','8':'0e11110e11110e','9':'0e11110f01010e','/':'01020204080810','-':'0000001f000000','+':'0004041f040400',':':'00040000000400','!':'04040404040004','.':'00000000000606'};
 const STOPS=['MOTH QUAY','WICK LANE','PINE YARD','BELL HILL','EAST PIER'];
@@ -7,8 +7,27 @@ const hash=n=>{const a=Math.sin(n*127.1+311.7)*43758.5453;return a-Math.floor(a)
 export function mount(root,{isMuted=()=>true}={}){
  const doc=root.ownerDocument,w=doc.defaultView,el=doc.createElement('section');el.className='np-cab';el.tabIndex=-1;
  el.innerHTML=`<style>
-.np-cab{box-sizing:border-box;width:100%;min-width:0;min-height:100%;display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:0;background:#101728;color:#e8e3ce;padding:0;isolation:isolate;font:13px/1.35 ui-monospace,monospace;color-scheme:dark}.np-cab *{box-sizing:border-box}.np-cab canvas{display:block;width:100%;height:auto;max-height:70vh;object-fit:contain;aspect-ratio:8/5;background:#101728;image-rendering:pixelated}.np-cab .np-rack{border-top:3px solid #44556a;background:#1c283b;padding:7px clamp(6px,2%,14px);box-shadow:inset 0 2px #0e1829}.np-cab .np-message{min-height:1.35em;margin:0 0 5px;color:#e8e3ce;font:inherit}.np-cab .np-keys{display:flex;align-items:center;gap:5px;flex-wrap:wrap}.np-cab button{position:static;height:auto;width:auto;min-width:44px;min-height:44px;background:#30445a;color:#e8e3ce;border:0;border-bottom:3px solid #0c1625;border-radius:2px;padding:5px 9px;font:700 11px/1.15 ui-monospace,monospace;cursor:pointer;text-transform:uppercase}.np-cab button[data-k=main]{background:#ffce73;color:#1b2536}.np-cab button:focus-visible{outline:3px solid #78c7ad;outline-offset:-3px}.np-cab button:disabled{opacity:.6}.np-cab [hidden]{display:none!important}
-</style><canvas width="256" height="160" role="img" aria-label="Pixel art night railway. Use the distance readout and Brake control to stop at the station flag."></canvas><div class="np-rack"><p class="np-message" role="status"></p><div class="np-keys"><button type="button" data-k="main"></button><button type="button" data-k="step">Advance 8 m</button><button type="button" data-k="mode"></button><button type="button" data-k="restart">Restart shift</button></div></div>`;
+.np-cab{box-sizing:border-box;width:100%;height:100%;min-width:0;min-height:0;flex:1;background:#101728;color:#e8e3ce;isolation:isolate;container-type:size;font:13px/1.35 ui-monospace,monospace;color-scheme:dark}
+.np-cab *{box-sizing:border-box}
+.np-cab .np-layout{width:100%;height:100%;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;min-width:0;min-height:0}
+.np-cab .np-bay{display:grid;place-items:center;min-width:0;min-height:0;container-type:size}
+.np-cab canvas{display:block;width:min(100cqw,calc(100cqh * 8 / 5));aspect-ratio:8/5;height:auto;background:#101728;image-rendering:pixelated}
+.np-cab .np-rack{min-width:0;display:flex;flex-direction:column;justify-content:center;border-top:3px solid #44556a;background:#1c283b;padding:7px clamp(6px,2%,14px);box-shadow:inset 0 2px #0e1829}
+.np-cab .np-message{min-height:1.35em;margin:0 0 5px;color:#e8e3ce;font:inherit;overflow-wrap:anywhere}
+.np-cab .np-keys{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.np-cab button{position:static;height:auto;width:auto;min-width:44px;min-height:44px;background:#30445a;color:#e8e3ce;border:0;border-bottom:3px solid #0c1625;border-radius:2px;padding:5px 9px;font:700 11px/1.15 ui-monospace,monospace;cursor:pointer;text-transform:uppercase}
+.np-cab button[data-k=main]{background:#ffce73;color:#1b2536}
+.np-cab button:focus-visible{outline:3px solid #78c7ad;outline-offset:-3px}
+.np-cab button:disabled{opacity:.6}
+.np-cab [hidden]{display:none!important}
+@container (max-height:360px) and (min-width:390px){
+  .np-cab .np-layout{grid-template-columns:minmax(0,1fr) clamp(164px,32%,208px);grid-template-rows:minmax(0,1fr)}
+  .np-cab .np-rack{border-top:0;border-left:3px solid #44556a;padding:6px;box-shadow:inset 2px 0 #0e1829}
+  .np-cab .np-message{font-size:12px}
+  .np-cab .np-keys{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+  .np-cab button{width:100%;padding:4px;white-space:normal}
+}
+</style><div class="np-layout"><div class="np-bay"><canvas width="256" height="160" role="img" aria-label="Pixel art night railway. Use the distance readout and Brake control to stop at the station flag."></canvas></div><div class="np-rack"><p class="np-message" role="status"></p><div class="np-keys"><button type="button" data-k="main"></button><button type="button" data-k="step">Advance 8 m</button><button type="button" data-k="mode"></button><button type="button" data-k="restart">Restart shift</button></div></div></div>`;
  root.append(el);const cv=el.querySelector('canvas'),g=cv.getContext('2d'),msg=el.querySelector('.np-message'),b=k=>el.querySelector('[data-k='+k+']');
  let manual=!!w.matchMedia?.('(prefers-reduced-motion: reduce)').matches,active=false,dead=false,phase='title',level=0,pts=0,chain=0,x=0,t=0,f=0,last=null,origin=0,brakeT=0,result='',detail='',rank='';
  const goal=()=>320+level*33,coast=()=>36+level*4,vel=()=>48+level*6,windowSize=()=>16-level,live=()=>active&&!doc.hidden&&!dead;
@@ -35,7 +54,7 @@ export function mount(root,{isMuted=()=>true}={}){
  }
  function draw(){const title=phase==='title',cam=title?48:Math.max(0,x-Math.min(105,54+x*.24)+54);
  world(cam,t,title);
- if(title){R(9,13,150,68,P.ink);R(9,13,150,2,P.teal);R(9,81,150,2,P.gold);txt('MIDNIGHT POST / NO.05',15,20,P.teal);txt('LAST TRAIN',15,32,P.gold,2);txt('NIGHT PARCEL SERVICE',15,52,P.cream);txt('DRIVER WANTED',15,67,P.gold);txt('05 STATIONS',9,140,P.gold);txt('ONE NIGHT SHIFT',9,150,P.rain);txt('PRESS DEPART',174,145,P.cream);return}
+ if(title){R(9,13,160,68,P.ink);R(9,13,160,2,P.teal);R(9,81,160,2,P.gold);txt('MIDNIGHT POST / NO.05',15,20,P.teal);txt('NIGHT PARCEL',15,32,P.gold,2);txt('THE LAST TRAIN',15,52,P.cream);txt('DRIVER WANTED',15,67,P.gold);txt('05 STATIONS',9,140,P.gold);txt('ONE NIGHT SHIFT',9,150,P.rain);txt('PRESS DEPART',174,145,P.cream);return}
  R(0,0,256,14,P.dark);txt('0'+(level+1)+'/05 '+STOPS[level],4,4,P.cream);txt(String(pts).padStart(4,'0')+' PTS',201,4,P.gold);
  if(phase==='result'){R(16,24,224,41,P.ink);R(16,24,224,2,P.teal);txt(result,23,30,P.gold,2);txt(detail,23,51,P.cream);txt(level===4?'SHIFT COMPLETE':'PARCEL RUN',5,141,P.gold);txt(level===4?'GRADE '+rank:'STREAK '+chain,170,141,P.teal)}
  else {const rem=Math.round(goal()-x);txt('FLAG '+rem+' M',6,138,P.cream);txt('BRAKE '+coast()+' M',6,150,P.gold);txt(phase==='brake'?'BRAKING':phase==='ready'?'PLATFORM 0'+(level+1):manual?'STEP DRIVE':'ON THE LINE',166,138,P.teal);

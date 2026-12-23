@@ -3,7 +3,7 @@
 const desk=document.querySelector('#desk');
 if(desk&&!desk.querySelector('.desk-miniatures')){
   const link=document.createElement('link');
-  link.rel='stylesheet';link.href=new URL('./props.css?v=desk4',import.meta.url).href;document.head.append(link);
+  link.rel='stylesheet';link.href=new URL('./props.css?v=desk-audit1',import.meta.url).href;document.head.append(link);
   const layer=document.createElement('div');
   layer.className='desk-miniatures';layer.setAttribute('aria-hidden','true');
   for(const [name,kind] of [['fountain-pen','pen'],['open-wheel','car']]){

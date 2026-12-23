@@ -28,7 +28,7 @@ const dropletDefs=`
 <radialGradient id="st-shadow"><stop stop-color="#170d0a" stop-opacity=".75"/><stop offset=".54" stop-color="#1a1110" stop-opacity=".46"/><stop offset="1" stop-color="#120d10" stop-opacity="0"/></radialGradient>
 <linearGradient id="st-rim" x1="0" x2="1"><stop stop-color="#4f4c4e"/><stop offset=".06" stop-color="#ffcfaa"/><stop offset=".19" stop-color="#e3b79a"/><stop offset=".43" stop-color="#b08c7a"/><stop offset=".51" stop-color="#d8bc9e"/><stop offset=".83" stop-color="#696974"/><stop offset="1" stop-color="#333642"/></linearGradient>
 <pattern id="st-grain" patternUnits="userSpaceOnUse" width="80" height="5.6"><path d="M0 .3h20m8 0h38m-58 2h52m-13 2h33" stroke="#f2ddd7" stroke-width=".48" opacity=".2"/><path d="M0 1.5h56m-46 2h38" stroke="#252025" stroke-width=".4" opacity=".34"/></pattern>`;
-const studioLight=`<g clip-path="url(#st-panes)"><rect width="1672" height="700" fill="url(#st-reflected)" style="mix-blend-mode:screen"/>${drops}</g>
+const studioLight=`<g id="st-city-glass" clip-path="url(#st-panes)"><rect width="1672" height="700" fill="url(#st-reflected)" style="mix-blend-mode:screen"/>${drops}</g>
 <rect y="735" width="1672" height="206" fill="url(#st-warmwash)" style="mix-blend-mode:soft-light"/><rect y="735" width="1672" height="206" fill="url(#st-deskfall)" style="mix-blend-mode:multiply"/>
 <g style="mix-blend-mode:multiply"><ellipse cx="232" cy="783.5" rx="77" ry="9.2" fill="url(#st-shadow)" opacity=".69"/><ellipse cx="875" cy="818.5" rx="277" ry="14" fill="url(#st-shadow)"/><ellipse cx="842" cy="819.5" rx="238" ry="5.7" fill="#201519" opacity=".38" filter="url(#st-blur)"/></g>`;
 // Restage the original desk material at portrait aspect rather than squeezing
@@ -49,6 +49,12 @@ host.innerHTML=`<style>
 #study-scene{position:fixed;inset:0;background:#201a1c;overflow:hidden;pointer-events:none}
 #study-scene .st-plate,#study-scene .st-overlay,#study-scene>canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #study-scene .st-plate img{display:block;width:100%;height:100%;object-fit:fill}
+#study-scene .st-outside{position:absolute;inset:0;width:100%;height:100%;display:none}
+/* The outside camera crops the actual city, not the stretched desk plate.
+   Keep the plate and effects in a single coordinate system at every aspect. */
+body.looking-out:not(.physical-room-on) #study-scene{transform:none}
+body.looking-out #study-scene :is(.st-plate,.st-overlay,.st-phone-surface,canvas){display:none}
+body.looking-out #study-scene .st-outside{display:block}
 #study-scene .st-phone-surface{display:none;position:absolute;inset:auto 0 0;width:100%;height:22%}@media(max-width:700px){#study-scene .st-phone-surface{display:block}}
 .st-train{animation:night-rail 72s linear infinite;transform-origin:0 0}
 @keyframes night-rail{0%{transform:translate(1371px,400px) rotate(-6.1deg)}10%,68%{transform:translate(1620px,373px) rotate(-6.1deg)}68.01%{transform:translate(1120px,427px) rotate(-6.1deg)}100%{transform:translate(1371px,400px) rotate(-6.1deg)}}
@@ -62,9 +68,13 @@ ${phoneSurface}<svg class="st-overlay" viewBox="0 0 1672 941" preserveAspectRati
 <linearGradient id="st-silver" x1="0" x2="1" y2=".05"><stop stop-color="#71666a"/><stop offset=".13" stop-color="#978277"/><stop offset=".32" stop-color="#726b71"/><stop offset=".43" stop-color="#8c7b77"/><stop offset=".475" stop-color="#cbac92"/><stop offset=".518" stop-color="#928682"/><stop offset=".61" stop-color="#747078"/><stop offset=".756" stop-color="#7f7e8d"/><stop offset="1" stop-color="#4d4b55"/></linearGradient>
 <linearGradient id="st-neck"><stop stop-color="#3c3331"/><stop offset=".13" stop-color="#9f7558"/><stop offset=".27" stop-color="#edb27c"/><stop offset=".35" stop-color="#bf8f6a"/><stop offset=".56" stop-color="#796258"/><stop offset=".85" stop-color="#5d5350"/><stop offset="1" stop-color="#3d383a"/></linearGradient>
 <filter id="st-blur"><feGaussianBlur stdDeviation="5"/></filter><clipPath id="st-rail"><path d="M1180 362H1579v83h-399z"/></clipPath></defs>
-${studioLight}<g clip-path="url(#st-rail)"><g class="st-train">${cars}</g></g><g class="st-streak">${streaks}</g>
-<g class="st-air"><path d="M-13 -2l11 2 9-1 6 1 -4 2-13 .2-8-2.4z" fill="#9b9c9c"/><path d="M-1 .2l-6-5 2-.1 10 5.3 -2 1z" fill="#b7b1aa"/><circle cx="-9" cy="-2" r="1" fill="#85e7c3"/><circle cx="9" r="1.1" fill="#ea8e85"/></g>
-<ellipse cx="844" cy="817" rx="251" ry="7" fill="#130e0d" opacity=".68" filter="url(#st-blur)"/>${foot}</svg>`;}
+${studioLight}<g id="st-city-weather"><g clip-path="url(#st-rail)"><g class="st-train">${cars}</g></g><g class="st-streak">${streaks}</g>
+<g class="st-air"><path d="M-13 -2l11 2 9-1 6 1 -4 2-13 .2-8-2.4z" fill="#9b9c9c"/><path d="M-1 .2l-6-5 2-.1 10 5.3 -2 1z" fill="#b7b1aa"/><circle cx="-9" cy="-2" r="1" fill="#85e7c3"/><circle cx="9" r="1.1" fill="#ea8e85"/></g></g>
+<ellipse cx="844" cy="817" rx="251" ry="7" fill="#130e0d" opacity=".68" filter="url(#st-blur)"/>${foot}</svg>
+<svg class="st-outside" viewBox="270 0 1305 695" preserveAspectRatio="xMaxYMid slice" xmlns="http://www.w3.org/2000/svg">
+ <image href="./scene-assets/rainy-hillside.webp" width="1672" height="941"/>
+ <use href="#st-city-glass"/><use href="#st-city-weather"/>
+</svg>`;}
 async function start(){if(!host||phone.matches||initialising||dispose)return;initialising=true;
 try{const T=THREE??=await import('./vendor/three.module.min.js');if(phone.matches)return;const canvas=document.createElement('canvas');
 const gl=new T.WebGLRenderer({alpha:true,antialias:true,powerPreference:'low-power',canvas});gl.setClearColor(0,0);gl.setPixelRatio(Math.min(1.65,devicePixelRatio||1));gl.outputColorSpace=T.SRGBColorSpace;

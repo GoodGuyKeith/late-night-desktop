@@ -7,14 +7,18 @@ const items=[
 ['making-of.txt','file','<p class="kicker">BUILD NOTES / 001</p><h1>Making the desk</h1><p>The room and its objects share one perspective camera. The monitor is an HTML desktop, so its files work with a keyboard as well as a pointer.</p><p>Codex and Astra helped build the desk prototype. The record is silent; the Games folder holds two original arcade experiments.</p><p class="minor">For the project stories, open the Projects folder.</p>'],
 ['readme.txt','file','<div class="readme-lines"><p>hey, welcome to my desk.</p><p>open the Projects folder for Alveo, the SMU map, and more.</p><p>you can write here, too.<span class="cursor" aria-hidden="true"></span></p></div>']
 ];
-items.push(['Games','folder',''],['Constellation Memory','game',''],['Last Train','game',''],['Terminal','terminal','']);
+items.push(['Games','folder',''],['Star Post','game',''],['Night Parcel','game',''],['Terminal','terminal','']);
 const noteDefault='hey, welcome to my desk.\n\nopen the Projects folder for Alveo, the SMU map, and more.\n\nyou can write here, too.';
 let note=noteDefault;
 const priorWelcome='hey, welcome to my desk.\n\nopen Selected work for Alveo, HangOut w Me, and the story behind this room.\n\nyou can write here, too.';
 try{const saved=sessionStorage.getItem('desk01.notepad');note=saved===null||saved===priorWelcome?noteDefault:saved}catch{}
 function editor(host,footer){
   host.replaceChildren();const field=document.createElement('textarea');field.className='note-field';field.setAttribute('aria-label','Edit readme.txt');field.value=note;field.spellcheck=false;host.append(field);
-  const reset=document.createElement('button'),pos=document.createElement('span');reset.textContent='Reset note';reset.title='Restore the original welcome note';footer.replaceChildren(reset,pos);
+  const reset=document.createElement('button'),pos=document.createElement('span'),projects=document.createElement('button');
+  reset.textContent='Reset note';reset.title='Restore the original welcome note';
+  projects.className='note-projects';projects.textContent='Projects ↗';projects.title='Open the Projects folder';
+  projects.onclick=()=>{if(document.body.classList.contains('plain-mode'))plain(false);portfolio('gallery')};
+  footer.replaceChildren(reset,projects,pos);
   function position(){const lines=field.value.slice(0,field.selectionDirection==='backward'?field.selectionStart:field.selectionEnd).split('\n');pos.textContent='Ln '+lines.length+', Col '+(Array.from(lines.at(-1)).length+1)}
   function save(){note=field.value;try{sessionStorage.setItem('desk01.notepad',note)}catch{}document.querySelectorAll('.note-field').forEach(f=>{if(f!==field){f.value=note;f.dispatchEvent(new Event('select'))}});position()}
   field.oninput=save;field.onselectionchange=field.onselect=field.onkeyup=field.onclick=position;
@@ -31,19 +35,45 @@ template.remove();
 function animate(el,frames,ms=230){
   if(!motion.matches) return el.animate(frames,{duration:ms,easing:'cubic-bezier(.2,.8,.2,1)'});
 }
-const selection=document.createElement('select');selection.className='os-switch';selection.setAttribute('aria-label','Open or switch windows');menu.prepend(selection);
+const selection=document.createElement('select');selection.className='os-switch';selection.setAttribute('aria-label','Open or switch windows');menu.insertBefore(selection,$('#menu-tools'));
 selection.append(new Option('Windows…',''),new Option('Show desktop','desktop'));items.forEach(([name],i)=>selection.append(new Option(name,String(i))));
-selection.onchange=()=>{if(selection.value==='desktop'){active?.classList.remove('front');active=null;desktop.classList.remove('has-window');gameStates()}else if(selection.value!=='')openFile(Number(selection.value));selection.value=''};
+selection.onchange=()=>{
+  if(selection.value==='desktop'){
+    welcomeUntouched=false;active=null;
+    for(const win of windows.values())if(!win.hidden&&!win.closing){
+      win.getAnimations().forEach(a=>a.cancel());win.hidden=true;win.classList.remove('front');launcher(win.state.index).classList.add('minimised');
+    }
+    syncWindows();$('#power').focus({preventScroll:true});
+  }else if(selection.value!=='')openFile(Number(selection.value));
+  selection.value='';
+};
 const launcher=i=>i===8?files.children[6]:i===6||i===7?files.children[5]:files.children[i];
 function gameStates(){for(const win of windows.values()){const on=win===active&&!win.hidden&&!win.closing&&!document.hidden&&!document.body.classList.contains('plain-mode')&&!document.querySelector('dialog[open]');win.game?.setActive(on);win.terminal?.setActive(on)}}
 document.addEventListener('visibilitychange',gameStates);
 new MutationObserver(gameStates).observe(document.body,{attributes:true,subtree:true,attributeFilter:['open']});
+function syncWindows(){
+  const single=desktop.classList.contains('single-pane');
+  // A maximised window still masks the desktop even when a smaller app is raised over it.
+  const maxLayer=single?0:Math.max(0,...[...windows.values()].filter(win=>!win.hidden&&!win.closing&&win.state.maximized).map(win=>Number(win.style.zIndex)));
+  const covered=maxLayer>0;
+  desktop.classList.toggle('has-window',!!active&&!active.hidden);
+  desktop.classList.toggle('note-and-icons',active?.state.index===4&&desktop.clientHeight>=410);
+  desktop.classList.toggle('window-covered',covered);
+  files.inert=covered;$('.player').inert=covered;
+  for(const win of windows.values()){
+    win.inert=win.hidden||win.closing||(win!==active&&(single||Number(win.style.zIndex)<maxLayer));
+    win.classList.toggle('front',win===active&&!win.hidden);
+  }
+  gameStates();
+}
 function raise(win){
-  if(active===win)return;
-  active?.classList.remove('front');
-  win.classList.add('front');
-  win.style.zIndex=++level;
-  active=win;desktop.classList.add('has-window');desktop.classList.toggle('note-and-icons',win.state.index===4&&desktop.clientHeight>=410);gameStates();
+  if(win.hidden||win.closing)return;
+  if(active!==win){active=win;win.style.zIndex=++level}
+  syncWindows();
+}
+function windowMinimum(win){
+  const {index}=win.state,W=desktop.clientWidth,H=desktop.clientHeight,available=Math.max(1,H-menu.offsetHeight-6);
+  return [Math.min(index===8?280:index===6||index===7?(available<300?390:350):245,W-8),Math.min(index===8?245:index===6||index===7?300:122,available)];
 }
 function layoutWindow(win){
   const w=desktop.clientWidth,h=desktop.clientHeight,top=menu.offsetHeight;
@@ -60,9 +90,9 @@ function layoutWindow(win){
   const short=w>480&&h<375,compact=w<670||short;
 
   const read=index===4,game=index===6||index===7,caseFile=index===0||index===1||index===8;
-  const minW=Math.min(245,w-8),minH=Math.min(122,h-top-6);
+  const [minW,minH]=windowMinimum(win);
   const width=clamp(position?.width*w || (caseFile?Math.min(900,w*(compact?.92:.74)):game?Math.min(610,w*.94):compact?Math.min(w*.92,read?413:555):Math.max(320,w*(read?.36:.46))),minW,w-8);
-  const startY=short?top+63:Math.max(148,h*.32);
+  const startY=short?Math.max(top+63,files.offsetTop+files.offsetHeight+6):Math.max(148,h*.32,compact?files.offsetTop+files.offsetHeight+6:0);
   const compactHeight=Math.min(h-startY-5,Math.max(213,h*.55));
   const height=clamp(position?.height*h || (caseFile?Math.max((h-top)*.88,Math.min(350,h-top-12)):game?h-top-12:compact?Math.min(compactHeight,read?223:330):Math.max(206,h*(read?.39:.6))),minH,h-top-6);
   const x=position?position.x*w:caseFile||game||compact?(w-width)/2:w*(read?.212:.29+index*.04);
@@ -85,18 +115,23 @@ function reflow(){
     }else if(!note||note.hidden)openFile(4,false);
   }
   if(w>480&&!active){const next=[...windows.values()].filter(v=>!v.hidden&&!v.closing).sort((a,b)=>b.style.zIndex-a.style.zIndex)[0];if(next)raise(next)}
-  desktop.classList.toggle('single-pane',w<=480);desktop.classList.toggle('has-window',!!active);desktop.classList.toggle('one-row',short);
+  desktop.classList.toggle('single-pane',w<=480);
+  desktop.classList.toggle('one-row',short);
   desktop.classList.toggle('two-rows',w<670&&!short);
-  desktop.classList.toggle('note-and-icons',active?.state.index===4&&h>=410);
+  const before=document.activeElement;
+  syncWindows();
   windows.forEach(layoutWindow);
+  if(before===selection&&!selection.getClientRects().length)$('#power').focus({preventScroll:true});
 }
 new ResizeObserver(reflow).observe(desktop);
 function move(win,x,y,w=win.offsetWidth,h=win.offsetHeight){
   const W=desktop.clientWidth,H=desktop.clientHeight;
+  const [minW,minH]=windowMinimum(win);
+  x=clamp(x,4,W-minW-4);y=clamp(y,menu.offsetHeight+2,H-minH-3);
   win.state.position={
     x:x/W,y:y/H,
-    width:clamp(w,Math.min(245,W-8),W-x-4)/W,
-    height:clamp(h,Math.min(122,H-6),H-y-3)/H
+    width:clamp(w,minW,W-x-4)/W,
+    height:clamp(h,minH,H-y-3)/H
   };
   layoutWindow(win);
 }
@@ -117,11 +152,12 @@ function drag(win,handle,resize){
     };
   };
 }
-function maximise(win){
+function maximise(win,manual=true){
   const before=win.getBoundingClientRect();
+  if(manual&&win.demoSizing)win.demoSizing.autoMax=false;
   win.state.maximized=!win.state.maximized;
   win.querySelector('.maximise').setAttribute('aria-label',win.state.maximized?'Restore window':'Maximise window');
-  layoutWindow(win);
+  layoutWindow(win);syncWindows();
   const after=win.getBoundingClientRect();
   animate(win,[{transform:'translate('+(before.left-after.left)+'px,'+(before.top-after.top)+'px) scale('+(before.width/after.width)+','+(before.height/after.height)+')'},{transform:'none'}]);
 }
@@ -129,23 +165,30 @@ function hideWindow(win,minimise=false){
   welcomeUntouched=false;
   if(!win||win.hidden)return;
   const {index}=win.state;
-  const file=launcher(index);win.closing=true;gameStates();
+  const file=launcher(index);win.closing=true;
+  const wasActive=win===active;syncWindows();
   file.classList.toggle('minimised',minimise);
   win.getAnimations().forEach(a=>a.cancel());
   const a=file.getBoundingClientRect(),b=win.getBoundingClientRect();
   const to=minimise?'translate('+(a.left-b.left)+'px,'+(a.top-b.top)+'px) scale(.12)':'scale(.94)';
   const fx=animate(win,[{opacity:1,transform:'none'},{opacity:0,transform:to}],175);
   const finish=()=>{
-    win.hidden=true;
-    if(!minimise){win.game?.destroy();win.terminal?.destroy();win.remove();windows.delete(index)}
+    win.hidden=true;win.classList.remove('front');
+    if(!minimise){caseDemoSizing(win,false);win.game?.destroy();win.terminal?.destroy();win.remove();windows.delete(index)}
     if(active===win){
       active=null;
-      const next=[...windows.values()].filter(v=>!v.hidden).sort((a,b)=>b.style.zIndex-a.style.zIndex)[0];
-      if(next)raise(next);else desktop.classList.remove('has-window');gameStates();
+      const next=[...windows.values()].filter(v=>!v.hidden&&!v.closing).sort((a,b)=>b.style.zIndex-a.style.zIndex)[0];
+      if(next)raise(next);
+    }
+    syncWindows();
+    if(wasActive&&(document.activeElement===document.body||document.activeElement===selection)){
+      const target=selection.getClientRects().length?selection:file;
+      const r=target.getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
+      (target.contains(hit)&&!target.inert?target:active||$('#power')).focus({preventScroll:true});
     }
   };
   if(fx)fx.onfinish=finish;else finish();
-  (desktop.classList.contains('single-pane')?selection:file).focus({preventScroll:true});
+
 }
 function createWindow(index){
   const win=template.cloneNode(true);
@@ -182,7 +225,7 @@ function createWindow(index){
     else move(win,clamp(win.offsetLeft+dx,4,desktop.clientWidth-win.offsetWidth-4),clamp(win.offsetTop+dy,menu.offsetHeight+2,desktop.clientHeight-win.offsetHeight-3));
   };
   windows.set(index,win);desktop.append(win);
-  if(index===0)win.showCase=casebook.mount(paper,'gallery',()=>openFile(2));
+  if(index===0)win.showCase=casebook.mount(paper,'gallery',()=>openFile(2),on=>caseDemoSizing(win,on));
   if(index===1){casebook.owner(paper,portfolio);win.querySelector('.status').textContent='Education & experience'}
   if(index===2)paper.querySelector('[data-arcade]').onclick=()=>openFile(5);
   if(index===4)editor(paper,win.querySelector('.status'));
@@ -195,7 +238,7 @@ function createWindow(index){
     for(const [n,i] of [6,7].entries()){
       const button=document.createElement('button'),label=document.createElement('span');
       button.innerHTML='<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" shape-rendering="crispEdges"><path fill="#17243a" d="M2 0h20v2h2v20h-2v2H2v-2H0V2h2z"/>'+stamps[n]+'</svg>';
-      label.textContent=items[i][0];button.append(label);button.title=n?'Night Parcel':'Star Post';button.onclick=()=>openFile(i);paper.append(button);
+      label.textContent=items[i][0];button.append(label);button.title=items[i][0];button.onclick=()=>openFile(i);paper.append(button);
     }
   }
   if(index===8){
@@ -206,14 +249,14 @@ function createWindow(index){
       case 'hangout':portfolio('hang');break;case 'games':openFile(5);break;
       default:return false;
     }return true};
-    import('./terminal.js?v=mono3b').then(({mount})=>{
+    import('./terminal.js?v=mono3b-audit1').then(({mount})=>{
       if(!win.isConnected)return;win.terminal=mount(paper,{open,close:()=>hideWindow(win)});gameStates();
       if(active===win&&!win.hidden&&!win.closing&&!document.querySelector('dialog[open]'))win.terminal.focus();
     }).catch(()=>{if(win.isConnected)paper.textContent='The terminal could not load. Close this window and try again.'});
   }
   if(index===6||index===7){
     paper.classList.add('game-stage');paper.tabIndex=0;paper.setAttribute('role','region');paper.setAttribute('aria-label',name+' game area');win.querySelector('.status').textContent='Arcade';
-    import(index===6?'./games/constellation.js?v=arcade4':'./games/train.js?v=arcade4').then(({mount})=>{
+    import(index===6?'./games/constellation.js?v=arcade4-audit1':'./games/train.js?v=arcade4-audit1').then(({mount})=>{
       if(!win.isConnected)return;win.game=mount(paper,{isMuted:()=>muted});gameStates();
     }).catch(()=>{if(win.isConnected)paper.textContent='Could not open the game. Close it and try again.'});
   }
@@ -233,8 +276,29 @@ function openFile(index,focus=true){
 [0,1,2,3,4,5,8].forEach(i=>{const [name,type,content]=items[i];const b=document.createElement('button');b.innerHTML=icons[type]+'<span>'+name+'</span>';b.onclick=()=>i===0&&!b.classList.contains('minimised')?portfolio('gallery'):openFile(i);$('#files').append(b);if(i===8){const link=document.createElement('button');link.textContent='Open desk terminal';link.onclick=()=>{plain(false);openFile(8)};$('#plain-content').append(link);return}if(i===5||i===1)return;const a=document.createElement('article');a.innerHTML=(i===4?'<h1>readme.txt</h1>':'')+content.replaceAll('<h1>','<h2>').replaceAll('</h1>','</h2>');$('#plain-content').append(a);if(i===0)casebook.plain(a);if(i===2)a.querySelector('[data-arcade]').onclick=()=>{plain(false);openFile(5)};if(i===4){const host=document.createElement('div'),foot=document.createElement('footer');a.querySelector('.readme-lines').replaceWith(host);a.append(foot);editor(host,foot)}});
 function portfolio(page){openFile(0);windows.get(0).showCase(page,true)}
 reflow();
-function expand(){const on=document.body.classList.toggle('expanded');$('.expand-label').textContent=on?'Back to desk':'Expand';$('#expand').setAttribute('aria-label',on?'Back to desk':'Expand');$('#expand').setAttribute('aria-pressed',String(on));reflow();
-  animate(desktop,[{opacity:.35,transform:'scale(.96)'},{opacity:1,transform:'none'}],310);
+function setExpanded(on,manual=true){
+  if(manual){const work=windows.get(0);if(work?.demoSizing)work.demoSizing.autoExpand=false}
+  if(document.body.classList.contains('expanded')===on)return;
+  document.body.classList.toggle('expanded',on);
+  const label=on?'Back to desk':'Expand desktop';$('#expand').title=label;$('#expand').setAttribute('aria-label',label);$('#expand').setAttribute('aria-pressed',String(on));reflow();
+  if(manual)animate(desktop,[{opacity:.35,transform:'scale(.96)'},{opacity:1,transform:'none'}],310);
+}
+function expand(){setExpanded(!document.body.classList.contains('expanded'))}
+function caseDemoSizing(win,open){
+  if(open){
+    if(win.demoSizing)return;
+    const frame=win.querySelector('.demo-frame');
+    if(!frame||frame.clientHeight>=390)return;
+    const sizing=win.demoSizing={autoExpand:false,autoMax:false};
+    if(!document.body.classList.contains('expanded')){sizing.autoExpand=true;setExpanded(true,false)}
+    if(!desktop.classList.contains('single-pane')&&!win.state.maximized){
+      sizing.autoMax=true;maximise(win,false);
+    }
+  }else if(win.demoSizing){
+    const {autoExpand,autoMax}=win.demoSizing;delete win.demoSizing;
+    if(autoMax&&win.state.maximized&&!win.closing)maximise(win,false);
+    if(autoExpand&&document.body.classList.contains('expanded'))setExpanded(false,false);
+  }
 }
 $('#expand').onclick=expand;
 const cityView=$('#city-view'),sleepView=$('#sleep-view');
@@ -261,10 +325,10 @@ $('#wake').onclick=()=>{
  document.body.classList.remove('asleep');
  sleepView.close();
  if(synth&&!muted)void synth.resume().catch(()=>{});
- $('#outside').focus({preventScroll:true});
+ $('#power').focus({preventScroll:true});
 };
-function plain(on){document.body.classList.toggle('plain-mode',on);$('#desk').hidden=on;$('#plain-page').hidden=!on;gameStates();$(on?'#return':'#plain').focus()}
-$('#plain').onclick=()=>plain(true);$('#return').onclick=()=>plain(false);
+function plain(on){document.body.classList.toggle('plain-mode',on);$('#desk').hidden=on;$('#plain-page').hidden=!on;gameStates();$(on?'#return':'#expand').focus()}
+$('#return').onclick=()=>plain(false);
 let muted=true,playing=false,synth;
 // Render the switch, plastic shell and plate as short damped resonances.
 // Cache a few strikes per cap size. No recordings or microphone are needed.
@@ -323,8 +387,9 @@ function soundToggle(){
  const button=$('#sound');
  button.classList.toggle('audible',!muted);
  button.title=muted?'Sound muted':'Interface sounds on';
- button.setAttribute('aria-label',muted?'Unmute sound':'Mute sound');
- button.setAttribute('aria-pressed',String(muted));
+ button.setAttribute('aria-label','Interface sound');
+ button.setAttribute('aria-pressed',String(!muted));
+ document.dispatchEvent(new Event('desk-sound-change'));
  if(muted){
    // Disconnect any strikes still ringing. Re-enabling uses a fresh bus.
    switchBus?.disconnect();switchBus=null;
@@ -340,7 +405,7 @@ function soundToggle(){
    o.connect(g);g.connect(switchBus);o.start();o.stop(synth.currentTime+.1);
  }catch{/* The desktop remains usable without Web Audio. */}
 }
-$('#sound').onclick=soundToggle;
+$('#sound').setAttribute('aria-label','Interface sound');$('#sound').setAttribute('aria-pressed','false');$('#sound').onclick=soundToggle;
 $('#record').onclick=()=>{playing=!playing;$('#record').classList.toggle('playing',playing);$('#record').setAttribute('aria-pressed',String(playing));$('#record').setAttribute('aria-label',playing?'Stop record':'Turn record on');$('#record-label').textContent=playing?'Record turning. No track loaded.':'Record stopped. No track loaded.';};
 function time(){let d=new Date();$('#clock').textContent=d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});$('#clock').dateTime=d.toISOString()}time();setInterval(time,30000);
 document.addEventListener('keydown',e=>{if(e.defaultPrevented||e.isComposing||(e.target.closest('.terminal-stage')&&e.composedPath()[0]?.matches?.('input'))||e.target.closest('textarea,.game-stage')||document.querySelector('dialog[open]')||e.key!=='Escape')return;if(document.body.classList.contains('plain-mode'))plain(false);else if(active)hideWindow(active);else if(document.body.classList.contains('expanded'))expand()});

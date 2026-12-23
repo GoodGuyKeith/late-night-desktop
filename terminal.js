@@ -9,7 +9,7 @@ const files = new Map(Object.entries({
   '/about.txt':['Keith Goh · Information Systems at SMU','Interested in finance, software engineering and interface design.','Read the profile: open about'],
   '/.nightshift':['       .    *       .','   ___       _____     .','  |[] |  ___| []  |','__|___|_|___|_____|____','NIGHT SHIFT / 01','The city stays up even after you close the terminal.'],
   '/games/star-post.txt':['Star Post / constellation memory game','Remember the route and send the courier.','Open the arcade: open games'],
-  '/games/last-train.txt':['Last Train / night parcel service','Time your braking at the station.','Open the arcade: open games'],
+  '/games/night-parcel.txt':['Night Parcel / the last train','Time your braking at the station.','Open the arcade: open games'],
   ...Object.fromEntries(Object.entries(projectFiles).map(([name,body])=>['/projects/'+name,body]))
 }));
 const dirs = new Set(['/','/projects','/games']);
@@ -19,17 +19,18 @@ const routes = new Map(Object.entries({
 }));
 const commands=['about','cat','cd','clear','date','exit','help','history','ls','open','projects','pwd','skills','whoami'];
 const escapeQuotes=s=>s.trim().replace(/^(['"])(.*)\1$/,'$2');
-function resolvePath(raw,cwd){let src=escapeQuotes(raw);if(src==='~')src='/';else if(src.startsWith('~/'))src=src.slice(1);let path=src.startsWith('/')?[]:cwd.split('/').filter(Boolean);for(const bit of src.split('/')){if(!bit||bit==='.')continue;if(bit==='..')path.pop();else path.push(bit)}return '/'+path.join('/')}
+function resolvePath(raw,cwd){let src=escapeQuotes(raw);if(src==='~')src='/';else if(src.startsWith('~/'))src=src.slice(1);let path=src.startsWith('/')?[]:cwd.split('/').filter(Boolean);for(const bit of src.split('/')){if(!bit||bit==='.')continue;if(bit==='..')path.pop();else path.push(bit)}const resolved='/'+path.join('/');return resolved==='/games/last-train.txt'?'/games/night-parcel.txt':resolved}
 function listDir(dir,hidden=false){const prefix=dir==='/'?'/':dir+'/';const result=[];for(const p of [...dirs,...files.keys()]){if(!p.startsWith(prefix))continue;const name=p.slice(prefix.length);if(!name||name.includes('/')||(!hidden&&name.startsWith('.')))continue;result.push(name+(dirs.has(p)?'/':''))}return result.sort((a,b)=>Number(b.endsWith('/'))-Number(a.endsWith('/'))||a.localeCompare(b))}
 const css=`
 :host{display:block;height:100%;width:100%;min-height:0;min-width:0;color:#e8e8e8;font:400 14px/1.48 "JetBrains Mono","JetBrainsMono Nerd Font",Menlo,"SF Mono",SFMono-Regular,Consolas,"Liberation Mono",monospace;font-kerning:none;font-variant-numeric:tabular-nums slashed-zero;font-variant-ligatures:none;-webkit-font-smoothing:antialiased;text-align:left;color-scheme:dark}
-*{box-sizing:border-box}::selection{background:#e7e7e7;color:#111111}button,input{font:inherit;color:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,.screen:focus-visible{outline:2px solid #ffffff;outline-offset:-2px}.shell{height:100%;width:100%;min-width:0;min-height:128px;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden;background:#101010;color:#e8e8e8}
+*{box-sizing:border-box}::selection{background:#e7e7e7;color:#111111}button,input{font:inherit;color:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,.screen:focus-visible{outline:2px solid #ffffff;outline-offset:-2px}.shell{height:100%;width:100%;min-width:0;min-height:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden;background:#101010;color:#e8e8e8}
 .banner{background:#1a1a1a;border-bottom:1px solid #404040;display:flex;align-items:center;justify-content:space-between;padding:5px 11px;color:#c6c6c6;font-size:11px;letter-spacing:.035em;font-weight:600;gap:10px}.identity{display:inline-flex;align-items:center;gap:7px}.led{width:7px;height:7px;background:#efefef;border-radius:1px}.rev{color:#b7b7b7;font-size:10px}
 .screen{min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#727272 #101010;padding:clamp(7px,2%,16px);background:#111111}.line{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}.line+.line{margin-top:.15em}.line.cmd{margin-top:.6em;color:#ffffff}.line.cmd:first-child{margin:0}.line.info{color:#b5b5b5}.line.warn{color:#ededed;border-inline-start:2px solid #8d8d8d;padding-inline-start:7px}.line.hello{font-weight:600;letter-spacing:normal;color:#f5f5f5}
 .dock{min-width:0;max-width:100%;background:#181818;border-top:1px solid #404040}.entry{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:7px;align-items:center;min-width:0;margin:0;padding:4px 7px}.prompt{color:#f5f5f5;flex:none;max-width:11ch;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;font-size:1em;font-weight:500}.cli{width:100%;appearance:none;border:0;background:transparent;min-width:0;flex:1;outline:0;padding:5px 3px;caret-color:#ffffff;border-radius:0;color:#f7f7f7}.cli:focus-visible{outline-color:#bcbcbc;outline-width:1px}.cli::placeholder{color:#a7a7a7;opacity:1}.enter,.quick{background:transparent;border:1px solid #616161;border-radius:3px;color:#dedede}.enter{padding:2px 8px;min-height:31px;font-size:15px}.shortcuts{display:flex;flex-wrap:wrap;gap:5px;align-items:center;border-top:1px solid #343434;padding:4px 7px}.quick{padding:2px 6px;font-size:11px;line-height:1.5}.quick:hover,.enter:hover{background:#303030;border-color:#a0a0a0}.key{color:#adadad;font-size:10px;letter-spacing:.025em;margin-right:1px}
 @container (max-width:339px){.shell{font-size:13px}.banner{font-size:10px}.quick{font-size:10.5px}}
-@container (max-height:190px){.banner{padding-block:2px}.shortcuts{padding-block:2px}.screen{padding:5px 8px}}
-@media(pointer:coarse){.enter{min-width:44px;min-height:44px}.quick{min-height:30px}.cli{font-size:16px}}
+@container (max-height:190px){.banner{padding-block:2px}.shortcuts{display:none}.screen{padding:5px 8px}}
+@container (max-height:105px){.banner{display:none}.screen{padding:3px 7px}.entry{gap:4px;padding:2px 5px}}
+@media(pointer:coarse){.enter{min-width:44px;min-height:44px}.quick{min-height:44px}.cli{font-size:16px}}
 @media(prefers-contrast:more){.line.info,.rev,.key{color:#ededed}.quick{border-color:#dedede}}
 `;
 export function mount(root,{open,close}={}){
