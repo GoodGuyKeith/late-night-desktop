@@ -1,0 +1,17 @@
+/* Original independent Cycles models: capped lacquer fountain pen and a study-scale
+   open-wheel miniature. The photo-free transparent renders also serve on mobile and
+   when hardware acceleration is off. Their contact shadows remain live. */
+.desk-miniatures{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.desk-miniature{position:absolute;display:block;user-select:none;pointer-events:none;max-width:none}
+.desk-miniature.pen{left:3.11%;top:86.75%;width:12.9%;height:9.03%;filter:drop-shadow(.12vw .28vh .10vw #25130dcc) drop-shadow(.22vw .48vh .26vw #24100b69)}
+.desk-miniature.car{left:70.38%;top:75.56%;width:22.52%;height:12.38%;filter:drop-shadow(.08vw .23vh .12vw #1c100bdd) drop-shadow(.30vw .53vh .27vw #1e120b80)}
+.expanded .desk-miniatures,.plain-mode .desk-miniatures{display:none}
+@media(max-width:700px) and (orientation:portrait){
+ .desk-miniature.pen{left:1.1%;top:91.2%;width:18.2%;height:auto;filter:drop-shadow(1px 2px 1px #25130dbe)}
+ .desk-miniature.car{left:65.5%;top:84.4%;width:28.5%;height:auto;filter:drop-shadow(1px 3px 2px #25130dc9)}
+}
+
+/* Localised occlusion immediately below the physical contact points, not a
+   hovering shadow around the whole silhouette. */
+.desk-miniatures::before{content:"";position:absolute;left:71.15%;top:82.65%;width:21%;height:4.6%;transform:rotate(-4deg);background:radial-gradient(ellipse at 67% 49%,#100a09a3 0,transparent 57%),radial-gradient(ellipse at 28% 74%,#160d0ac4 0,transparent 48%);filter:blur(.14vw)}
+@media(max-width:700px) and (orientation:portrait){.desk-miniatures::before{left:66.1%;top:calc(84.4% + 6.8vw);width:27%;height:3.25vw}}

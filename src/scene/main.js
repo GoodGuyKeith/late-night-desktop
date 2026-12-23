@@ -1,0 +1,273 @@
+// One perspective camera owns the exterior, glass, furniture and miniatures.
+// The HTML operating system remains live and independently keyboard accessible.
+const host=document.getElementById('study-scene'),screen=document.querySelector('.desktop-screen');
+const phone=matchMedia('(max-width:700px)'),reduce=matchMedia('(prefers-reduced-motion:reduce)');
+const css=document.createElement('style');css.textContent=`
+#study-scene .physical-room{position:absolute;inset:0;width:100%;height:100%;display:block}
+body.physical-room-on:not(.expanded) .monitor-frame{
+ --display-width:min(89vw,114dvh,calc(46vw + 36dvh));
+ --display-height:min(62dvh,max(calc(var(--display-width)*.55),calc(68dvh - 10vw)),calc(var(--display-width)*1.76));
+ width:var(--display-width);height:var(--display-height);
+ top:calc(68dvh - var(--display-height)*.5);padding:0;border:0;
+ background:transparent;box-shadow:none
+}
+body.physical-room-on:not(.expanded) .desktop-screen{width:100%;height:100%;aspect-ratio:auto;border-radius:clamp(2px,.48vw,9px)}
+body.physical-room-on:not(.expanded) .monitor-frame::before{
+ content:"";position:absolute;inset:0;z-index:10001;pointer-events:none;border-radius:inherit;
+ background:linear-gradient(116deg,#ffdab311,transparent 27%,transparent 78%,#a7ceff09);
+ box-shadow:inset 0 1px 2px #02060b85,inset 0 0 12px #05081724
+}
+body.physical-room-on .monitor-frame::after{display:none}
+body.physical-room-on .wi-desk img,body.physical-room-on .wi-desk svg{visibility:hidden}
+body.physical-room-on .wi-desk{background:none!important;transform:none!important;border:none;min-width:0;min-height:0;box-shadow:none}
+body.expanded #study-scene,body.plain-mode #study-scene{visibility:hidden}
+`;document.head.append(css);
+let renderer,canvas,stop=()=>{},fallbackStarted=false;
+const revealDesk=()=>document.documentElement.classList.remove('scene-await');
+async function fallback(e){if(fallbackStarted)return;fallbackStarted=true;stop();console.warn('3D room unavailable; using accessible illustrated desk.',e?.message||e);
+ document.body.classList.remove('physical-room-on');if(canvas)canvas.remove();renderer?.dispose();host.dataset.mode='illustrated-fallback';
+ const b=document.querySelector('.wi-desk');if(b)b.removeAttribute('style');
+ try{await Promise.allSettled([import('../../scene.js'),import('../../props.js')])}finally{revealDesk()}}
+async function start(){
+ const T=await import('../../vendor/three.module.min.js');
+ canvas=document.createElement('canvas');canvas.className='physical-room';canvas.setAttribute('aria-hidden','true');
+ const mobile=phone.matches,gl=canvas.getContext('webgl2',{alpha:false,antialias:!mobile,powerPreference:mobile?'low-power':'high-performance',preserveDrawingBuffer:false});
+ if(!gl)throw new Error('WebGL 2 unavailable');
+ renderer=new T.WebGLRenderer({canvas,context:gl,antialias:!mobile,alpha:false});renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.04;
+ renderer.shadowMap.enabled=!mobile;renderer.shadowMap.type=T.PCFSoftShadowMap;
+ const [{buildRoom},{buildProps},{buildCity}]=await Promise.all([import('./room.js'),import('./props.js'),import('./city.js')]);
+ const scene=new T.Scene();scene.background=new T.Color(0x1a2941);scene.fog=new T.FogExp2(0x445575,.036);
+ const eyeNormal=new T.Vector3(0,Math.sin(Math.PI/12),Math.cos(Math.PI/12)),D=1.8;
+ const camera=new T.PerspectiveCamera(24,1,.015,150),refCamera=new T.PerspectiveCamera(24,1672/941,.015,150);
+ function calibrate(cam,W,H,rect,center){
+  const visibleW=.800*W/rect.width,visibleH=visibleW*H/W;
+  cam.aspect=W/H;cam.fov=T.MathUtils.radToDeg(2*Math.atan(visibleH/(2*D)));
+  cam.position.copy(center).addScaledVector(eyeNormal,D);cam.lookAt(center);cam.updateMatrixWorld();cam.updateProjectionMatrix();
+  cam.projectionMatrix.elements[8]=1-2*(rect.left+rect.width/2)/W;
+  cam.projectionMatrix.elements[9]=2*(rect.top+rect.height/2)/H-1;
+  cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
+ }
+ // Reference framing remains stable even when the monitor becomes portrait.
+ calibrate(refCamera,1672,941,{left:324,top:111,width:1024,height:540},new T.Vector3(0,1.074,0));
+ // A low-resolution studio environment gives curved metal a warm strip and a
+ // cool glass/window reflection without attaching a fake halo to each object.
+ const envW=256,envH=128,data=new Float32Array(envW*envH*4);
+ for(let j=0;j<envH;j++)for(let i=0;i<envW;i++){const u=i/envW,v=j/envH;const band=(x,y,wx,wy)=>Math.exp(-(((u-x)/wx)**2)-(((v-y)/wy)**2));
+ // The rear window faces -Z. Break its cool reflection at the mullions.
+ const panes=band(.25,.56,.143,.14)*(1-.86*Math.max(band(.172,.56,.005,.24),band(.327,.56,.005,.24)));
+ const warm=band(.87,.68,.049,.13)*4.2+band(.98,.53,.016,.14)*1.4,soft=band(.65,.74,.16,.09)*.97,cool=panes*1.72+band(.47,.60,.02,.13)*1.2,base=.035+.10*Math.max(0,v-.16);
+ let k=4*(j*envW+i);data[k]=base+warm+soft*.8+cool*.27;data[k+1]=base+warm*.61+soft*.78+cool*.45;data[k+2]=base+.012+warm*.30+soft*.86+cool;data[k+3]=1;}
+ const hdr=new T.DataTexture(data,envW,envH,T.RGBAFormat,T.FloatType);hdr.mapping=T.EquirectangularReflectionMapping;hdr.needsUpdate=true;
+ const pm=new T.PMREMGenerator(renderer);const env=pm.fromEquirectangular(hdr);pm.dispose();hdr.dispose();scene.environment=env.texture;scene.environmentIntensity=.78;
+ scene.add(new T.HemisphereLight(0xa2b6e0,0x795136,.46));
+ const key=new T.DirectionalLight(0xb7c6e6,.40);key.position.set(-1.25,1.96,.83);key.target.position.set(0,.75,0);scene.add(key,key.target);key.castShadow=false;
+ key.shadow.mapSize.set(1024,1024);Object.assign(key.shadow.camera,{left:-.79,right:.79,top:.70,bottom:-.58,near:.1,far:4});key.shadow.bias=-.00023;key.shadow.normalBias=.0009;
+ const lamp=new T.SpotLight(0xffcca1,4.65,2.60,Math.PI*.32,.85,2);lamp.name='Off-screen reading light';lamp.position.set(-.8,1.63,.69);lamp.target.position.set(-.12,.76,.10);scene.add(lamp,lamp.target);lamp.castShadow=!mobile;lamp.shadow.mapSize.set(1024,1024);lamp.shadow.camera.near=.20;lamp.shadow.camera.far=2.6;lamp.shadow.bias=-.00021;lamp.shadow.normalBias=.0008;
+ const fill=new T.DirectionalLight(0x93b7ed,.82);fill.position.set(.55,1.7,-1.8);scene.add(fill);
+ const glow=new T.PointLight(0xb5d0ff,.088,.83,2);glow.position.set(0,1.04,.16);scene.add(glow);
+ // Soft screen spill along the front of the desk.
+ const spill=new T.PointLight(0x99bcff,.020,.44,2);
+ spill.position.set(.17,.901,.157);scene.add(spill);
+ const room=buildRoom(T,scene,{mobile}),props=buildProps(T,scene,{mobile,lowPower:mobile});
+ const rests=new Map();for(const g of [room.notes,room.plant,room.tablet,room.keyboard,props.watch,props.car,props.pen])rests.set(g,g.position.clone());
+ const propScales=new Map([props.watch,props.pen,props.car].map(g=>[g,g.scale.clone()]));
+ const aoWatch=room.occlusion(scene,0,.7505,0,.17,.086,.87),aoCar=room.occlusion(scene,0,.7505,0,.329,.105,.92),aoPen=room.occlusion(scene,0,.7613,0,.202,.013,.56);
+ const city=buildCity(T,scene,{mobile,reducedMotion:false,camera,referenceCamera:refCamera,glassZ:-.65});
+ let elapsed=0,raf=0,prev=-1,layoutPending=true,dirty=true,wasHidden=false;
+ host.append(canvas);document.body.classList.add('physical-room-on');host.dataset.mode='unified-3d';
+ canvas.dataset.mode='unified-3d';canvas.dataset.quality=mobile?'mobile':'desktop';let meshes=0;scene.traverse(o=>{if(o.isMesh)meshes++});canvas.dataset.meshes=meshes;
+ const items=['watch','pen','car'].map((id,i)=>({
+   id,g:props[id],ao:[aoWatch,aoPen,aoCar][i],hover:0,rotation:props[id].quaternion.clone()
+ }));
+ // Reflect the camera across the walnut surface, excluding the city and desk
+ // itself. Cache this pass between layout changes and object interactions.
+ const mirrorCamera=new T.PerspectiveCamera(), mirror=new T.WebGLRenderTarget(1,1,{
+   generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter
+ });
+ room.deskMirror.map.value=mirror.texture;
+ mirrorCamera.layers.set(2);
+ for(const root of [props.group,room.plant,room.stand,room.keyboard,room.notes,room.tablet]){
+   root.traverse(o=>{if(o.isMesh&&!o.material.transparent)o.layers.enable(2)});
+ }
+ scene.traverse(o=>{if(o.isLight)o.layers.enable(2)});
+ function refreshMirror(){
+   const size=mobile?320:640;
+   mirror.setSize(Math.round(size*Math.min(1,camera.aspect)),Math.round(size/Math.max(1,camera.aspect)));
+   mirrorCamera.copy(camera);mirrorCamera.layers.set(2);
+   mirrorCamera.position.y=1.5-camera.position.y;
+   mirrorCamera.rotation.x=-camera.rotation.x;
+   mirrorCamera.projectionMatrix.elements[9]*=-1;
+   mirrorCamera.updateMatrixWorld();
+   room.deskMirror.projection.value.multiplyMatrices(mirrorCamera.projectionMatrix,mirrorCamera.matrixWorldInverse);
+   const bg=scene.background,alpha=renderer.getClearAlpha(),shadows=renderer.shadowMap.enabled;
+   try{
+     scene.background=null;renderer.shadowMap.enabled=false;
+     renderer.setRenderTarget(mirror);renderer.setClearAlpha(0);
+     renderer.render(scene,mirrorCamera);
+   }finally{
+     renderer.setRenderTarget(null);renderer.setClearAlpha(alpha);
+     scene.background=bg;renderer.shadowMap.enabled=shadows;
+   }
+ }
+ const ray=new T.Raycaster(),p=new T.Vector3(),box=new T.Box3(),bmin=new T.Vector2(),bmax=new T.Vector2();
+ // The scene canvas sits behind the HTML desktop. Listen passively, then
+ // raycast only the leaf mesh so gaps between leaves never trigger motion.
+ const cursor=new T.Vector2();
+ const clearBrush=()=>room.plant.userData.brush(null);
+ const brushPlant=e=>{
+   if(reduce.matches||e.pointerType==='touch'||e.buttons||document.querySelector('dialog[open]')||
+      document.body.matches('.expanded,.plain-mode'))return clearBrush();
+   const rect=canvas.getBoundingClientRect();
+   cursor.set(2*(e.clientX-rect.left)/rect.width-1,1-2*(e.clientY-rect.top)/rect.height);
+   ray.setFromCamera(cursor,camera);
+   room.plant.userData.brush(ray);
+ };
+ window.addEventListener('pointermove',brushPlant,{passive:true});
+ document.addEventListener('pointerleave',clearBrush);
+ window.addEventListener('blur',clearBrush);
+ // Keep keyboard feedback decorative. Never intercept typing, synthesize text,
+ // or retain characters. Pointer and physical holds can share the same cap.
+ const keys=room.keyboard.userData,pointers=new Map(),listeners=new AbortController();
+ const listen=(target,type,fn)=>target.addEventListener(type,fn,{capture:true,passive:true,signal:listeners.signal});
+ const deskActive=()=>!document.hidden&&!document.body.matches('.expanded,.plain-mode')&&!document.querySelector('dialog[open]');
+ function resetKeyboard(){pointers.clear();keys.resetKeys();dirty=true;renderer.shadowMap.needsUpdate=true}
+ listen(window,'keydown',e=>{
+   if(!e.repeat&&deskActive())keys.press(e.code,e.code,performance.now());
+ });
+ listen(window,'keyup',e=>keys.release(e.code,e.code));
+ listen(window,'pointerdown',e=>{
+   if(e.button!==0||!deskActive()||e.target.closest?.('button,a,input,textarea,select,.desktop-screen'))return;
+   const r=canvas.getBoundingClientRect();
+   cursor.set(2*(e.clientX-r.left)/r.width-1,1-2*(e.clientY-r.top)/r.height);
+   ray.setFromCamera(cursor,camera);
+   const code=keys.hit(ray);
+   if(code){pointers.set(e.pointerId,code);keys.press(code,e.pointerId,performance.now())}
+ });
+ function endPointer(e){
+   keys.release(pointers.get(e.pointerId),e.pointerId);pointers.delete(e.pointerId);
+ }
+ for(const type of ['pointerup','pointercancel'])listen(window,type,endPointer);
+ window.addEventListener('blur',resetKeyboard,{signal:listeners.signal});listen(document,'visibilitychange',resetKeyboard);
+ document.addEventListener('pointerleave',endPointer,{signal:listeners.signal});
+ function floorXY(u,v,y){ray.setFromCamera(new T.Vector2(u*2-1,1-v*2),camera);return ray.ray.intersectPlane(new T.Plane(new T.Vector3(0,1,0),-y),new T.Vector3())}
+ function place(g,u,v,cy){const q=floorXY(u,v,cy);if(q){g.position.x=q.x;g.position.z=q.z}}
+ function updateHit(W,H){
+  for(const item of items){
+  const {id,g,ao}=item,btn=document.querySelector('[data-desk-item="'+id+'"]');if(!btn)continue;
+  item.btn=btn;
+  btn.deskPose=()=>{
+    const center=new T.Vector3(0,id==='car'?.44:id==='pen'?.184:0,0).applyMatrix4(g.matrixWorld);
+    const distance=-center.clone().applyMatrix4(camera.matrixWorldInverse).z;
+    center.project(camera);
+    return {x:(center.x+1)*W/2,y:(1-center.y)*H/2,
+      scale:H*camera.projectionMatrix.elements[5]*g.scale.x/(2*distance),
+      q:camera.quaternion.clone().invert().multiply(g.quaternion)};
+  };
+  btn.lift=out=>{
+    g.visible=ao.visible=!out;
+    if(out){item.hover=0;g.position.y=item.base;g.quaternion.copy(item.rotation);ao.material.opacity=id==='pen'?.56:.88}
+    renderer.shadowMap.needsUpdate=true;
+    refreshMirror();renderer.render(scene,camera);dirty=true;
+  };
+  box.setFromObject(g,true);bmin.set(Infinity,Infinity);bmax.set(-Infinity,-Infinity);
+  for(const x of [box.min.x,box.max.x])for(const y of [box.min.y,box.max.y])for(const z of [box.min.z,box.max.z]){p.set(x,y,z).project(camera);const X=(p.x+1)*W*.5,Y=(1-p.y)*H*.5;bmin.x=Math.min(bmin.x,X);bmin.y=Math.min(bmin.y,Y);bmax.x=Math.max(bmax.x,X);bmax.y=Math.max(bmax.y,Y)}
+  const w=Math.max(44,bmax.x-bmin.x+5),h=Math.max(44,bmax.y-bmin.y+5);Object.assign(btn.style,{left:(bmin.x+bmax.x-w)/2+'px',top:(bmin.y+bmax.y-h)/2+'px',width:w+'px',height:h+'px'});
+  }
+ }
+ function layout(){
+  if(document.body.classList.contains('expanded')||document.body.classList.contains('plain-mode'))return;
+  const W=host.clientWidth,H=host.clientHeight,R=screen.getBoundingClientRect();if(R.width<1||R.height<1)return;
+  renderer.setPixelRatio(Math.min(devicePixelRatio||1,mobile?1.2:1.5));renderer.setSize(W,H,false);
+  const h=.80*R.height/R.width;room.setScreen(h);calibrate(camera,W,H,R,room.screenCenter);city.fitWeather();
+  const tiny=H>W;
+  // Fit the physical models to their projected lanes as the camera changes.
+  const scale=T.MathUtils.clamp(Math.min(.59*W/R.width,1.04*H/R.width),.43,1.21);
+  room.stand.scale.x=Math.min(1,.715*W/R.width);
+  room.stand.scale.z=Math.min(1,.99*H/R.width);
+  for(const [g,rest] of rests){g.position.copy(rest);g.scale.setScalar(scale)}
+  const lane=.82+.021*Math.min(1,Math.max(0,1.44-W/H));
+  for(const item of items){
+    const {g,id,ao}=item;
+    const k=scale*(id==='watch'?1.08:id==='car'?.94:1);
+    const y=id==='pen'?.761:.75;
+    g.scale.copy(propScales.get(g)).multiplyScalar(k);
+    g.position.y=.75+(y-.75)*scale+(rests.get(g).y-y)*k;
+    g.quaternion.copy(item.rotation);
+    place(g,id==='watch'?.257:id==='pen'?.115:.818,id==='pen'?(tiny?.939:.93):lane+(id==='car'?.006:0)-(tiny?.009:.023),g.position.y);
+    item.base=g.position.y;item.hover=0;
+    ao.position.set(g.position.x,.7505+(y-.75)*scale,g.position.z);ao.scale.setScalar(k);
+    ao.rotation.z=g.rotation.y;
+  }
+  room.notes.scale.x=scale*.88;
+  room.notes.position.x=props.pen.position.x+.006*scale;room.notes.position.z=props.pen.position.z+.004*scale;
+  clearBrush();room.plant.userData.flex(0,true);
+  place(room.plant,.078,lane-.018,.753);
+  place(room.tablet,.975,.971,.768);
+  // Pin the front lip inside the viewport. Limit the rear row to the clear
+  // strip below the trinkets, especially on short landscape screens.
+  const front=floorXY(.5,.994,.75);
+  const kb=room.keyboard;
+  const projected=p.copy(front).add(new T.Vector3(.384,0,0)).project(camera);
+  const maxScale=Math.min(scale,.554/Math.abs(projected.x));
+  kb.scale.setScalar(maxScale);
+  kb.position.z=front.z-.0985*maxScale;
+  const rear=p.set(0,.039*maxScale+.75,kb.position.z-.077*maxScale).project(camera);
+  const allowance=tiny?.107:.110;
+  const height=(1+rear.y)/2-.006;
+  if(height>allowance){
+    const ratio=allowance/height;
+    kb.scale.y*=ratio;kb.scale.z*=ratio;kb.position.z=front.z-.0985*kb.scale.z;
+  }
+  scene.updateMatrixWorld(true);updateHit(W,H);refreshMirror();dirty=true;renderer.shadowMap.needsUpdate=true;
+ }
+ const change=()=>{layoutPending=true;dirty=true};const observer=new ResizeObserver(change);observer.observe(screen);observer.observe(host);const bodyObserver=new MutationObserver(change);bodyObserver.observe(document.body,{attributes:true,attributeFilter:['class']});
+ const mq=()=>{canvas.dataset.motion=reduce.matches?'reduced':'ambient';change();};reduce.addEventListener('change',mq);mq();let visible=!document.hidden;
+ const vis=()=>{visible=!document.hidden;prev=-1;dirty=true};document.addEventListener('visibilitychange',vis);
+ function draw(ms){raf=requestAnimationFrame(draw);if(!visible)return;
+  const hidden=document.body.classList.contains('expanded')||document.body.classList.contains('plain-mode')||document.querySelector('dialog.wi-inspect[open]');
+  if(hidden){
+    if(!wasHidden)resetKeyboard();
+    if(layoutPending&&document.querySelector('dialog.wi-inspect[open]')){
+      layoutPending=false;layout();renderer.render(scene,camera);
+    }
+    wasHidden=true;prev=-1;return
+  }if(wasHidden){wasHidden=false;layoutPending=true;dirty=true}
+  if(layoutPending){layoutPending=false;layout()}
+  const keyMotion=keys.updateKeys(ms,reduce.matches);
+  if(keyMotion)renderer.shadowMap.needsUpdate=true;
+  if(reduce.matches&&!dirty&&!keyMotion)return;
+  // Two 60Hz ticks may be stamped 33.3ms instead of 33.333ms.
+  // A desktop-only tolerance avoids wasting a third tick; mobile keeps its budget.
+  if(prev>=0&&ms-prev+(mobile?0:1)<1000/(mobile?22:30)&&!dirty)return;
+  const dt=prev<0?0:Math.min(.125,(ms-prev)/1000);prev=ms;if(!reduce.matches)elapsed+=dt;
+  if(items.some(i=>!i.btn))updateHit(host.clientWidth,host.clientHeight);
+  if(!reduce.matches){
+    props.watch.userData.tick(new Date());
+    for(const item of items){
+      const {g,btn,ao,id}=item;
+      const aim=(btn?.matches(':focus-visible')||matchMedia('(hover:hover)').matches&&btn?.matches(':hover'))&&g.visible?1:0;
+      if(Math.abs(aim-item.hover)<.001)continue;
+      item.hover+=(aim-item.hover)*(1-Math.exp(-dt*14));
+      const t=item.hover;
+      g.position.y=item.base+t*.009*ao.scale.x;g.quaternion.copy(item.rotation);
+      if(id==='pen')g.rotateX(-.35*t);
+      else if(id==='car'){g.rotateY(-.075*t);g.position.y=item.base+t*.002}
+      else g.rotateY(.13*t);
+      ao.material.opacity=(id==='pen'?.56:.88)*(1-t*.55);renderer.shadowMap.needsUpdate=true;
+    }
+  }
+  if(room.plant.userData.flex(dt,reduce.matches))renderer.shadowMap.needsUpdate=true;
+  city.update?.(reduce.matches?0:dt,elapsed);renderer.render(scene,camera);renderer.shadowMap.autoUpdate=false;
+  if(canvas.dataset.drawCalls===undefined)revealDesk();
+  canvas.dataset.drawCalls=renderer.info.render.calls;canvas.dataset.triangles=renderer.info.render.triangles;canvas.dataset.elapsed=elapsed.toFixed(2);dirty=false;
+ }
+ stop=()=>{
+   listeners.abort();
+   window.removeEventListener('pointermove',brushPlant);
+   document.removeEventListener('pointerleave',clearBrush);
+   window.removeEventListener('blur',clearBrush);
+   mirror.dispose();cancelAnimationFrame(raf);observer.disconnect();bodyObserver.disconnect();reduce.removeEventListener('change',mq);document.removeEventListener('visibilitychange',vis)};
+ canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();fallback(new Error('Graphics context lost'))},{once:true});
+ layout();draw(performance.now());
+}
+start().catch(fallback);

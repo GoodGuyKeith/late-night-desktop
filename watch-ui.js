@@ -1,0 +1,486 @@
+const css=document.createElement('link');css.rel='stylesheet';css.href=new URL('./watch-ui.css',import.meta.url);document.head.append(css);
+const svg='<svg viewBox="0 0 80 145" aria-hidden="true"><defs><linearGradient id="wi-metal"><stop stop-color="#626360"/><stop offset=".27" stop-color="#b3aba0"/><stop offset=".5" stop-color="#666966"/><stop offset=".83" stop-color="#a7a39c"/><stop offset="1" stop-color="#6c6962"/></linearGradient></defs><g stroke="#514f4d" fill="url(#wi-metal)"><rect x="25" y="4" width="30" height="137" rx="6"/><path d="M26 13h28m-28 9h28m-28 9h28m-28 9h28m-28 65h28m-28 9h28m-28 9h28m-28 9h28"/><rect x="66" y="65" width="6" height="10" rx="2"/><circle cx="40" cy="71" r="31"/></g><circle cx="40" cy="71" r="25.5" fill="#222824" stroke="#e2d9c9"/><g stroke="#d7cdb6" stroke-width="2"><path d="M40 48v5m0 37v5M17 71h5m36 0h5M40 71l-9-9m9 9 14-10"/></g><circle cx="40" cy="71" r="2" fill="#c9af86"/></svg>';
+const desk=document.createElement('button');desk.className='wi-desk';desk.type='button';desk.setAttribute('aria-label','Inspect the watch on the desk');desk.innerHTML='<img src="./watch-desk.webp" alt="" draggable="false"><span>Inspect watch</span>';document.querySelector('#desk').append(desk);
+const plain=document.createElement('button');plain.type='button';plain.className='wi-plain';plain.textContent='Inspect the watch prototype';document.querySelector('#plain-page').append(plain);
+const dlg=document.createElement('dialog');
+dlg.className='wi-inspect';
+dlg.setAttribute('aria-labelledby','wi-title');
+dlg.innerHTML=`<article>
+<header><button data-c="close" autofocus>‹ &nbsp; Back to desk</button><details><summary>Controls &nbsp; ···</summary><aside><select aria-label="Inspect component" disabled><option value="-1">All components</option></select>
+<div class="wi-tools" role="group" aria-label="Watch controls"></div>
+<small class="wi-hint">Scroll to separate or assemble. Drag to rotate. Select a separated part for a closer look.</small>
+</aside></details></header>
+<section class="wi-stage" aria-label="Watch viewer. Drag or use arrow keys to rotate." tabindex="0">
+<div class="wi-art">${svg}</div></section>
+<footer><div class="wi-id"><h2 id="wi-title">Overseas Dual Time</h2><small hidden></small></div>
+<div class="wi-split"><button data-c="assembled">Assembled</button>
+<input aria-label="Exploded view" type="range" min="0" max="100" value="0" step="1">
+<button data-c="split">Exploded</button></div>
+<button data-c="flip">Turn over &nbsp; ↻</button></footer></article>`;
+document.body.append(dlg);
+const slider=dlg.querySelector('input'), split=dlg.querySelector('[data-c=split]');
+const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+const stage=dlg.querySelector('.wi-stage'),hint=dlg.querySelector('.wi-hint'),tools=dlg.querySelector('.wi-tools');
+for(const [key,label,icon] of [['left','Rotate left','←'],['right','Rotate right','→'],['up','Tilt up','↑'],['down','Tilt down','↓'],['plus','Zoom in','+'],['minus','Zoom out','−'],['reset','Reset view','Reset']]){const b=document.createElement('button');b.type='button';b.dataset.c=key;b.title=label;b.setAttribute('aria-label',label);b.textContent=icon;tools.append(b)}
+let renderer,scene,cam,model,loading,origin,failed=false;
+let spin,tilt,zoom,spread,goal,frame,previous,turnTarget,rotor=0;
+let zoomTarget=1,chosen=-1,focusAmount=0,focusGoal=0,ray,gesture,stagePoint,transition;
+const chooser=dlg.querySelector('select'), panel=dlg.querySelector('details');
+const title=dlg.querySelector('h2'), assembled=dlg.querySelector('[data-c=assembled]');
+function updateHeading(){
+  title.textContent=focusGoal?chooser.selectedOptions[0].textContent:names[kind];
+  assembled.hidden=!!focusGoal;
+  slider.hidden=!!focusGoal;
+  split.textContent=focusGoal?'‹  All parts':'Exploded';
+  split.parentElement.classList.toggle('isolated',!!focusGoal);
+}
+dlg.addEventListener('pointerdown',e=>{if(!panel.contains(e.target))panel.open=false});
+const tag=document.createElement('span');tag.className='wi-tag';tag.hidden=true;
+stage.append(tag);
+const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+const progress=t=>t*t*(3-2*t);
+const detail=dlg.querySelector('.wi-id small');
+const captions=[
+  'Sapphire · The clear cover over the dial',
+  'Bezel · Six polished recesses',
+  'Hands · Local time and a red UTC pointer',
+  'Dial · Sunburst blue with a pointer date',
+  'Case · Integrated steel links and crown',
+  'Movement · 5110 DT/2 visual study',
+  'Rotor · A weighted arc winds the spring',
+  'Back · A clear window into the movement'
+];
+function focusPart(i){
+  tag.hidden=true;
+  if(!model)return;
+  if(i>=0){
+    if(chosen!==i)focusAmount=0;
+    chosen=i;
+    focusGoal=1;
+    slider.disabled=true;
+    detail.textContent=captions[i];
+    zoom=zoomTarget=1;
+  }else{
+    focusGoal=0;
+    slider.disabled=false;
+    detail.textContent='Concept model · Illustrative movement';
+  }
+  chooser.value=String(i);
+  if(panel.open)panel.querySelector('summary').focus();
+  panel.open=false;updateHeading();
+  if(reduce.matches)focusAmount=focusGoal;
+  animate();
+}
+chooser.onchange=()=>focusPart(+chooser.value);
+// Project the lowest link into the stage so its contact follows the bracelet.
+const ground=document.createElement('div');
+ground.className='wi-ground';stage.prepend(ground);
+let lastGround='';
+function shadeDesk(parts,w,h,height){
+  const body=parts[4];
+  let low=Infinity,x=0;
+  const e=body.matrixWorld.elements;
+  for(const p of model.userData.linkEnds){
+    const y=e[1]*p.x+e[5]*p.y+e[9]*p.z+e[13];
+    if(y<low){low=y;x=e[0]*p.x+e[4]*p.y+e[8]*p.z+e[12]}
+  }
+  const px=h/height,top=h*.5-low*px;
+  const fade=body.visible?clamp((top/h-.62)*3.5,0,1)*body.scale.x:0;
+  const key=[Math.round(w*.5+x*px),Math.round(top),Math.round(px),fade.toFixed(2)];
+  const state=key.join(',');
+  if(state===lastGround)return;
+  lastGround=state;
+  ground.style.cssText='left:'+key[0]+'px;top:'+key[1]+'px;width:'+key[2]*2.25+'px;opacity:'+key[3];
+}
+function paint(){
+  if(!dlg.open||!model)return;
+  const w=stage.clientWidth,h=stage.clientHeight;
+  if(!w||!h)return;
+  if(cam.width!==w||cam.height!==h){
+    renderer.setSize(w,h,false);
+    cam.width=w;cam.height=h;
+  }
+  const aspect=w/h;
+  const portrait=clamp((1.38-aspect)/.57,0,1);
+  const t=progress(spread);
+  const span=Math.max(4.91,2.95/aspect);
+  const roll=portrait*1.54;
+  // Fit the projected stack in both axes, including intermediate aspect ratios.
+  const exploded=Math.max(4.99,9.5*Math.sin(roll)+1.1,5.10/aspect,
+      (8.98*Math.cos(roll)+1.03)/aspect);
+  const partHeight=chosen===4?Math.max(5.06,2.8/aspect):Math.max(2.13,2.23/aspect);
+  let height=((span+(exploded-span)*t)*(1-focusAmount)+partHeight*focusAmount)/zoom;
+  const prop=kind!=='watch',car=kind==='car';
+  const portraitTurn=clamp((1.05-aspect)/.46,0,1);
+  if(prop){
+    const wide=(car?5.1:4.15)+(car?2.9:2.25)*t;
+    const narrow=car?3.36+2.3*t:1.44;
+    const length=chosen<0?wide:car?(chosen===0?5.2:3.95):2.4;
+    const extent=wide+(length-wide)*focusAmount;
+    const a=portraitTurn*Math.PI*.5;
+    height=Math.max(narrow,extent*Math.sin(a)+narrow*Math.cos(a),
+      (extent*Math.cos(a)+narrow*Math.sin(a))/aspect)/zoom;
+  }
+  cam.top=height/2;cam.bottom=-cam.top;cam.right=cam.top*aspect;cam.left=-cam.right;
+  cam.updateProjectionMatrix();
+  const angle=progress(clamp(spread*1.55,0,1))*(1-focusAmount);
+  model.rotation.set(tilt-.075*angle,spin-.635*angle,-.16+angle*(.07-portrait*1.37),'ZYX');
+  if(prop)model.rotation.set(tilt+(car?.36*t:0),spin,(car?0:.24)+portraitTurn*1.39,'ZYX');
+  model.userData.explode(spread);
+  if(!prop){
+  model.userData.rotor.rotation.z=chosen===6?rotor*(1-focusAmount):rotor;
+  model.userData.tick(new Date());
+  }
+  const parts=model.userData.parts;
+  for(let j=0;j<parts.length;j++){
+    const group=parts[j];
+    group.visible=j===chosen||focusAmount<.999;
+    if(j!==chosen){
+      const sign=j<chosen?1:-1;
+      group.position.z+=sign*focusAmount*6.5;
+      group.scale.setScalar(1-focusAmount*.95);
+    }else group.scale.setScalar(1);
+  }
+  const shift=chosen<0?0:parts[chosen].position.z+[.255,.17,.22,.16,0,-.14,-.30,-.34][chosen];
+  model.position.set(0,0,-shift*focusAmount).applyQuaternion(model.quaternion);
+  if(prop){
+    model.position.set(0,0,0);
+    if(chosen>=0)model.position.copy(model.userData.centers[chosen]).add(parts[chosen].position)
+      .multiplyScalar(-focusAmount).applyQuaternion(model.quaternion);
+  }
+  model.scale.setScalar(1);
+  if(pose&&travel<1){
+    const r=stage.getBoundingClientRect(),u=1-travel,px=height/h;
+    model.quaternion.slerp(pose.q,u);
+    model.scale.setScalar(travel+u*pose.scale*px);
+    model.position.set((pose.x-r.left-w*.5)*px*u,
+      (r.top+h*.5-pose.y)*px*u+.105*height*Math.sin(travel*Math.PI),0);
+  }
+  renderer.render(scene,cam);
+  if(!prop)shadeDesk(parts,w,h,height);
+}
+function loop(now){
+  frame=0;
+  if(!dlg.open||!model)return;
+  const dt=Math.min(65,now-previous||16);previous=now;
+  const ease=reduce.matches?1:1-Math.exp(-dt/105);
+  if(transition){
+    const f=reduce.matches?1:clamp((now-transition.at)/transition.duration,0,1);
+    spread=transition.from+(goal-transition.from)*f;
+    if(f>=1)transition=null;
+  }else spread+=(goal-spread)*ease;
+  if(Math.abs(goal-spread)<.0005)spread=goal;
+  slider.value=Math.round(spread*100);
+  slider.style.setProperty('--amount',slider.value+'%');
+  spin+=(turnTarget-spin)*ease;
+  if(Math.abs(turnTarget-spin)<.001)spin=turnTarget;
+  focusAmount+=(focusGoal-focusAmount)*ease;
+  if(Math.abs(focusAmount-focusGoal)<.001)focusAmount=focusGoal;
+  if(!focusGoal&&!focusAmount)chosen=-1;
+  zoom+=(zoomTarget-zoom)*ease;
+  if(Math.abs(zoom-zoomTarget)<.001)zoom=zoomTarget;
+  const active=zoom!==zoomTarget||transition||goal!==spread||turnTarget!==spin||focusAmount!==focusGoal;
+  // The weight settles toward six rather than winding up on every flip.
+  const rotorTarget=-.08+.21*Math.sin(spin)-tilt*.4+spread*.12;
+  const impulse=clamp(turnTarget-spin,-1,1)*.88;
+  rotor+=(rotorTarget+(reduce.matches?0:impulse)-rotor)*ease;
+  paint();
+  if(active||Math.abs(rotor-rotorTarget)>.003)animate();
+}
+function animate(){if(!frame)frame=requestAnimationFrame(loop)}
+function separate(value,manual=false){
+  tag.hidden=true;goal=clamp(value,0,1);
+  if(goal>0)zoomTarget=Math.min(zoomTarget,1);
+  updateHeading();
+  transition=null;
+  if(manual||reduce.matches){
+    spread=goal;slider.value=Math.round(value*100);
+  }else{
+    transition={from:spread,at:performance.now(),duration:Math.max(320,1350*Math.abs(goal-spread))};
+  }
+  animate();
+}
+function scrub(amount){
+  if(focusGoal)return;
+  separate(goal+amount,true);
+}
+slider.oninput=()=>separate(+slider.value/100,true);
+let lastTick=-1;
+setInterval(()=>{
+  if(!dlg.open||document.hidden||!model)return;
+  const second=Math.floor(Date.now()/1000);
+  if(reduce.matches&&lastTick===second)return;
+  lastTick=second;
+  if(kind==="watch"&&!reduce.matches&&(spread>.32||focusGoal||Math.cos(spin)<0)){
+    model.userData.wind(performance.now()/1000);
+  }
+  if(!frame&&kind==='watch')paint();
+},1000/24);
+// One static plate for the out-of-focus window and reflected light on walnut.
+function studioBackdrop(){
+  const plate=document.createElement('canvas');
+  plate.width=1600;plate.height=900;plate.className='wi-room';
+  plate.setAttribute('aria-hidden','true');
+  const k=plate.getContext('2d');
+  let seed=12345;
+  const rand=()=>((seed=seed*16807%2147483647)/2147483647);
+  function pool(x,y,r,color){
+    const g=k.createRadialGradient(x,y,0,x,y,r);
+    g.addColorStop(0,color);g.addColorStop(1,'transparent');
+    k.fillStyle=g;k.fillRect(x-r,y-r,2*r,2*r);
+  }
+  k.fillStyle='#0a101b';k.fillRect(0,0,1600,900);
+  pool(1200,100,560,'#25416a');
+  for(let i=0;i<50;i++){
+    const x=850+rand()*800,y=30+rand()*236;
+    pool(x,y,9+rand()*26,rand()>.73?'#ffb86dbf':'#91bafa60');
+  }
+  for(const x of [958,978,1145,1159,1430,1447,1466]){
+    pool(x,100+Math.sin(x*.027)*46,22,'#ffb863cf');
+  }
+  for(let i=0;i<1600;i++){
+    const x=760+rand()*840,y=rand()*300;
+    k.fillStyle='rgba(190,218,253,'+rand()*.28+')';
+    k.fillRect(x,y,rand()*2,rand()**4*19+2);
+  }
+  k.filter='blur(10px)';k.fillStyle='#090b11';
+  k.fillRect(716,-30,121,420);k.fillRect(1220,-30,44,420);
+  k.fillRect(0,290,1600,160);k.filter='none';
+  pool(130,40,750,'#94532a');
+  k.save();k.transform(1,.085,0,1,0,382);
+  k.fillStyle='#281c19';k.fillRect(0,0,1600,600);
+  pool(177,277,550,'#b16a39');pool(96,267,190,'#edac6585');pool(1380,25,790,'#1c2b43');
+  for(let i=0;i<16000;i++){
+    const x=rand()*1800-200,y=rand()*540;
+    k.fillStyle=rand()>.5?'#ffdaa00c':'#0c060c19';
+    k.fillRect(x,y,rand()**3*270,rand()*2);
+  }
+  k.restore();
+  const shade=k.createLinearGradient(0,0,0,900);
+  shade.addColorStop(0,'#06050938');shade.addColorStop(.5,'#06050972');
+  shade.addColorStop(.71,'#06050940');shade.addColorStop(1,'#060509eb');
+  k.fillStyle=shade;k.fillRect(0,0,1600,900);
+  dlg.prepend(plate);return plate;
+}
+// Reflect the same window, walnut and amber pool seen behind the model.
+// Linear radiances above 1 keep a bright edge as the watch turns.
+function lightRoom(T,plate){
+  const env=new T.Scene();
+  env.background=new T.Color(.018,.021,.032);
+  function panel(x,y,z,w,h,r,g,b,map=null){
+    const plane=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({
+      color:new T.Color(r,g,b),map,side:T.DoubleSide,toneMapped:false
+    }));
+    plane.position.set(x,y,z);plane.lookAt(0,0,0);env.add(plane);
+    return plane;
+  }
+  const view=new T.CanvasTexture(plate);
+  view.colorSpace=T.SRGBColorSpace;
+  panel(0,0,-5,14,8,2.8,2.8,3.3,view);
+  panel(-4,1.15,2.45,1.7,7,4.2,2.43,1.39).rotateZ(-.19);
+  panel(-2,1,4,1.19,6.5,1.04,.92,.85).rotateZ(.21);
+  panel(-.6,3.6,1.2,6,2.1,2.4,2.33,2.28);
+  panel(0,-3.4,.2,9,8,.31,.142,.071);
+  panel(-2.1,-2.8,1,4,1,.89,.42,.18);
+  panel(1.7,-.45,4.3,1,6,1.57,1.78,2.24).rotateZ(.22);
+  for(const z of [-2.6,-.63,1.34]){
+    panel(4,1.2,z,1.8,4.8,.52,.78,1.25);
+    panel(3.95,2.3,z,.18,4,1.6,2.45,3.8);
+  }
+  panel(1.2,3,-3,5,.42,3.8,4.25,5);
+  panel(-3,.5,-2.5,.42,6,4,2.7,1.6);
+  const pm=new T.PMREMGenerator(renderer);
+  scene.environment=pm.fromScene(env,.012).texture;
+  pm.dispose();view.dispose();
+  env.traverse(o=>{o.geometry?.dispose();o.material?.dispose()});
+  scene.add(new T.HemisphereLight(0xffebd8,0x735345,.38));
+  for(const [x,y,z,p] of [[-3,4,3,1.35],[4,1,3,.85],[-4,2,-3,1.6]]){
+    const l=new T.DirectionalLight(x<0?0xffdfbf:0xd2e2ff,p);
+    l.position.set(x,y,z);scene.add(l);
+  }
+}
+async function init(){if(loading)return loading;return loading=(async()=>{try{const [T,{createWatchModel}]=await Promise.all([import('./vendor/three.module.min.js'),import('./watch-model.js')]);renderer=new T.WebGLRenderer({alpha:true,antialias:true});renderer.setPixelRatio(Math.min(Math.max(devicePixelRatio,1.45),2));renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.97;scene=new T.Scene();cam=new T.OrthographicCamera(-3,3,3,-3,.1,50);cam.position.z=12;
+lightRoom(T,studioBackdrop());
+T3=T;
+({inspectProp}=await import('./src/scene/props.js'));
+model=createWatchModel(T,true);models.set('watch',model);
+ray=new T.Raycaster();stagePoint=new T.Vector2();
+model.userData.parts.forEach((g,i)=>chooser.add(new Option(g.name,i)));
+chooser.disabled=false;
+scene.add(model);stage.append(renderer.domElement);stage.classList.add('wi-ready');paint()}catch(e){failed=true;hint.style.display='block';hint.style.marginTop='.35em';hint.textContent='Static illustration · 3D viewing is unavailable on this device.';tools.hidden=true;chooser.hidden=true;slider.parentElement.hidden=true}})()}
+function reset(){
+  spin=turnTarget=kind==='car'?.45:kind==='pen'?-.13:-.29;tilt=kind==='car'?.34:kind==='pen'?1.12:.11;zoom=zoomTarget=1;rotor=0;
+  chosen=-1;focusGoal=focusAmount=0;slider.disabled=false;
+  chooser.value='-1';detail.textContent='Concept model · Illustrative movement';
+  separate(0,true);
+}
+let busy=false,travel=1,pose=null,kind='watch',T3,inspectProp;
+const models=new Map(),names={watch:'Overseas Dual Time',pen:'Century #3776',car:'SF-26 study'};
+function mount(id){
+  if(model)scene.remove(model);
+  kind=id;
+  if(!models.has(id))models.set(id,inspectProp(T3,id));
+  model=models.get(id);scene.add(model);
+  chooser.length=1;
+  model.userData.parts.forEach((g,i)=>chooser.add(new Option(g.name,i)));
+  ground.hidden=id!=='watch';
+}
+function transfer(out){
+  const duration=reduce.matches||!pose?0:out?580:510;
+  const start=performance.now();
+  busy=true;dlg.classList.add('carrying');
+  function step(now){
+    const t=duration?clamp((now-start)/duration,0,1):1;
+    travel=progress(out?t:1-t);
+    dlg.style.setProperty('--carry',travel);
+    paint();
+    if(t<1){requestAnimationFrame(step);return}
+    if(!out){origin.lift?.(false);dlg.close()}
+    dlg.classList.remove('carrying');busy=false;
+  }
+  step(start);
+}
+async function open(e){
+  if(busy||dlg.open)return;
+  busy=true;origin=e.currentTarget;
+  await init();
+  if(failed){busy=false;dlg.showModal();return}
+  mount(origin.dataset.deskItem||'watch');
+  reset();pose=origin.deskPose?.();
+  // Compile before replacing the desk mesh. No loading illustration.
+  renderer.compile(scene,cam);
+  dlg.showModal();dlg.querySelector('[data-c=close]').focus();
+  origin.lift?.(true);transfer(true);
+}
+function putDown(){
+  if(busy||!dlg.open)return;
+  panel.open=false;tag.hidden=true;
+  if(failed){dlg.close();return}
+  busy=true;pts.clear();
+  const needJoin=spread>.001||chosen>=0||Math.abs(zoom-1)>.04;
+  if(focusGoal)focusPart(-1);
+  separate(0);zoomTarget=1;
+  if(transition)transition.duration=350;
+  const join=()=>{
+    if(!reduce.matches&&(focusAmount>.01||spread>.002||Math.abs(zoom-1)>.02)){
+      requestAnimationFrame(join);return;
+    }
+    pose=origin.deskPose?.();transfer(false);
+  };
+  if(needJoin){animate();requestAnimationFrame(join)}else transfer(false);
+}
+dlg.oncancel=e=>{e.preventDefault();putDown()};
+// Prepare on intent without ever replacing the desk with a loading screen.
+function warm(){
+  if(!loading&&document.body.classList.contains('physical-room-on'))init();
+}
+desk.addEventListener('pointerenter',warm);
+desk.dataset.deskItem='watch';desk.onclick=plain.onclick=open;
+for(const id of ['car','pen']){
+  const btn=document.createElement('button');
+  btn.type='button';btn.className='wi-desk other-prop';btn.dataset.deskItem=id;
+  btn.setAttribute('aria-label',id==='car'?'Inspect the Formula 1 model':'Inspect the fountain pen');
+  btn.onclick=open;btn.addEventListener('pointerenter',warm);desk.parentNode.append(btn);
+}
+window.addEventListener('hashchange',()=>{
+  if(location.hash==='#watch'&&!dlg.open)desk.click();
+});
+function cmd(k){
+  if(k==='close'){putDown();return}
+  if(busy)return
+  if(failed)return;
+  if(k==='split'){
+    if(focusGoal)focusPart(-1);
+    else separate(1);
+  }
+  if(k==='assembled')separate(0);
+  if(k==='flip')turnTarget+=Math.PI;
+  if(k==='left')turnTarget-=.27;
+  if(k==='right')turnTarget+=.27;
+  if(k==='up')tilt-=.22;
+  if(k==='down')tilt+=.22;
+  if(k==='plus')zoomTarget*=1.22;
+  if(k==='minus')zoomTarget/=1.22;
+  if(k==='reset'){panel.open=false;reset()}
+  zoomTarget=clamp(zoomTarget,.65,2.6);tilt=clamp(tilt,-Math.PI/2,Math.PI/2);
+  animate();
+}
+dlg.onclick=e=>{const b=e.target.closest('[data-c]');if(b)cmd(b.dataset.c)};
+dlg.addEventListener('close',()=>{
+  panel.open=false;pts.clear();
+  if(location.hash==='#watch')history.replaceState(null,'',location.pathname+location.search);
+  (origin===plain&&document.querySelector('#plain-page').hidden?desk:origin)?.focus({preventScroll:true});
+});
+window.addEventListener('keydown',e=>{
+  if(dlg.open&&panel.open&&e.key==='Escape'){e.preventDefault();panel.open=false;panel.querySelector('summary').focus();return}
+  if(dlg.open&&busy){e.preventDefault();e.stopImmediatePropagation();return}
+  if(!dlg.open||e.target===chooser&&e.key!=='Escape'||e.target===slider&&e.key!=='Escape')return;
+  if(e.key==='PageUp'||e.key==='PageDown'){
+    e.preventDefault();if(!focusGoal)separate(e.key==='PageUp'?1:0);return;
+  }
+  const k={Escape:focusGoal?'split':'close',ArrowLeft:'left',ArrowRight:'right',
+    ArrowUp:'up',ArrowDown:'down','+':'plus','=':'plus','-':'minus',Home:'reset'}[e.key];
+  if(k){e.preventDefault();e.stopImmediatePropagation();cmd(k)}
+},true);
+const pts=new Map();
+function dist(){const [a,b]=pts.values();return Math.hypot(a.x-b.x,a.y-b.y)}
+function pick(e){
+  if(busy||!model||focusGoal||spread<.6)return -1;
+  const r=stage.getBoundingClientRect();
+  stagePoint.set((e.clientX-r.left)*2/r.width-1,1-(e.clientY-r.top)*2/r.height);
+  ray.setFromCamera(stagePoint,cam);
+  let part=ray.intersectObject(model,true)[0]?.object;
+  while(part&&part.parent!==model)part=part.parent;
+  return model.userData.parts.indexOf(part);
+}
+stage.onpointerleave=()=>tag.hidden=true;
+stage.onpointerdown=e=>{
+  tag.hidden=true;
+  if(busy||e.button!==0)return;
+  stage.setPointerCapture(e.pointerId);
+  pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  gesture=pts.size===1?{x:e.clientX,y:e.clientY}:null;
+};
+stage.onpointermove=e=>{
+  const prev=pts.get(e.pointerId);
+  if(!prev){
+    const part=pick(e);
+    stage.style.cursor=part>=0?'pointer':'grab';
+    tag.hidden=part<0;
+    if(part>=0){
+      tag.textContent=model.userData.parts[part].name;
+      const bounds=stage.getBoundingClientRect();
+      tag.style.left=clamp(e.clientX-bounds.left+14,0,bounds.width-tag.offsetWidth)+'px';
+      tag.style.top=clamp(e.clientY-bounds.top+16,0,bounds.height-tag.offsetHeight)+'px';
+    }
+    return;
+  }
+  stage.style.cursor='grabbing';
+  if(gesture&&Math.hypot(gesture.x-e.clientX,gesture.y-e.clientY)>5)gesture=null;
+  const d=pts.size===2?dist():0;
+  pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(d)zoomTarget=zoom=clamp(zoom*dist()/d,.65,2.6);
+  else if(pts.size===1){
+    turnTarget=spin+=(e.clientX-prev.x)*.012;
+    tilt=clamp(tilt+(e.clientY-prev.y)*.01,-Math.PI/2,Math.PI/2);
+  }
+  animate();
+};
+stage.onpointerup=e=>{
+  if(gesture){
+    const part=pick(e);
+    if(part>=0)focusPart(part);
+  }
+  gesture=null;pts.delete(e.pointerId);stage.style.cursor='grab';
+};
+stage.onpointercancel=stage.onlostpointercapture=e=>{pts.delete(e.pointerId);gesture=null};
+stage.addEventListener('wheel',e=>{
+  e.preventDefault();
+  if(busy)return;
+  const delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?500:1);
+  if(e.ctrlKey||e.shiftKey||focusGoal)zoomTarget=clamp(zoomTarget*Math.exp(-delta*.002),.65,2.6);
+  else scrub(-delta/640);
+  animate();
+},{passive:false});
+new ResizeObserver(paint).observe(stage);
+if(location.hash==='#watch')desk.click();

@@ -1,0 +1,234 @@
+'use strict';
+const $=s=>document.querySelector(s);
+const items=[
+['Projects','folder',''],
+['Alveo','folder',''],
+['Unfinished','folder','<p class="kicker">ARCHIVE / EXPERIMENTS</p><h1>Unfinished</h1><p>Two small arcade experiments live in the Games folder.</p><p><b>Star Post</b> is a memory game: follow the radio call and deliver mail to the stars in order. <b>Night Parcel</b> is a railway braking game.</p><button type="button" data-arcade>Open Games</button>'],
+['making-of.txt','file','<p class="kicker">BUILD NOTES / 001</p><h1>Making the desk</h1><p>The room and its objects share one perspective camera. The monitor is an HTML desktop, so its files work with a keyboard as well as a pointer.</p><p>Codex and Astra helped build the desk prototype. The record is silent; the Games folder holds two original arcade experiments.</p><p class="minor">For the project stories, open Selected work.</p>'],
+['readme.txt','file','<div class="readme-lines"><p>hey, welcome to my desk.</p><p>open Selected work for Alveo, HangOut w Me, and the story behind this room.</p><p>you can write here, too.<span class="cursor" aria-hidden="true"></span></p></div>']
+];
+items.push(['Games','folder',''],['Constellation Memory','game',''],['Last Train','game',''],['About','profile','']);
+const noteDefault='hey, welcome to my desk.\n\nopen Selected work for Alveo, HangOut w Me, and the story behind this room.\n\nyou can write here, too.';
+let note=noteDefault;
+try{note=sessionStorage.getItem('desk01.notepad')??noteDefault}catch{}
+function editor(host,footer){
+  host.replaceChildren();const field=document.createElement('textarea');field.className='note-field';field.setAttribute('aria-label','Edit readme.txt');field.value=note;field.spellcheck=false;host.append(field);
+  const reset=document.createElement('button'),pos=document.createElement('span');reset.textContent='Reset note';reset.title='Restore the original welcome note';footer.replaceChildren(reset,pos);
+  function position(){const lines=field.value.slice(0,field.selectionDirection==='backward'?field.selectionStart:field.selectionEnd).split('\n');pos.textContent='Ln '+lines.length+', Col '+(Array.from(lines.at(-1)).length+1)}
+  function save(){note=field.value;try{sessionStorage.setItem('desk01.notepad',note)}catch{}document.querySelectorAll('.note-field').forEach(f=>{if(f!==field){f.value=note;f.dispatchEvent(new Event('select'))}});position()}
+  field.oninput=save;field.onselectionchange=field.onselect=field.onkeyup=field.onclick=position;
+  reset.onclick=()=>{if(note!==noteDefault&&!confirm('Restore the original welcome note and discard your edits?'))return;field.value=noteDefault;field.setSelectionRange(0,0);save();field.focus()};position();
+}
+const icons={folder:'<img class="folder-art" src="./desktop-assets/blue-folder.svg" alt="" draggable="false">',file:'<svg aria-hidden="true" viewBox="0 0 100 82"><path fill="#e8e7e1" stroke="#c9cacf" d="M23 6h33l17 17v50q0 2-2 2H25q-2 0-2-2Z"/><path fill="#d4d3cd" d="M56 6v18h17Z"/><path d="M32 32h31m-31 6h26m-26 6h29m-29 6h23m-23 6h29m-29 6h21" stroke="#b6b6b5" stroke-width="1.6"/></svg>'};
+const desktop=$('.desktop-screen'), menu=$('.menu'), files=$('#files');
+const windows=new Map(), motion=matchMedia('(prefers-reduced-motion: reduce)');
+const clamp=(v,min,max)=>Math.max(min,Math.min(v,max));
+let active,level=1;
+const template=$('#win');
+template.remove();
+function animate(el,frames,ms=230){
+  if(!motion.matches) return el.animate(frames,{duration:ms,easing:'cubic-bezier(.2,.8,.2,1)'});
+}
+const selection=document.createElement('select');selection.className='os-switch';selection.setAttribute('aria-label','Open or switch windows');menu.prepend(selection);
+selection.append(new Option('Windows…',''),new Option('Show desktop','desktop'));items.forEach(([name],i)=>selection.append(new Option(name,String(i))));
+selection.onchange=()=>{if(selection.value==='desktop'){active?.classList.remove('front');active=null;desktop.classList.remove('has-window');gameStates()}else if(selection.value!=='')openFile(Number(selection.value));selection.value=''};
+const launcher=i=>i===8?$('#about-work'):files.children[i]||files.children[5];
+function gameStates(){for(const win of windows.values())win.game?.setActive(win===active&&!win.hidden&&!win.closing&&!document.hidden&&!document.body.classList.contains('plain-mode')&&!document.querySelector('dialog[open]'))}
+document.addEventListener('visibilitychange',gameStates);
+new MutationObserver(gameStates).observe(document.body,{attributes:true,subtree:true,attributeFilter:['open']});
+function raise(win){
+  if(active===win)return;
+  active?.classList.remove('front');
+  win.classList.add('front');
+  win.style.zIndex=++level;
+  active=win;desktop.classList.add('has-window');desktop.classList.toggle('note-and-icons',win.state.index===4&&desktop.clientHeight>=410);gameStates();
+}
+function layoutWindow(win){
+  const w=desktop.clientWidth,h=desktop.clientHeight,top=menu.offsetHeight;
+  if(!w||!h)return;
+  if(desktop.classList.contains('single-pane')){
+    if(win.state.index===4 && h>=410){
+      const y=top+Math.min(145,Math.max(118,h*.247));
+      Object.assign(win.style,{left:'4%',top:y+'px',width:'92%',height:Math.min(h-y-10,243)+'px'});
+      return;
+    }
+    Object.assign(win.style,{left:'4px',top:(top+4)+'px',width:(w-8)+'px',height:(h-top-8)+'px'});return;
+  }
+  const {position,maximized,index}=win.state;
+  const short=w>480&&h<375,compact=w<670||short;
+
+  const read=index===4,game=index===6||index===7,caseFile=index===0||index===8;
+  const minW=Math.min(245,w-8),minH=Math.min(122,h-top-6);
+  const width=clamp(position?.width*w || (caseFile?Math.min(900,w*(compact?.92:.74)):game?Math.min(610,w*.94):compact?Math.min(w*.92,read?413:555):Math.max(320,w*(read?.36:.46))),minW,w-8);
+  const startY=short?top+63:Math.max(148,h*.32);
+  const compactHeight=Math.min(h-startY-5,Math.max(213,h*.55));
+  const height=clamp(position?.height*h || (caseFile?Math.max((h-top)*.88,Math.min(350,h-top-12)):game?h-top-12:compact?Math.min(compactHeight,read?223:330):Math.max(206,h*(read?.39:.6))),minH,h-top-6);
+  const x=position?position.x*w:caseFile||game||compact?(w-width)/2:w*(read?.212:.29+index*.04);
+  const y=position?position.y*h:caseFile?top+6:game?top+6:compact?startY:h*(read?.19:.24+index*.05);
+  const rect=maximized?[0,top,w,h-top]:[clamp(x,4,w-width-4),clamp(y,top+2,h-height-3),width,height];
+  ['left','top','width','height'].forEach((key,i)=>win.style[key]=Math.round(rect[i])+'px');
+}
+// Keep the launchers visible in short panes until the visitor chooses a window.
+let welcomeUntouched=true;
+for(const event of ['pointerdown','keydown','input']){
+  desktop.addEventListener(event,()=>{welcomeUntouched=false},{capture:true,once:true});
+}
+function reflow(){
+  const w=desktop.clientWidth,h=desktop.clientHeight;
+  const short=w>480&&h<375;
+  if(welcomeUntouched){
+    const note=windows.get(4);
+    if(w<=480&&h<410){
+      if(note){note.hidden=true;active=null}
+    }else if(!note||note.hidden)openFile(4,false);
+  }
+  if(w>480&&!active){const next=[...windows.values()].filter(v=>!v.hidden&&!v.closing).sort((a,b)=>b.style.zIndex-a.style.zIndex)[0];if(next)raise(next)}
+  desktop.classList.toggle('single-pane',w<=480);desktop.classList.toggle('has-window',!!active);desktop.classList.toggle('one-row',short);
+  desktop.classList.toggle('two-rows',w<670&&!short);
+  desktop.classList.toggle('note-and-icons',active?.state.index===4&&h>=410);
+  windows.forEach(layoutWindow);
+}
+new ResizeObserver(reflow).observe(desktop);
+function move(win,x,y,w=win.offsetWidth,h=win.offsetHeight){
+  const W=desktop.clientWidth,H=desktop.clientHeight;
+  win.state.position={
+    x:x/W,y:y/H,
+    width:clamp(w,Math.min(245,W-8),W-x-4)/W,
+    height:clamp(h,Math.min(122,H-6),H-y-3)/H
+  };
+  layoutWindow(win);
+}
+function drag(win,handle,resize){
+  handle.onpointerdown=e=>{
+    if(desktop.classList.contains('single-pane')||e.button!==0||win.state.maximized||e.target.closest('button'))return;
+    handle.setPointerCapture(e.pointerId);
+    const x=win.offsetLeft,y=win.offsetTop,w=win.offsetWidth,h=win.offsetHeight;
+    handle.onpointermove=p=>{
+      if(p.pointerId!==e.pointerId)return;
+      const dx=p.clientX-e.clientX,dy=p.clientY-e.clientY;
+      if(resize)move(win,x,y,w+dx,h+dy);
+      else move(win,clamp(x+dx,4,desktop.clientWidth-w-4),clamp(y+dy,menu.offsetHeight+2,desktop.clientHeight-h-3));
+    };
+    handle.onlostpointercapture=()=>{
+      handle.onpointermove=null;
+      move(win,win.offsetLeft,win.offsetTop);
+    };
+  };
+}
+function maximise(win){
+  const before=win.getBoundingClientRect();
+  win.state.maximized=!win.state.maximized;
+  win.querySelector('.maximise').setAttribute('aria-label',win.state.maximized?'Restore window':'Maximise window');
+  layoutWindow(win);
+  const after=win.getBoundingClientRect();
+  animate(win,[{transform:'translate('+(before.left-after.left)+'px,'+(before.top-after.top)+'px) scale('+(before.width/after.width)+','+(before.height/after.height)+')'},{transform:'none'}]);
+}
+function hideWindow(win,minimise=false){
+  welcomeUntouched=false;
+  if(!win||win.hidden)return;
+  const {index}=win.state;
+  const file=launcher(index);win.closing=true;gameStates();
+  file.classList.toggle('minimised',minimise);
+  win.getAnimations().forEach(a=>a.cancel());
+  const a=file.getBoundingClientRect(),b=win.getBoundingClientRect();
+  const to=minimise?'translate('+(a.left-b.left)+'px,'+(a.top-b.top)+'px) scale(.12)':'scale(.94)';
+  const fx=animate(win,[{opacity:1,transform:'none'},{opacity:0,transform:to}],175);
+  const finish=()=>{
+    win.hidden=true;
+    if(!minimise){win.game?.destroy();win.remove();windows.delete(index)}
+    if(active===win){
+      active=null;
+      const next=[...windows.values()].filter(v=>!v.hidden).sort((a,b)=>b.style.zIndex-a.style.zIndex)[0];
+      if(next)raise(next);else desktop.classList.remove('has-window');gameStates();
+    }
+  };
+  if(fx)fx.onfinish=finish;else finish();
+  (desktop.classList.contains('single-pane')?selection:file).focus({preventScroll:true});
+}
+function createWindow(index){
+  const win=template.cloneNode(true);
+  const [name,type,content]=items[index];
+  win.removeAttribute('id');win.className='file-window';
+  win.state={index,maximized:false};
+  win.setAttribute('aria-labelledby','title-'+index);
+  const title=win.querySelector('#window-name');
+  title.id='title-'+index;title.className='window-name';
+  title.textContent=name+(type==='file'?' — Notepad':'');
+  const paper=win.querySelector('#paper');
+  paper.removeAttribute('id');paper.className='paper';paper.innerHTML=content;
+  win.classList.toggle('is-readme',index===4);
+  win.querySelector('.status').textContent=index===4?'Ln 7, Col 35':type==='file'?'Plain text':'Folder';
+  const close=win.querySelector('#close'),mini=win.querySelector('#minimise');
+  close.removeAttribute('id');close.className='close-window';mini.removeAttribute('id');
+  mini.onclick=()=>hideWindow(win,true);
+  close.onclick=()=>hideWindow(win);
+  const max=document.createElement('button');
+  max.className='maximise';max.textContent='□';max.setAttribute('aria-label','Maximise window');
+  close.before(max);max.onclick=()=>maximise(win);
+  const bar=win.querySelector('.bar');
+  bar.ondblclick=e=>{if(!e.target.closest('button'))maximise(win)};
+  const corner=document.createElement('span');
+  corner.className='grip';corner.title='Resize window';win.append(corner);
+  drag(win,bar,false);drag(win,corner,true);
+  win.onpointerdown=win.onfocusin=()=>raise(win);
+  win.onkeydown=e=>{
+    if(e.target.closest('textarea,.game-stage')||desktop.classList.contains('single-pane')||!e.altKey||!e.key.startsWith('Arrow')||win.state.maximized)return;
+    e.preventDefault();
+    const dx=16*((e.key==='ArrowRight')-(e.key==='ArrowLeft'));
+    const dy=16*((e.key==='ArrowDown')-(e.key==='ArrowUp'));
+    if(e.shiftKey)move(win,win.offsetLeft,win.offsetTop,win.offsetWidth+dx,win.offsetHeight+dy);
+    else move(win,clamp(win.offsetLeft+dx,4,desktop.clientWidth-win.offsetWidth-4),clamp(win.offsetTop+dy,menu.offsetHeight+2,desktop.clientHeight-win.offsetHeight-3));
+  };
+  windows.set(index,win);desktop.append(win);
+  if(index===0)win.showCase=casebook.mount(paper,'gallery',()=>openFile(2));
+  if(index===8){casebook.owner(paper,()=>portfolio('gallery'));win.querySelector('.status').textContent='About this desk'}
+  if(index===2)paper.querySelector('[data-arcade]').onclick=()=>openFile(5);
+  if(index===4)editor(paper,win.querySelector('.status'));
+  if(index===5){
+    paper.classList.add('games-list');
+    const stamps=[
+      '<path fill="#f4c476" d="M4 5h1v3H4zM3 6h3v1H3zM18 3h2v1h-2zM2 16h3v1H2z"/><path fill="#78c7ad" d="M7 12h2v-2h3V8h3V6h5v5h-2v3h-2v3h-3v2h-2v-4H7z"/><path fill="#f7f0d3" d="M15 8h3v3h-3zM8 12h4v3H8z"/><path fill="#bc6950" d="M6 15h4v2H8v2H6v2H4v-3h2z"/><path fill="#ffce73" d="M8 15h2v2H8zM5 18h2v2H5z"/>',
+      '<path fill="#a2b3ae" d="M4 5h3v2H4zM7 3h4v2H7zM12 2h2v1h-2z"/><path fill="#438981" d="M4 10h11v6H4zM14 7h6v9h-6z"/><path fill="#78c7ad" d="M3 9h5v2H3zM13 6h8v2h-8zM5 11h8v1H5z"/><path fill="#ffce73" d="M15 9h3v3h-3zM3 12h2v2H3zM3 15h18v2H3z"/><path fill="#a2b3ae" d="M4 17h4v3H4zM10 17h4v3h-4zM16 17h4v3h-4zM2 21h20v1H2z"/><path fill="#344865" d="M5 18h2v1H5zM11 18h2v1h-2zM17 18h2v1h-2z"/>'
+    ];
+    for(const [n,i] of [6,7].entries()){
+      const button=document.createElement('button'),label=document.createElement('span');
+      button.innerHTML='<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" shape-rendering="crispEdges"><path fill="#17243a" d="M2 0h20v2h2v20h-2v2H2v-2H0V2h2z"/>'+stamps[n]+'</svg>';
+      label.textContent=items[i][0];button.append(label);button.title=n?'Night Parcel':'Star Post';button.onclick=()=>openFile(i);paper.append(button);
+    }
+  }
+  if(index===6||index===7){
+    paper.classList.add('game-stage');paper.tabIndex=0;paper.setAttribute('role','region');paper.setAttribute('aria-label',name+' game area');win.querySelector('.status').textContent='Arcade';
+    import(index===6?'./games/constellation.js?v=arcade4':'./games/train.js?v=arcade4').then(({mount})=>{
+      if(!win.isConnected)return;win.game=mount(paper,{isMuted:()=>muted});gameStates();
+    }).catch(()=>{if(win.isConnected)paper.textContent='Could not open the game. Close it and try again.'});
+  }
+  return win;
+}
+function openFile(index,focus=true){
+  if(index===1){portfolio('notes');return}
+  const win=windows.get(index)||createWindow(index);
+  win.getAnimations().forEach(a=>a.cancel());
+  win.hidden=false;win.closing=false;
+  launcher(index).classList.remove('minimised');
+  layoutWindow(win);raise(win);gameStates();
+  if(focus){
+    win.focus({preventScroll:true});
+    animate(win,[{transform:'scale(.82) translateY(12px)',opacity:0},{transform:'none',opacity:1}]);
+  }
+}
+items.slice(0,6).forEach(([name,type,content],i)=>{const b=document.createElement('button');b.innerHTML=icons[type]+'<span>'+name+'</span>';b.onclick=()=>i===0?portfolio('gallery'):openFile(i);$('#files').append(b);if(i===5||i===1)return;const a=document.createElement('article');a.innerHTML=(i===4?'<h1>readme.txt</h1>':'')+content.replaceAll('<h1>','<h2>').replaceAll('</h1>','</h2>');$('#plain-content').append(a);if(i===0)casebook.plain(a);if(i===2)a.querySelector('[data-arcade]').onclick=()=>{plain(false);openFile(5)};if(i===4){const host=document.createElement('div'),foot=document.createElement('footer');a.querySelector('.readme-lines').replaceWith(host);a.append(foot);editor(host,foot)}});
+function portfolio(page){openFile(0);windows.get(0).showCase(page,true)}
+$('#about-work').onclick=()=>openFile(8);$('#view-work').onclick=()=>portfolio('gallery');
+reflow();
+function expand(){const on=document.body.classList.toggle('expanded');$('.expand-label').textContent=on?'Back to desk':'Expand';$('#expand').setAttribute('aria-pressed',String(on));reflow();
+  animate(desktop,[{opacity:.35,transform:'scale(.96)'},{opacity:1,transform:'none'}],310);
+}
+$('#expand').onclick=expand;
+function plain(on){document.body.classList.toggle('plain-mode',on);$('#desk').hidden=on;$('#plain-page').hidden=!on;gameStates();$(on?'#return':'#plain').focus()}
+$('#plain').onclick=()=>plain(true);$('#return').onclick=()=>plain(false);
+let muted=true,playing=false,synth;
+function tone(){if(muted)return;try{synth??=new AudioContext();void synth.resume();const o=synth.createOscillator(),g=synth.createGain();o.type='sine';o.frequency.value=330;g.gain.setValueAtTime(.024,synth.currentTime);g.gain.exponentialRampToValueAtTime(.0001,synth.currentTime+.1);o.connect(g);g.connect(synth.destination);o.start();o.stop(synth.currentTime+.1)}catch{}}
+$('#sound').onclick=()=>{muted=!muted;$('#sound').classList.toggle('audible',!muted);$('#sound').title=muted?'Sound muted':'Interface sounds on';$('#sound').setAttribute('aria-label',muted?'Unmute sound':'Mute sound');$('#sound').setAttribute('aria-pressed',String(muted));tone()};
+$('#record').onclick=()=>{playing=!playing;$('#record').classList.toggle('playing',playing);$('#record').setAttribute('aria-pressed',String(playing));$('#record').setAttribute('aria-label',playing?'Stop record':'Turn record on');$('#record-label').textContent=playing?'Record turning. No track loaded.':'Record stopped. No track loaded.';tone()};
+function time(){let d=new Date();$('#clock').textContent=d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});$('#clock').dateTime=d.toISOString()}time();setInterval(time,30000);
+document.addEventListener('keydown',e=>{if(e.defaultPrevented||e.isComposing||e.target.closest('textarea,.game-stage')||document.querySelector('dialog[open]')||e.key!=='Escape')return;if(document.body.classList.contains('plain-mode'))plain(false);else if(active)hideWindow(active);else if(document.body.classList.contains('expanded'))expand()});
