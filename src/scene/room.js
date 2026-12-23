@@ -134,25 +134,35 @@ const stylusBody=cyl(stylus,0,.002,0,.0032,.0035,.143,mat(0xe5d9c5,.39),'Ceramic
 const tip=cyl(stylus,-.075,.002,0,.0003,.0034,.010,mat(0xe5d9c5,.46),'Stylus tip',16);tip.rotation.z=Math.PI/2;
 const keyboard=new T.Group();room.add(keyboard);keyboard.name='NUT65 · silver aluminium';keyboard.position.set(0,.75,.45);
 softBox(keyboard,0,.001,0,.768,.002,.197,.017,mat(0x2b2830,.91),'Wool desk mat');
-softBox(keyboard,0,.006,0,.746,.009,.177,.013,mat(0x929aa5,.34,.66),'Graphite lower case');
-softBox(keyboard,0,.011,0,.745,.0024,.176,.012,mat(0xf0ede7,.2,.8),'Polished silver seam');
-softBox(keyboard,0,.015,0,.744,.007,.175,.011,mat(0xc1c8d1,.31,.7),'Bead-blasted aluminium frame');
-softBox(keyboard,0,.018,0,.725,.003,.159,.006,mat(0x252530,.88),'Recessed switch plate');
+softBox(keyboard,0,.0105,0,.746,.017,.177,.013,mat(0x929aa5,.34,.66),'Graphite lower case');
+softBox(keyboard,0,.019,0,.745,.0024,.176,.012,mat(0xf0ede7,.2,.8),'Polished silver seam');
+softBox(keyboard,0,.0265,0,.744,.014,.175,.011,mat(0xc5c9d0,.38,.56),'Bead-blasted aluminium frame');
+softBox(keyboard,0,.0315,0,.725,.005,.159,.006,mat(0x252530,.88),'Recessed switch plate');
+// The rear of the aluminium case and the plate rise with the key rows.
+for(const part of keyboard.children.slice(3)){
+ const pos=part.geometry.attributes.position;
+ for(let i=0;i<pos.count;i++){
+   const rise=(.0875-pos.getZ(i))*.088;
+   const weight=T.MathUtils.smoothstep(pos.getY(i)+part.position.y,.020,.030);
+   pos.setY(i,pos.getY(i)+rise*weight);
+ }
+ part.geometry.computeVertexNormals();
+}
 // A milled highlight on the front chamfer and a shadow line below the frame.
-box(keyboard,0,.017,.08755,.721,.0011,.0006,mat(0xe6e8ed,.23,.7),'Upper polished chamfer');
+box(keyboard,0,.032,.08755,.721,.0011,.0006,mat(0xe6e8ed,.23,.7),'Upper polished chamfer');
 box(keyboard,0,.0028,.088,.722,.0014,.0008,mat(0x303139,.61),'Lower case undercut');
 // Local amber strike, followed by a short cool falloff along the diffuser.
-box(keyboard,0,.0087,.0886,.709,.008,.0018,mat(0x232631,.42),'Recessed light strip');
+box(keyboard,0,.012,.0886,.709,.010,.0018,mat(0x232631,.42),'Recessed light strip');
 const diffusers=[],pulses=[];
 const glass=new T.MeshBasicMaterial({vertexColors:true,toneMapped:false});
 for(let j=0;j<4;j++){
  const x=(j-1.5)*.176;
- const g=new T.BoxGeometry(.172,.0047,.0007,30,1,1);
+ const g=new T.BoxGeometry(.172,.0055,.0007,30,1,1);
  const pos=g.attributes.position,base=new T.Color([0xb39676,0x709299,0x828da5,0xb39676][j]);
  const colors=new T.BufferAttribute(new Float32Array(pos.count*3),3).setUsage(T.DynamicDrawUsage);
  for(let i=0;i<pos.count;i++)colors.setXYZ(i,base.r,base.g,base.b);
  g.setAttribute('color',colors);
- const strip=mesh(g,glass,keyboard,x,.0087,.0897,'Frosted light bar');
+ const strip=mesh(g,glass,keyboard,x,.012,.0897,'Frosted light bar');
  strip.castShadow=strip.receiveShadow=false;
  diffusers.push({pos,colors,base,x});
 }
@@ -183,7 +193,7 @@ function updateBar(now,instant){
  }
  return true;
 }
-softBox(keyboard,.2128,.019,.062,.021,.0036,.031,.002,mat(0xb9bfc5,.41,.65),'Arrow cluster divider');
+softBox(keyboard,.2128,.034,.062,.021,.0036,.031,.002,mat(0xb9bfc5,.41,.65),'Arrow cluster divider');
 // A 16-unit compact layout. Codes follow physical positions, independently
 // of the current language, modifiers and the character entered into a field.
 const letters=s=>[...s].map(ch=>['Key'+ch,ch]);
@@ -202,7 +212,7 @@ rows.forEach((row,r)=>{
    const accent=code==='Escape'||code==='Enter';
    const mod=width!==1&&code!=='Space'||code.startsWith('Arrow')||unit===7;
    const key={code,label,x:(unit+width/2)*pitch,z:(r-2)*.031,w:width*pitch-.0034,
-     y:.0295+[.009,.0054,.0026,.0006,0][r],tilt:[.21,.145,.08,.025,-.03][r],
+     y:.049+[.015,.010,.006,.0025,0][r],tilt:[.23,.17,.10,.045,-.03][r],
      tint:new T.Color(accent?(code==='Escape'?0x747a83:0x797f87):mod?0xa2a7b0:0xeceeee),
      accent,travel:0,until:0,held:new Set()};
    byCode.set(code,key);slots.push(key);unit+=width;
@@ -230,7 +240,7 @@ const atlas=texture(2048,1152,(c,w,h)=>{
 const positions=[],keyUV=[],faces=[],tints=[],owners=[];
 // Build rounded shells in metres so the spacebar has the same corner radius
 // as single keys. The last three contours form the shallow fingertip dish.
-const rings=[[0,-.009,.0021],[.0003,-.006,.0023],[.0028,.004,.0028],[.0036,.0069,.0033],
+const rings=[[0,-.012,.0021],[.0003,-.009,.0023],[.0033,.004,.0028],[.0036,.0069,.0033],
  [.0045,.0081,.0037],[.0055,.0084,.0039],[.0066,.0077,.0036],[.010,.0062,.0032]];
 const sides=20;
 slots.forEach((key,index)=>{
@@ -248,7 +258,7 @@ slots.forEach((key,index)=>{
    for(let i=0;i<sides;i++){
      const corner=Math.floor(i/5),angle=corner*Math.PI/2+(i%5)*Math.PI/8;
      vertex((corner===0||corner===3?1:-1)*(a-r)+r*Math.cos(angle),y,
-       (corner<2?1:-1)*(b-r)+r*Math.sin(angle),[.10,.22,.46,.68,.95,1,.95,.87][row]);
+       (corner<2?1:-1)*(b-r)+r*Math.sin(angle),[.12,.33,.59,.80,.97,1,.95,.88][row]);
      if(row){
        const u=first+(row-1)*sides+i,v=first+(row-1)*sides+(i+1)%sides;
        faces.push(u,u+sides,v,v,u+sides,v+sides);
@@ -304,7 +314,7 @@ function updateKeys(now,instant){
      if(!down){moving.delete(key);key.last=undefined}
    }
    for(let i=key.first*3;i<key.end*3;i+=3){
-     keyPosition.array[i+1]=positions[i+1]-.0069*key.travel;
+     keyPosition.array[i+1]=positions[i+1]-.0082*key.travel;
      for(let j=i;j<i+3;j++)keyColors.array[j]=tints[j]*(1-.31*key.travel);
    }
    for(const attr of [keyPosition,keyColors]){
@@ -514,7 +524,7 @@ for(const {piece,attr,original} of edges){
  attr.needsUpdate=true;piece.geometry.computeBoundingSphere();
 }
 chin.position.y=-h/2;
-screenCenter.set(0,.871+.5*h*Math.cos(inclination),.054-.5*h*Math.sin(inclination));
+screenCenter.set(0,.848+.5*h*Math.cos(inclination),.054-.5*h*Math.sin(inclination));
 monitor.position.copy(screenCenter);
 }};
 }

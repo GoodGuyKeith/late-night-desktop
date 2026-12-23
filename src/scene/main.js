@@ -35,7 +35,7 @@ async function start(){
  if(!gl)throw new Error('WebGL 2 unavailable');
  renderer=new T.WebGLRenderer({canvas,context:gl,antialias:!mobile,alpha:false});renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.04;
  renderer.shadowMap.enabled=!mobile;renderer.shadowMap.type=T.PCFSoftShadowMap;
- const [{buildRoom},{buildProps},{buildCity}]=await Promise.all([import('./room.js?v=keys2'),import('./props.js'),import('./city.js')]);
+ const [{buildRoom},{buildProps},{buildCity}]=await Promise.all([import('./room.js?v=keys3'),import('./props.js'),import('./city.js')]);
  const scene=new T.Scene();scene.background=new T.Color(0x1a2941);scene.fog=new T.FogExp2(0x445575,.036);
  const eyeNormal=new T.Vector3(0,Math.sin(Math.PI/12),Math.cos(Math.PI/12)),D=1.8;
  const camera=new T.PerspectiveCamera(24,1,.015,150),refCamera=new T.PerspectiveCamera(24,1672/941,.015,150);
@@ -184,7 +184,7 @@ async function start(){
   // Fit the physical models to their projected lanes as the camera changes.
   const scale=T.MathUtils.clamp(Math.min(.59*W/R.width,1.04*H/R.width),.43,1.21);
   room.stand.scale.x=Math.min(1,.715*W/R.width);
-  room.stand.scale.z=Math.min(1,.99*H/R.width);
+  room.stand.scale.z=Math.min(1,.84*H/R.width);
   for(const [g,rest] of rests){g.position.copy(rest);g.scale.setScalar(scale)}
   const lane=.82+.021*Math.min(1,Math.max(0,1.44-W/H));
   for(const item of items){
@@ -194,7 +194,7 @@ async function start(){
     g.scale.copy(propScales.get(g)).multiplyScalar(k);
     g.position.y=.75+(y-.75)*scale+(rests.get(g).y-y)*k;
     g.quaternion.copy(item.rotation);
-    place(g,id==='watch'?.257:id==='pen'?.115:.818,id==='pen'?(tiny?.939:.93):lane+(id==='car'?.006:0)-(tiny?.009:.023),g.position.y);
+    place(g,id==='watch'?.257:id==='pen'?.115:.818,id==='pen'?(tiny?.939:.93):lane+(id==='car'?.006:0)-(tiny?.018:.047),g.position.y);
     item.base=g.position.y;item.hover=0;
     ao.position.set(g.position.x,.7505+(y-.75)*scale,g.position.z);ao.scale.setScalar(k);
     ao.rotation.z=g.rotation.y;
@@ -209,16 +209,16 @@ async function start(){
   const front=floorXY(.5,.994,.75);
   const kb=room.keyboard;
   const projected=p.copy(front).add(new T.Vector3(.384,0,0)).project(camera);
-  const maxScale=Math.min(scale,.554/Math.abs(projected.x));
-  kb.scale.setScalar(maxScale);
-  kb.position.z=front.z-.0985*maxScale;
-  const rear=p.set(0,.039*maxScale+.75,kb.position.z-.077*maxScale).project(camera);
-  const allowance=tiny?.107:.110;
-  const height=(1+rear.y)/2-.006;
-  if(height>allowance){
-    const ratio=allowance/height;
-    kb.scale.y*=ratio;kb.scale.z*=ratio;kb.position.z=front.z-.0985*kb.scale.z;
+  // Fit the complete chassis as a rigid object. The rise, switch travel and
+  // key height must keep the same proportions at every viewport size.
+  let lo=0,hi=Math.min(scale,.535/Math.abs(projected.x));
+  const limit=tiny?.866:.843;
+  for(let i=0;i<12;i++){
+    const k=(lo+hi)/2;
+    const top=p.set(0,.75+.075*k,front.z-.175*k).project(camera);
+    if((1-top.y)*.5<limit)hi=k;else lo=k;
   }
+  kb.scale.setScalar(lo);kb.position.z=front.z-.0985*lo;
   scene.updateMatrixWorld(true);updateHit(W,H);refreshMirror();dirty=true;renderer.shadowMap.needsUpdate=true;
  }
  const change=()=>{layoutPending=true;dirty=true};const observer=new ResizeObserver(change);observer.observe(monitorFrame);observer.observe(host);const bodyObserver=new MutationObserver(change);bodyObserver.observe(document.body,{attributes:true,attributeFilter:['class']});
