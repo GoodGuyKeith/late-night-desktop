@@ -1,6 +1,6 @@
 // Overseas Dual Time visual study. Internal construction is illustrative. Dial faces +Z; noon +Y;
 // crown +X. Case has unit radius. Bracelet runs vertically to Y +/-2.2.
-export function createWatchModel(T, detailed = false) {
+export function createWatchModel(T, detailed = false, internal = detailed) {
  const root=new T.Group();root.name="Dual time | steel";
  const layers = [];
  function layer(name, travel) {
@@ -338,7 +338,7 @@ export function createWatchModel(T, detailed = false) {
  parent=movement;
  const wheels=[];
  // A schematic wheel train under the dial, with pierced wheels and jewel bearings.
- if(detailed){
+ if(internal){
    disk(.795,.016,basePlate,0,0,-.111);
    annulus(.78,.738,-.103,.043,polish);
    annulus(.733,.72,-.104,.039,gold);
@@ -395,7 +395,7 @@ export function createWatchModel(T, detailed = false) {
  annulus(.909,.81,-.326,.157,satin);
  annulus(.678,.647,-.379,.028,polish);
  parent=movement;
- if(detailed){
+ if(internal){
    disk(.791,.009,basePlate,0,0,-.191);
    annulus(.796,.734,-.221,.032,satin);
    annulus(.734,.722,-.212,.014,polish);
@@ -406,7 +406,7 @@ export function createWatchModel(T, detailed = false) {
    }
  }
  for(let [x,y,r] of [[-.31,.22,.18],[.03,.25,.137],[.29,.09,.164],[-.17,-.12,.204],[.14,-.25,.134],[-.41,-.19,.09]]){
- if(detailed){
+ if(internal){
    const wheel=new T.Group();wheel.position.set(x,y,-.207);
    const teeth=Math.round(r*180);
    wheels.push({wheel,teeth});
@@ -430,7 +430,7 @@ export function createWatchModel(T, detailed = false) {
  // Scalloped bridges with bevelled borders, jewel settings, screws and
  // a separate balance. Decorative geometry, not a functional escapement.
  const balance=new T.Group();
- if(detailed){
+ if(internal){
    parent=movement;
    function setting(x,y,z,dir,jewel){
      const seat=new T.Group();parent.add(seat);seat.position.set(x,y,z);
@@ -605,7 +605,7 @@ export function createWatchModel(T, detailed = false) {
  fan.absarc(0,0,.637,Math.PI,2*Math.PI,false);fan.closePath();
  cut(fan,-.322,.034,.005,champagne);
  disk(.257,.041,champagne,0,0,-.305);
- if(detailed){
+ if(internal){
    const frost=mat(0xb98742,.79,.44);
    finish(frost,6,1);
    for(const dir of [1,-1]){
@@ -665,7 +665,7 @@ export function createWatchModel(T, detailed = false) {
    }
  }
  parent=back;
- if(detailed){
+ if(internal){
    annulus(.885,.655,-.361,.018,satin);
    for(let i=0;i<6;i++){
      const a=turn(i,6),x=.858*Math.sin(a),y=.858*Math.cos(a);
@@ -676,7 +676,7 @@ export function createWatchModel(T, detailed = false) {
  }
  disk(.66,.006,glass,0,0,-.374);
  for(let i=0;i<6;i++){let a=turn(i,6),x=.768*Math.sin(a),y=.768*Math.cos(a);bevel(.084,.062,.012,.011,edge,x,y,-.374).rotation.z=-a}
- if(detailed&&typeof document!=="undefined"){
+ if(internal&&typeof document!=="undefined"){
    // Reference markings only. No invented serial or individual case number.
    const c=document.createElement('canvas');c.width=c.height=1536;
    const k=c.getContext('2d');k.translate(768,768);
@@ -714,7 +714,7 @@ export function createWatchModel(T, detailed = false) {
    for(const src of b.sources){src.removeFromParent();src.geometry.dispose()}mesh(g,m,0,0,0,group);
  }
  }
- if(detailed){
+ if(internal){
    movement.add(balance);
    for(const {wheel} of wheels)movement.add(wheel);
  }

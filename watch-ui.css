@@ -102,7 +102,7 @@ body.physical-room-on .wi-desk span{display:none}
 .wi-inspect[open],.wi-ready canvas{animation:none}
 .wi-inspect[open],.wi-inspect::backdrop{background:transparent;backdrop-filter:none}
 .wi-inspect .wi-room{opacity:var(--carry,1)}
-.wi-inspect.carrying :is(header,footer,.wi-ground){opacity:0}
+.wi-inspect.carrying :is(header,footer){opacity:var(--chrome,0)}
 .wi-inspect.carrying .wi-stage{overflow:visible}
 .wi-inspect.carrying article{pointer-events:none}
 .wi-inspect:not(.carrying) :is(header,footer){transition:opacity .18s}

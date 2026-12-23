@@ -35,7 +35,7 @@ async function start(){
  if(!gl)throw new Error('WebGL 2 unavailable');
  renderer=new T.WebGLRenderer({canvas,context:gl,antialias:!mobile,alpha:false});renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.04;
  renderer.shadowMap.enabled=!mobile;renderer.shadowMap.type=T.PCFSoftShadowMap;
- const [{buildRoom},{buildProps},{buildCity}]=await Promise.all([import('./room.js?v=keys3'),import('./props.js?v=nib2'),import('./city.js')]);
+ const [{buildRoom},{buildProps},{buildCity}]=await Promise.all([import('./room.js?v=keys3'),import('./props.js?v=glide1'),import('./city.js')]);
  const scene=new T.Scene();scene.background=new T.Color(0x1a2941);scene.fog=new T.FogExp2(0x445575,.036);
  const eyeNormal=new T.Vector3(0,Math.sin(Math.PI/12),Math.cos(Math.PI/12)),D=1.8;
  const camera=new T.PerspectiveCamera(24,1,.015,150),refCamera=new T.PerspectiveCamera(24,1672/941,.015,150);
@@ -160,23 +160,42 @@ async function start(){
     const center=new T.Vector3(0,id==='car'?.44:id==='pen'?.184:0,0).applyMatrix4(g.matrixWorld);
     const distance=-center.clone().applyMatrix4(camera.matrixWorldInverse).z;
     center.project(camera);
-    return {x:(center.x+1)*W/2,y:(1-center.y)*H/2,
+    return {distance,focal:H*camera.projectionMatrix.elements[5]/2,
+      cx:camera.projectionMatrix.elements[8],cy:camera.projectionMatrix.elements[9],
+      x:(center.x+1)*W/2,y:(1-center.y)*H/2,
       scale:H*camera.projectionMatrix.elements[5]*g.scale.x/(2*distance),
       contact:1-item.hover*.55,q:camera.quaternion.clone().invert().multiply(g.quaternion)};
   };
-  // Retain the contact shadow until the miniature has cleared the desk.
   const contact=id==='pen'?.56:id==='car'?.92:.87;
-  btn.shadowAt=amount=>{
-    ao.visible=amount>0;
-    ao.material.opacity=contact*amount;
-    renderer.render(scene,camera);
-  };
-  btn.lift=out=>{
-    g.visible=!out;
-    if(!out){ao.visible=true;ao.material.opacity=contact}
-    if(out){item.hover=0;g.position.y=item.base;g.quaternion.copy(item.rotation)}
+  // Keep layout coordinates authoritative, even if the viewport changes
+  // with an object in hand. Render a temporary pose on the live desk.
+  btn.carry=(pose,x,y,pixels,q,mix)=>{
+    if(mix===1&&!g.visible)return;
+    const position=g.position.clone(),rotation=g.quaternion.clone(),scale=g.scale.x;
+    g.visible=ao.visible=mix<1;
+    if(g.visible){
+      if(id==='watch')g.userData.tick(new Date());
+      const d=pose.distance;
+      g.scale.setScalar(pixels*d/pose.focal);
+      g.quaternion.copy(camera.quaternion).multiply(q);
+      g.position.set((x-W*(1-pose.cx)/2)*d/pose.focal,
+        (H*(1+pose.cy)/2-y)*d/pose.focal,-d).applyMatrix4(camera.matrixWorld);
+      const offset=id==='car'?.44:id==='pen'?.184:0;
+      g.translateY(-offset*g.scale.x);
+      ao.material.opacity=contact*pose.contact*(1-mix);
+    }
     renderer.shadowMap.needsUpdate=true;
-    refreshMirror();renderer.render(scene,camera);dirty=true;
+    refreshMirror();renderer.render(scene,camera);
+    g.position.copy(position);g.quaternion.copy(rotation);g.scale.setScalar(scale);
+    if(!g.visible){
+      item.hover=0;g.position.y=item.base;g.quaternion.copy(item.rotation);
+    }
+  };
+  btn.land=()=>{
+    item.hover=0;item.settled=true;
+    g.visible=ao.visible=true;ao.material.opacity=contact;
+    g.position.y=item.base;g.quaternion.copy(item.rotation);
+    renderer.shadowMap.needsUpdate=true;dirty=true;
   };
   box.setFromObject(g,true);bmin.set(Infinity,Infinity);bmax.set(-Infinity,-Infinity);
   for(const x of [box.min.x,box.max.x])for(const y of [box.min.y,box.max.y])for(const z of [box.min.z,box.max.z]){p.set(x,y,z).project(camera);const X=(p.x+1)*W*.5,Y=(1-p.y)*H*.5;bmin.x=Math.min(bmin.x,X);bmin.y=Math.min(bmin.y,Y);bmax.x=Math.max(bmax.x,X);bmax.y=Math.max(bmax.y,Y)}
@@ -268,7 +287,9 @@ async function start(){
     props.watch.userData.tick(new Date());
     for(const item of items){
       const {g,btn,ao,id}=item;
-      const aim=(btn?.matches(':focus-visible')||matchMedia('(hover:hover)').matches&&btn?.matches(':hover'))&&g.visible?1:0;
+      const over=(btn?.matches(':focus-visible')||matchMedia('(hover:hover)').matches&&btn?.matches(':hover'))&&g.visible;
+      if(!over)item.settled=false;
+      const aim=over&&!item.settled?1:0;
       if(Math.abs(aim-item.hover)<.001)continue;
       item.hover+=(aim-item.hover)*(1-Math.exp(-dt*14));
       const t=item.hover;

@@ -1,7 +1,7 @@
 // Physical desktop miniatures. x runs along pen/car, y is height, +z faces the viewer.
 // Profiles adapted from the project's editable model-props.py. No image planes,
 // stand-in silhouettes, extra lighting or separate rendering passes in the desk.
-import { createWatchModel } from '../../watch-model.js';
+import { createWatchModel } from '../../watch-model.js?v=glide1';
 
 const TAU = Math.PI * 2;
 
@@ -316,14 +316,9 @@ function racingMiniature(T,low){
 export function buildProps(T,scene,context={}){
   const group=new T.Group();group.name='Desktop | three physical miniatures';scene.add(group);
   const low=Boolean(context.lowPower||context.mobile);
-  const watch=createWatchModel(T), pen=fountainPen(T,low), car=racingMiniature(T,low);
-  // The desk's steel picks up warm wood without exaggerating its broad grey
-  // highlights. The exact same case and bracelet geometry serves inspection.
-  const finishes=new Set();watch.traverse(o=>{if(o.isMesh)finishes.add(o.material);});
-  for(const m of finishes){
-    if(m.color.getHex()===0xb7bec2){m.color.set(0x8c8880);m.roughness=.37;m.envMapIntensity=.64;}
-    if(m.color.getHex()===0xe1e7e5){m.color.set(0xbab3a8);m.roughness=.22;m.envMapIntensity=.73;}
-  }
+  // Keep the inspection dial, sapphire, bracelet and metal shaders at rest.
+  // Only the concealed movement uses the inexpensive version on the desk.
+  const watch=createWatchModel(T,true,false), pen=fountainPen(T,low), car=racingMiniature(T,low);
   function place(object,defaults,actual,rotation){
     const o={...defaults,...(actual||{})};object.scale.setScalar(o.scale);
     object.rotation.set(rotation[0],o.yaw,rotation[1],'YXZ');group.add(object);

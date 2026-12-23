@@ -1,4 +1,4 @@
-const css=document.createElement('link');css.rel='stylesheet';css.href=new URL('./watch-ui.css?v=ink1',import.meta.url);document.head.append(css);
+const css=document.createElement('link');css.rel='stylesheet';css.href=new URL('./watch-ui.css?v=glide1',import.meta.url);document.head.append(css);
 const svg='<svg viewBox="0 0 80 145" aria-hidden="true"><defs><linearGradient id="wi-metal"><stop stop-color="#626360"/><stop offset=".27" stop-color="#b3aba0"/><stop offset=".5" stop-color="#666966"/><stop offset=".83" stop-color="#a7a39c"/><stop offset="1" stop-color="#6c6962"/></linearGradient></defs><g stroke="#514f4d" fill="url(#wi-metal)"><rect x="25" y="4" width="30" height="137" rx="6"/><path d="M26 13h28m-28 9h28m-28 9h28m-28 9h28m-28 65h28m-28 9h28m-28 9h28m-28 9h28"/><rect x="66" y="65" width="6" height="10" rx="2"/><circle cx="40" cy="71" r="31"/></g><circle cx="40" cy="71" r="25.5" fill="#222824" stroke="#e2d9c9"/><g stroke="#d7cdb6" stroke-width="2"><path d="M40 48v5m0 37v5M17 71h5m36 0h5M40 71l-9-9m9 9 14-10"/></g><circle cx="40" cy="71" r="2" fill="#c9af86"/></svg>';
 const desk=document.createElement('button');desk.className='wi-desk';desk.type='button';desk.setAttribute('aria-label','Inspect the watch on the desk');desk.innerHTML='<img src="./watch-desk.webp" alt="" draggable="false"><span>Inspect watch</span>';document.querySelector('#desk').append(desk);
 const plain=document.createElement('button');plain.type='button';plain.className='wi-plain';plain.textContent='Inspect the watch prototype';document.querySelector('#plain-page').append(plain);
@@ -85,7 +85,7 @@ function shadeDesk(parts,w,h,height){
     if(y<low){low=y;x=e[0]*p.x+e[4]*p.y+e[8]*p.z+e[12]}
   }
   const px=h/height,top=h*.5-low*px;
-  const fade=body.visible?clamp((top/h-.62)*3.5,0,1)*body.scale.x:0;
+  const fade=body.visible?progress(clamp((travel-.76)/.24,0,1))*clamp((top/h-.62)*3.5,0,1)*body.scale.x:0;
   const key=[Math.round(w*.5+x*px),Math.round(top),Math.round(px),fade.toFixed(2)];
   const state=key.join(',');
   if(state===lastGround)return;
@@ -159,21 +159,37 @@ function paint(){
       .multiplyScalar(-focusAmount).applyQuaternion(model.quaternion);
   }
   model.scale.setScalar(1);
-  if(pose&&travel<1){
-    const u=1-travel,px=height/h;
-    model.quaternion.slerp(pose.q,u);
-    const size=travel*(.55+.45*travel);
-    model.scale.setScalar(size+(1-size)*pose.scale*px);
-    model.position.set((pose.x-r.left-w*.5)*px*u,
-      (r.top+h*.5-pose.y)*px*u+.105*height*Math.sin(travel*Math.PI)*u,0);
-  }
-  renderer.toneMappingExposure=.97-(kind==='car'?.05:.14)*(1-travel);
+  if(moving&&pose){
+    // Lift before turning. Reverse the same path so the object reaches
+    // its final angle and size before its contact shadow settles.
+    const unit=height/h,blend=progress(clamp(travel/.16,0,1));
+    const shift=travel*(.5+.5*travel*(3-2*travel)),turn=progress(clamp((travel-.08)/.92,0,1));
+    const size=progress(clamp((travel-.065)/.935,0,1));
+    const pixels=pose.scale+(1/unit-pose.scale)*size;
+    const x=pose.x+(r.left+w/2-pose.x)*shift;
+    const y=pose.y+(r.top+h/2-pose.y)*shift-.105*h*Math.sin(Math.PI*travel)*(1-travel);
+    model.position.set((x-r.left-w/2)*unit,(r.top+h/2-y)*unit,0);
+    model.scale.setScalar(pixels*unit);
+    model.quaternion.slerp(pose.q,1-turn);
+
+    // The desk uses an off-axis perspective camera. At contact, reproduce
+    // its homogeneous divide around the inspection model's centre (z=0).
+    // Release perspective only after the two renders have stopped overlapping.
+    const k=(1-progress(clamp((travel-.16)/.55,0,1)))/(pose.focal*unit);
+    const m=cam.projectionMatrix.elements;
+    m[8]=pose.cx*k;m[9]=pose.cy*k;m[11]=-k;
+    m[12]+=cam.position.z*m[8];m[13]+=cam.position.z*m[9];m[15]-=cam.position.z*k;
+    cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
+    origin.carry(pose,x,y,pixels,model.quaternion,blend);
+    renderer.domElement.style.opacity=String(blend);
+  }else renderer.domElement.style.opacity='1';
+  renderer.toneMappingExposure=.97;
   renderer.render(scene,cam);
   if(!prop)shadeDesk(parts,w,h,height);
 }
 function loop(now){
   frame=0;
-  if(!dlg.open||!model)return;
+  if(!dlg.open||!model||dlg.classList.contains('carrying'))return;
   const dt=Math.min(65,now-previous||16);previous=now;
   const ease=reduce.matches?1:1-Math.exp(-dt/105);
   if(transition){
@@ -219,7 +235,7 @@ function scrub(amount){
 slider.oninput=()=>separate(+slider.value/100,true);
 let lastTick=-1;
 setInterval(()=>{
-  if(!dlg.open||document.hidden||!model)return;
+  if(!dlg.open||document.hidden||!model||dlg.classList.contains('carrying'))return;
   const second=Math.floor(Date.now()/1000);
   if(reduce.matches&&lastTick===second)return;
   lastTick=second;
@@ -311,10 +327,10 @@ function lightRoom(T,plate){
     l.position.set(x,y,z);scene.add(l);
   }
 }
-async function init(){if(loading)return loading;return loading=(async()=>{try{const [T,{createWatchModel}]=await Promise.all([import('./vendor/three.module.min.js'),import('./watch-model.js')]);renderer=new T.WebGLRenderer({alpha:true,antialias:true});renderer.setPixelRatio(Math.min(Math.max(devicePixelRatio,1.45),2));renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.97;scene=new T.Scene();cam=new T.OrthographicCamera(-3,3,3,-3,.1,50);cam.position.z=12;
+async function init(){if(loading)return loading;return loading=(async()=>{try{const [T,{createWatchModel}]=await Promise.all([import('./vendor/three.module.min.js'),import('./watch-model.js?v=glide1')]);renderer=new T.WebGLRenderer({alpha:true,antialias:true});renderer.setPixelRatio(Math.min(Math.max(devicePixelRatio,1.45),2));renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.97;scene=new T.Scene();cam=new T.OrthographicCamera(-3,3,3,-3,.1,50);cam.position.z=12;
 lightRoom(T,studioBackdrop());
 T3=T;
-({inspectProp}=await import('./src/scene/props.js?v=nib2'));
+({inspectProp}=await import('./src/scene/props.js?v=glide1'));
 model=createWatchModel(T,true);models.set('watch',model);
 ray=new T.Raycaster();stagePoint=new T.Vector2();
 model.userData.parts.forEach((g,i)=>chooser.add(new Option(g.name,i)));
@@ -338,26 +354,27 @@ function mount(id){
   ground.hidden=id!=='watch';
 }
 function transfer(out){
-  const duration=reduce.matches||!pose?0:out?680:610;
-  const start=performance.now();
-  let width=innerWidth,height=innerHeight,shadow=-1;
+  const duration=reduce.matches||!pose?0:out?760:720;
+  let width=innerWidth,height=innerHeight,previousTime,elapsed=0;
   busy=true;dlg.classList.add('carrying');
   function step(now){
-    const t=duration?clamp((now-start)/duration,0,1):1;
+    // Do not skip lift-off when a shader compiles on the first frame.
+    if(previousTime!==undefined)elapsed+=Math.min(50,now-previousTime);
+    previousTime=now;
+    const t=duration?clamp(elapsed/duration,0,1):1;
     travel=progress(out?t:1-t);
     if(width!==innerWidth||height!==innerHeight){
       width=innerWidth;height=innerHeight;pose=origin.deskPose?.();
     }
-    const contact=(pose?.contact??1)*(1-progress(Math.min(1,travel/.16)));
-    if(shadow!==contact){origin.shadowAt?.(contact);shadow=contact}
-    dlg.style.setProperty('--carry',progress(travel));
+    dlg.style.setProperty('--chrome',progress(clamp((travel-.83)/.17,0,1)));
+    dlg.style.setProperty('--carry',progress(clamp((travel-.16)/.84,0,1)));
     paint();
     if(t<1){requestAnimationFrame(step);return}
-    if(!out){origin.lift?.(false);dlg.close()}
+    if(!out){origin.land?.();dlg.close()}
     dlg.classList.remove('carrying');busy=false;
-    if(out)paint();
+    if(out){paint();animate()}
   }
-  step(start);
+  step(performance.now());
 }
 async function open(e){
   if(busy||dlg.open)return;
@@ -365,18 +382,19 @@ async function open(e){
   await init();
   if(failed){busy=false;dlg.showModal();return}
   mount(origin.dataset.deskItem||'watch');
-  reset();pose=origin.deskPose?.();
-  // Compile before replacing the desk mesh. No loading illustration.
+  reset();
+  // Warm the inspection shaders before beginning the lift.
   renderer.compile(scene,cam);
+  pose=origin.deskPose?.();
   dlg.showModal();dlg.querySelector('[data-c=close]').focus();
-  origin.lift?.(true);transfer(true);
+  transfer(true);
 }
 function putDown(){
   if(busy||!dlg.open)return;
   panel.open=false;tag.hidden=true;
   if(failed){dlg.close();return}
   busy=true;pts.clear();
-  const needJoin=spread>.001||chosen>=0||Math.abs(zoom-1)>.04;
+  turnTarget=spin;
   if(focusGoal)focusPart(-1);
   separate(0);zoomTarget=1;
   if(transition)transition.duration=350;
@@ -384,9 +402,10 @@ function putDown(){
     if(!reduce.matches&&(focusAmount>.01||spread>.002||Math.abs(zoom-1)>.02)){
       requestAnimationFrame(join);return;
     }
+    chosen=-1;focusAmount=spread=0;transition=null;zoom=1;
     pose=origin.deskPose?.();transfer(false);
   };
-  if(needJoin){animate();requestAnimationFrame(join)}else join();
+  join();
 }
 dlg.oncancel=e=>{e.preventDefault();putDown()};
 // Prepare on intent without ever replacing the desk with a loading screen.
