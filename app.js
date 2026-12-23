@@ -2,15 +2,16 @@
 const $=s=>document.querySelector(s);
 const items=[
 ['Projects','folder',''],
-['Alveo','folder',''],
+['About','folder',''],
 ['Unfinished','folder','<p class="kicker">ARCHIVE / EXPERIMENTS</p><h1>Unfinished</h1><p>Two small arcade experiments live in the Games folder.</p><p><b>Star Post</b> is a memory game: follow the radio call and deliver mail to the stars in order. <b>Night Parcel</b> is a railway braking game.</p><button type="button" data-arcade>Open Games</button>'],
-['making-of.txt','file','<p class="kicker">BUILD NOTES / 001</p><h1>Making the desk</h1><p>The room and its objects share one perspective camera. The monitor is an HTML desktop, so its files work with a keyboard as well as a pointer.</p><p>Codex and Astra helped build the desk prototype. The record is silent; the Games folder holds two original arcade experiments.</p><p class="minor">For the project stories, open Selected work.</p>'],
-['readme.txt','file','<div class="readme-lines"><p>hey, welcome to my desk.</p><p>open Selected work for Alveo, HangOut w Me, and the story behind this room.</p><p>you can write here, too.<span class="cursor" aria-hidden="true"></span></p></div>']
+['making-of.txt','file','<p class="kicker">BUILD NOTES / 001</p><h1>Making the desk</h1><p>The room and its objects share one perspective camera. The monitor is an HTML desktop, so its files work with a keyboard as well as a pointer.</p><p>Codex and Astra helped build the desk prototype. The record is silent; the Games folder holds two original arcade experiments.</p><p class="minor">For the project stories, open the Projects folder.</p>'],
+['readme.txt','file','<div class="readme-lines"><p>hey, welcome to my desk.</p><p>open the Projects folder for Alveo, the SMU map, and more.</p><p>you can write here, too.<span class="cursor" aria-hidden="true"></span></p></div>']
 ];
-items.push(['Games','folder',''],['Constellation Memory','game',''],['Last Train','game',''],['About','profile','']);
-const noteDefault='hey, welcome to my desk.\n\nopen Selected work for Alveo, HangOut w Me, and the story behind this room.\n\nyou can write here, too.';
+items.push(['Games','folder',''],['Constellation Memory','game',''],['Last Train','game',''],['Terminal','terminal','']);
+const noteDefault='hey, welcome to my desk.\n\nopen the Projects folder for Alveo, the SMU map, and more.\n\nyou can write here, too.';
 let note=noteDefault;
-try{note=sessionStorage.getItem('desk01.notepad')??noteDefault}catch{}
+const priorWelcome='hey, welcome to my desk.\n\nopen Selected work for Alveo, HangOut w Me, and the story behind this room.\n\nyou can write here, too.';
+try{const saved=sessionStorage.getItem('desk01.notepad');note=saved===null||saved===priorWelcome?noteDefault:saved}catch{}
 function editor(host,footer){
   host.replaceChildren();const field=document.createElement('textarea');field.className='note-field';field.setAttribute('aria-label','Edit readme.txt');field.value=note;field.spellcheck=false;host.append(field);
   const reset=document.createElement('button'),pos=document.createElement('span');reset.textContent='Reset note';reset.title='Restore the original welcome note';footer.replaceChildren(reset,pos);
@@ -20,6 +21,7 @@ function editor(host,footer){
   reset.onclick=()=>{if(note!==noteDefault&&!confirm('Restore the original welcome note and discard your edits?'))return;field.value=noteDefault;field.setSelectionRange(0,0);save();field.focus()};position();
 }
 const icons={folder:'<img class="folder-art" src="./desktop-assets/blue-folder.svg" alt="" draggable="false">',file:'<svg aria-hidden="true" viewBox="0 0 100 82"><path fill="#e8e7e1" stroke="#c9cacf" d="M23 6h33l17 17v50q0 2-2 2H25q-2 0-2-2Z"/><path fill="#d4d3cd" d="M56 6v18h17Z"/><path d="M32 32h31m-31 6h26m-26 6h29m-29 6h23m-23 6h29m-29 6h21" stroke="#b6b6b5" stroke-width="1.6"/></svg>'};
+icons.terminal='<svg class="shell-art" aria-hidden="true" viewBox="0 0 100 82" fill="none"><defs><linearGradient id="terminal-metal" x1="0" y1="0" x2=".28" y2="1"><stop stop-color="#c7c7c7"/><stop offset=".18" stop-color="#a4a4a4"/><stop offset=".55" stop-color="#828282"/><stop offset="1" stop-color="#5b5b5b"/></linearGradient><linearGradient id="terminal-glass" x1="0" y1="0" x2=".5" y2="1"><stop stop-color="#444444"/><stop offset="1" stop-color="#222222"/></linearGradient></defs><rect x="7" y="10" width="86" height="63" rx="7" fill="url(#terminal-metal)" stroke="#494949" stroke-width="1.6"/><path d="M9 19v-2q0-5 5-5h72q4 0 5 4" stroke="#e0e0e0" stroke-width="1.5"/><rect x="13" y="19" width="74" height="45" rx="3" fill="url(#terminal-glass)" stroke="#555555" stroke-width="2"/><path d="M15 63h69" stroke="#bdbdbd" opacity=".75"/><path d="m25 29 12 10-12 10m19 0h15" stroke="#f0f0f0" stroke-width="4.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 70h71q4 0 6-3" stroke="#434343" stroke-width="1.5"/></svg>';
 const desktop=$('.desktop-screen'), menu=$('.menu'), files=$('#files');
 const windows=new Map(), motion=matchMedia('(prefers-reduced-motion: reduce)');
 const clamp=(v,min,max)=>Math.max(min,Math.min(v,max));
@@ -32,8 +34,8 @@ function animate(el,frames,ms=230){
 const selection=document.createElement('select');selection.className='os-switch';selection.setAttribute('aria-label','Open or switch windows');menu.prepend(selection);
 selection.append(new Option('Windows…',''),new Option('Show desktop','desktop'));items.forEach(([name],i)=>selection.append(new Option(name,String(i))));
 selection.onchange=()=>{if(selection.value==='desktop'){active?.classList.remove('front');active=null;desktop.classList.remove('has-window');gameStates()}else if(selection.value!=='')openFile(Number(selection.value));selection.value=''};
-const launcher=i=>i===8?$('#about-work'):files.children[i]||files.children[5];
-function gameStates(){for(const win of windows.values())win.game?.setActive(win===active&&!win.hidden&&!win.closing&&!document.hidden&&!document.body.classList.contains('plain-mode')&&!document.querySelector('dialog[open]'))}
+const launcher=i=>i===8?files.children[6]:i===6||i===7?files.children[5]:files.children[i];
+function gameStates(){for(const win of windows.values()){const on=win===active&&!win.hidden&&!win.closing&&!document.hidden&&!document.body.classList.contains('plain-mode')&&!document.querySelector('dialog[open]');win.game?.setActive(on);win.terminal?.setActive(on)}}
 document.addEventListener('visibilitychange',gameStates);
 new MutationObserver(gameStates).observe(document.body,{attributes:true,subtree:true,attributeFilter:['open']});
 function raise(win){
@@ -57,7 +59,7 @@ function layoutWindow(win){
   const {position,maximized,index}=win.state;
   const short=w>480&&h<375,compact=w<670||short;
 
-  const read=index===4,game=index===6||index===7,caseFile=index===0||index===8;
+  const read=index===4,game=index===6||index===7,caseFile=index===0||index===1||index===8;
   const minW=Math.min(245,w-8),minH=Math.min(122,h-top-6);
   const width=clamp(position?.width*w || (caseFile?Math.min(900,w*(compact?.92:.74)):game?Math.min(610,w*.94):compact?Math.min(w*.92,read?413:555):Math.max(320,w*(read?.36:.46))),minW,w-8);
   const startY=short?top+63:Math.max(148,h*.32);
@@ -135,7 +137,7 @@ function hideWindow(win,minimise=false){
   const fx=animate(win,[{opacity:1,transform:'none'},{opacity:0,transform:to}],175);
   const finish=()=>{
     win.hidden=true;
-    if(!minimise){win.game?.destroy();win.remove();windows.delete(index)}
+    if(!minimise){win.game?.destroy();win.terminal?.destroy();win.remove();windows.delete(index)}
     if(active===win){
       active=null;
       const next=[...windows.values()].filter(v=>!v.hidden).sort((a,b)=>b.style.zIndex-a.style.zIndex)[0];
@@ -172,7 +174,7 @@ function createWindow(index){
   drag(win,bar,false);drag(win,corner,true);
   win.onpointerdown=win.onfocusin=()=>raise(win);
   win.onkeydown=e=>{
-    if(e.target.closest('textarea,.game-stage')||desktop.classList.contains('single-pane')||!e.altKey||!e.key.startsWith('Arrow')||win.state.maximized)return;
+    if(e.target.closest('textarea,.game-stage,.terminal-stage')||desktop.classList.contains('single-pane')||!e.altKey||!e.key.startsWith('Arrow')||win.state.maximized)return;
     e.preventDefault();
     const dx=16*((e.key==='ArrowRight')-(e.key==='ArrowLeft'));
     const dy=16*((e.key==='ArrowDown')-(e.key==='ArrowUp'));
@@ -181,7 +183,7 @@ function createWindow(index){
   };
   windows.set(index,win);desktop.append(win);
   if(index===0)win.showCase=casebook.mount(paper,'gallery',()=>openFile(2));
-  if(index===8){casebook.owner(paper,()=>portfolio('gallery'));win.querySelector('.status').textContent='About this desk'}
+  if(index===1){casebook.owner(paper,portfolio);win.querySelector('.status').textContent='Education & experience'}
   if(index===2)paper.querySelector('[data-arcade]').onclick=()=>openFile(5);
   if(index===4)editor(paper,win.querySelector('.status'));
   if(index===5){
@@ -196,6 +198,19 @@ function createWindow(index){
       label.textContent=items[i][0];button.append(label);button.title=n?'Night Parcel':'Star Post';button.onclick=()=>openFile(i);paper.append(button);
     }
   }
+  if(index===8){
+    paper.classList.add('terminal-stage');win.querySelector('.status').textContent='Desk terminal · local commands';
+    const open=target=>{switch(target){
+      case 'projects':portfolio('gallery');break;case 'about':openFile(1);break;
+      case 'alveo':portfolio('notes');break;case 'map':portfolio('map');break;
+      case 'hangout':portfolio('hang');break;case 'games':openFile(5);break;
+      default:return false;
+    }return true};
+    import('./terminal.js?v=mono3b').then(({mount})=>{
+      if(!win.isConnected)return;win.terminal=mount(paper,{open,close:()=>hideWindow(win)});gameStates();
+      if(active===win&&!win.hidden&&!win.closing&&!document.querySelector('dialog[open]'))win.terminal.focus();
+    }).catch(()=>{if(win.isConnected)paper.textContent='The terminal could not load. Close this window and try again.'});
+  }
   if(index===6||index===7){
     paper.classList.add('game-stage');paper.tabIndex=0;paper.setAttribute('role','region');paper.setAttribute('aria-label',name+' game area');win.querySelector('.status').textContent='Arcade';
     import(index===6?'./games/constellation.js?v=arcade4':'./games/train.js?v=arcade4').then(({mount})=>{
@@ -205,20 +220,18 @@ function createWindow(index){
   return win;
 }
 function openFile(index,focus=true){
-  if(index===1){portfolio('notes');return}
   const win=windows.get(index)||createWindow(index);
   win.getAnimations().forEach(a=>a.cancel());
   win.hidden=false;win.closing=false;
   launcher(index).classList.remove('minimised');
   layoutWindow(win);raise(win);gameStates();
   if(focus){
-    win.focus({preventScroll:true});
+    if(win.terminal)win.terminal.focus();else win.focus({preventScroll:true});
     animate(win,[{transform:'scale(.82) translateY(12px)',opacity:0},{transform:'none',opacity:1}]);
   }
 }
-items.slice(0,6).forEach(([name,type,content],i)=>{const b=document.createElement('button');b.innerHTML=icons[type]+'<span>'+name+'</span>';b.onclick=()=>i===0?portfolio('gallery'):openFile(i);$('#files').append(b);if(i===5||i===1)return;const a=document.createElement('article');a.innerHTML=(i===4?'<h1>readme.txt</h1>':'')+content.replaceAll('<h1>','<h2>').replaceAll('</h1>','</h2>');$('#plain-content').append(a);if(i===0)casebook.plain(a);if(i===2)a.querySelector('[data-arcade]').onclick=()=>{plain(false);openFile(5)};if(i===4){const host=document.createElement('div'),foot=document.createElement('footer');a.querySelector('.readme-lines').replaceWith(host);a.append(foot);editor(host,foot)}});
+[0,1,2,3,4,5,8].forEach(i=>{const [name,type,content]=items[i];const b=document.createElement('button');b.innerHTML=icons[type]+'<span>'+name+'</span>';b.onclick=()=>i===0&&!b.classList.contains('minimised')?portfolio('gallery'):openFile(i);$('#files').append(b);if(i===8){const link=document.createElement('button');link.textContent='Open desk terminal';link.onclick=()=>{plain(false);openFile(8)};$('#plain-content').append(link);return}if(i===5||i===1)return;const a=document.createElement('article');a.innerHTML=(i===4?'<h1>readme.txt</h1>':'')+content.replaceAll('<h1>','<h2>').replaceAll('</h1>','</h2>');$('#plain-content').append(a);if(i===0)casebook.plain(a);if(i===2)a.querySelector('[data-arcade]').onclick=()=>{plain(false);openFile(5)};if(i===4){const host=document.createElement('div'),foot=document.createElement('footer');a.querySelector('.readme-lines').replaceWith(host);a.append(foot);editor(host,foot)}});
 function portfolio(page){openFile(0);windows.get(0).showCase(page,true)}
-$('#about-work').onclick=()=>openFile(8);$('#view-work').onclick=()=>portfolio('gallery');
 reflow();
 function expand(){const on=document.body.classList.toggle('expanded');$('.expand-label').textContent=on?'Back to desk':'Expand';$('#expand').setAttribute('aria-label',on?'Back to desk':'Expand');$('#expand').setAttribute('aria-pressed',String(on));reflow();
   animate(desktop,[{opacity:.35,transform:'scale(.96)'},{opacity:1,transform:'none'}],310);
@@ -330,4 +343,4 @@ function soundToggle(){
 $('#sound').onclick=soundToggle;
 $('#record').onclick=()=>{playing=!playing;$('#record').classList.toggle('playing',playing);$('#record').setAttribute('aria-pressed',String(playing));$('#record').setAttribute('aria-label',playing?'Stop record':'Turn record on');$('#record-label').textContent=playing?'Record turning. No track loaded.':'Record stopped. No track loaded.';};
 function time(){let d=new Date();$('#clock').textContent=d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});$('#clock').dateTime=d.toISOString()}time();setInterval(time,30000);
-document.addEventListener('keydown',e=>{if(e.defaultPrevented||e.isComposing||e.target.closest('textarea,.game-stage')||document.querySelector('dialog[open]')||e.key!=='Escape')return;if(document.body.classList.contains('plain-mode'))plain(false);else if(active)hideWindow(active);else if(document.body.classList.contains('expanded'))expand()});
+document.addEventListener('keydown',e=>{if(e.defaultPrevented||e.isComposing||(e.target.closest('.terminal-stage')&&e.composedPath()[0]?.matches?.('input'))||e.target.closest('textarea,.game-stage')||document.querySelector('dialog[open]')||e.key!=='Escape')return;if(document.body.classList.contains('plain-mode'))plain(false);else if(active)hideWindow(active);else if(document.body.classList.contains('expanded'))expand()});
