@@ -58,7 +58,7 @@ function focusPart(i){
     chosen=i;
     focusGoal=1;
     slider.disabled=true;
-    detail.textContent=captions[i];
+    detail.textContent=kind==='watch'?captions[i]:model.userData.parts[i].name;
     zoom=zoomTarget=1;
   }else{
     focusGoal=0;
@@ -118,8 +118,9 @@ function paint(){
   const portraitTurn=clamp((1.05-aspect)/.46,0,1);
   if(prop){
     const wide=(car?5.1:4.15)+(car?2.9:2.25)*t;
-    const narrow=car?3.36+2.3*t:1.44;
-    const length=chosen<0?wide:car?(chosen===0?5.2:3.95):2.4;
+    const nib=kind==='pen'&&chosen===2;
+    const narrow=car?3.36+2.3*t:1.44-(nib?1.01*focusAmount:0);
+    const length=chosen<0?wide:car?(chosen===0?5.2:3.95):nib?.7:2.4;
     const extent=wide+(length-wide)*focusAmount;
     const a=portraitTurn*Math.PI*.5;
     height=Math.max(narrow,extent*Math.sin(a)+narrow*Math.cos(a),
@@ -313,7 +314,7 @@ function lightRoom(T,plate){
 async function init(){if(loading)return loading;return loading=(async()=>{try{const [T,{createWatchModel}]=await Promise.all([import('./vendor/three.module.min.js'),import('./watch-model.js')]);renderer=new T.WebGLRenderer({alpha:true,antialias:true});renderer.setPixelRatio(Math.min(Math.max(devicePixelRatio,1.45),2));renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.97;scene=new T.Scene();cam=new T.OrthographicCamera(-3,3,3,-3,.1,50);cam.position.z=12;
 lightRoom(T,studioBackdrop());
 T3=T;
-({inspectProp}=await import('./src/scene/props.js?v=ink1'));
+({inspectProp}=await import('./src/scene/props.js?v=nib2'));
 model=createWatchModel(T,true);models.set('watch',model);
 ray=new T.Raycaster();stagePoint=new T.Vector2();
 model.userData.parts.forEach((g,i)=>chooser.add(new Option(g.name,i)));

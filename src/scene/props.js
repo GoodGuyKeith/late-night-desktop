@@ -49,12 +49,15 @@ function builder(T, name) {
     for(const [label,parts] of sections){
       const sub=new T.Group();sub.name=label;group.add(sub);
       for(const [m,gs] of parts){
-      const p=[],n=[],ix=[];
+      const p=[],n=[],ix=[],uv=[];
       for(const g of gs){const k=p.length/3;p.push(...g.attributes.position.array);n.push(...g.attributes.normal.array);
+        if(m.map)uv.push(...g.attributes.uv.array);
         if(g.index){for(const id of g.index.array)ix.push(id+k);}else{for(let i=0;i<g.attributes.position.count;i++)ix.push(k+i);}
         g.dispose();
       }
-      const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('normal',new T.Float32BufferAttribute(n,3));g.setIndex(ix);g.computeBoundingSphere();
+      const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('normal',new T.Float32BufferAttribute(n,3));g.setIndex(ix);
+      if(m.map)g.setAttribute("uv",new T.Float32BufferAttribute(uv,2));
+      g.computeBoundingSphere();
       const o=new T.Mesh(g,m);o.name=m.name;o.castShadow=o.receiveShadow=true;sub.add(o);
       }
     }return group;
@@ -76,41 +79,105 @@ function fountainPen(T,low){
   b.section("Barrel");
   turn(lacquer,[[-1.9,0],[-1.884,.048],[-1.853,.071],[-1.77,.098],[-1.55,.132],[-1.27,.145],[-.85,.154],[-.35,.159],[.04,.159],[.16,.151],[.16,.122],[.08,.122]]);
   turn(gold,[[-1.584,.129],[-1.571,.133],[-1.544,.135],[-1.534,.133]]);
-  b.section("Grip and nib");
+  b.section("Grip");
   turn(lacquer,[[.06,0],[.06,.133],[.18,.136],[.28,.115],[.48,.098],[.57,.104],[.6,.108],[.61,.086],[.61,0]]);
   for(let j=0;j<7;j++)turn(ebon,[[.13+j*.014,.137],[.136+j*.014,.143],[.142+j*.014,.137]]);
   turn(gold,[[.573,.108],[.59,.11],[.6,.105]]);
-  turn(ebon,[[.6,.064],[.79,.064],[.94,.026],[.94,0]]);
-  for(let i=0;i<12;i++)turn(ebon,[[.61+i*.021,.066],[.615+i*.021,.078],[.622+i*.021,.066]]);
-  // Two curved tines, the slit, breather and exposed feed.
+  b.section('Nib and feed');
+  // The comb follows the back of the nib, leaving a narrow ink channel.
+  const feed=b.mat('Black feed',0x141316,.04,.36);
+  b.add(loft(T,[[.55,.184,0,.059,.056],[.66,.191,0,.057,.052],
+    [.83,.208,0,.044,.036],[.948,.221,0,.025,.017],[1.026,.226,0,.009,.008]],24),feed);
+  for(let j=0;j<17;j++){
+    const x=.615+j*.018,t=j/16,r=.071-.034*t*t,y=.177+.029*t;
+    b.add(loft(T,[[x,y,0,r*.93,r*.79],[x+.002,y,0,r,r*.85],
+      [x+.009,y,0,r,r*.85],[x+.011,y,0,r*.93,r*.79]],24),feed);
+  }
+  b.beam([.606,.119,0],[.78,.135,0],.008,ebon,10);
+  b.beam([.78,.135,0],[.91,.18,0],.008,ebon,10,.004);
+  const sheet=b.mat('14K engraved gold',0xffcf72,.81,.26);
+  const cut=b.mat('Cut gold edges',0xc98a37,.85,.21);
+  const tip=b.mat('Polished tipping alloy',0xd6cec4,.91,.16);
+  // Align the stamp with the formed metal. A second map recesses the strokes
+  // into the specular highlight instead of painting flat black lettering.
+  if(!low&&typeof document!=='undefined'){
+    const plate=document.createElement('canvas');plate.width=1024;plate.height=2048;
+    const c=plate.getContext('2d');
+    c.fillStyle='white';c.fillRect(0,0,1024,2048);
+    c.strokeStyle=c.fillStyle='#a8784a';c.lineJoin=c.lineCap='round';c.textAlign='center';
+    const line=(path,width)=>{c.lineWidth=width;c.stroke(new Path2D(path))};
+    for(let i=0;i<2;i++){
+      c.save();if(i){c.translate(1024,0);c.scale(-1,1)}
+      line('M 160 1770 Q 140 1440 75 1085 Q 70 1060 92 1023 Q 307 695 436 321',10);
+      line('M 187 1770 Q 165 1450 99 1092 Q 94 1066 115 1037 Q 301 750 420 416',4);
+      line('M 138 1145 Q 285 1114 412 967 L 442 975 L 464 957 H 512',10);
+      line('M 193 1146 Q 333 1089 409 1012',4);
+      c.restore();
+    }
+    c.translate(0,100);
+    c.font='bold 125px Georgia,serif';c.fillText('#3776',512,1230);
+    c.font='bold italic 163px Georgia,serif';c.fillText('P',512,1400);
+    line('M 410 1318 H 566 Q 643 1318 572 1360 H 471',7);
+    c.font='bold 104px Georgia,serif';c.fillText('14K',512,1520);c.fillText('585',512,1636);
+    sheet.map=new T.CanvasTexture(plate);sheet.map.anisotropy=8;
+    sheet.map.colorSpace=T.SRGBColorSpace;
+    sheet.metalnessMap=sheet.map;
+    sheet.bumpMap=sheet.map;sheet.bumpScale=.00025;
+  }
+  // Cross sections in millimetre-independent model coordinates. The inner
+  // contour doubles back at the lobes so the heart is a through-hole.
+  const profile=[[.55,.069,.247],[.61,.079,.254],[.69,.094,.262],
+    [.785,.113,.267],[.81,.116,.267],[.818,.115,.266],
+    [.835,.104,.265],[.88,.076,.261],[.938,.048,.254],
+    [1.008,.023,.244],[1.068,.01,.234],[1.094,.007,.23]];
+  const rows=[];
+  for(const [x] of profile)if(x<.78)rows.push([x,0]);
+  // Fan the lobe out to the shoulder. Shared centreline vertices meet
+  // behind the breather, where the gold is continuous.
+  rows.push([.755,0,.723],[.777,0,.734],
+    [.79,0,.745],[.786,.004,.752],[.784,.009,.762],[.785,.014,.772],
+    [.789,.019,.783],[.795,.021,.794],[.801,.02,.801],[.807,.017,.808],
+    [.814,.011,.815],[.825,.004,.825],[.831,.0015,.831]);
+  for(const [x] of profile)if(x>.831)rows.push([x,.0015-(x-.831)*.003]);
+  const steps=low?10:32;
   for(const side of [-1,1]){
-    const vertices=[],indices=[];
-    for(const [i,[x,w,y]] of [[.57,.083,.25],[.73,.115,.264],[.83,.112,.262],[1.015,.027,.242],[1.096,.008,.232]].entries()){
-      for(let j=0;j<=8;j++){
-        const t=j/8;vertices.push(x,y-t*t*.045*w/.115,side*(.0018+w*t));
-        if(i&&j){const k=i*9+j;indices.push(k-10,k-9,k,k-10,k,k-1)}
+    const front=[],back=[],uv=[],faces=[],walls=[];
+    for(const [i,[root,gap,outer=root]] of rows.entries()){
+      for(let j=0;j<=steps;j++){
+        const t=j/steps;
+        const x=root+Math.min(1,t*4)*(outer-root);
+        const k=profile.findIndex(row=>row[0]>=x),[x1,w1,h1]=profile[k],[x0,w0,h0]=profile[Math.max(0,k-1)];
+        const f=(x-x0)/(x1-x0||1),w=w0+(w1-w0)*f,z=side*(gap+t*(w-gap));
+        const y=h0+(h1-h0)*f-.43*z*z/w;
+        front.push(x,y,z);back.push(x,y-.006,z);uv.push(.5+z/.256,(x-.55)/.55);
+        const v=i*(steps+1)+j;
+        if(i&&j)faces.push(v-steps-2,v-1,v,v-steps-2,v,v-steps-1);
+        if(i&&((j===0&&gap>0)||j===steps))walls.push([v-steps-1,v]);
+        if(j&&(i===0||i===rows.length-1))walls.push([v-1,v]);
       }
     }
-    const nib=new T.BufferGeometry();nib.setAttribute('position',new T.Float32BufferAttribute(vertices,3));nib.setIndex(indices);nib.computeVertexNormals();
-    const metal=b.mat('Gold nib',0xffcf72,.81,.21);metal.side=T.DoubleSide;b.add(nib,metal);
-    b.beam([.62,.252,side*.052],[.775,.255,side*.07],.003,bright);
-    b.beam([.775,.255,side*.07],[.948,.247,side*.019],.003,bright);
+    const surface=(points,index,m,tex)=>{
+      const geo=new T.BufferGeometry();
+      geo.setAttribute('position',new T.Float32BufferAttribute(points,3));
+      if(tex)geo.setAttribute('uv',new T.Float32BufferAttribute(tex,2));
+      geo.setIndex(index);geo.computeVertexNormals();
+      if(m!==cut){
+        const normal=geo.attributes.normal;
+        for(let j=0;j<normal.count;j++)if(points[j*3+2]===0)normal.setZ(j,0);
+      }
+      b.add(geo,m);
+    };
+    if(side>0)faces.reverse();
+    surface(front,faces,sheet,uv);surface(back,faces.slice().reverse(),gold);
+    const edge=[],ix=[];
+    for(const [a,d] of walls){
+      const v=edge.length/3;
+      for(const src of [front,back])for(const p of [a,d])edge.push(...src.slice(3*p,3*p+3));
+      ix.push(v,v+1,v+2,v+2,v+1,v+3);
+    }
+    cut.side=T.DoubleSide;surface(edge,ix,cut);
+    b.add(new T.SphereGeometry(1,20,14).scale(.012,.009,.005),tip,1.092,.226,side*.0056);
   }
-  // Heart breather and the engraved shoulders of the nib.
-  const heart=new T.Shape();
-  heart.moveTo(.022,0);
-  heart.bezierCurveTo(.002,.01,-.021,.031,-.018,.009);
-  heart.quadraticCurveTo(-.017,.003,-.011,0);
-  heart.bezierCurveTo(-.031,-.017,-.008,-.031,.022,0);
-  const ink=b.mat('Recessed engraving',0x38200b,.12,.46);
-  ink.side=T.DoubleSide;
-  b.add(new T.ShapeGeometry(heart).rotateX(-Math.PI/2),ink,.818,.264,0);
-  // Fine incised 14K mark across the curved surface.
-  const strokes=[[[0,1],[1,2],[1,0]],[[2,2],[2,1],[3,1]],[[3,2],[3,0]],
-    [[4,0],[4,2]],[[5,2],[4,1],[5,0]]];
-  const mark=([u,v])=>[.7+.014*v,.266-.045*((u-2.5)*.014/.115)**2,(u-2.5)*.014];
-  for(const stroke of strokes)for(let i=1;i<stroke.length;i++)b.beam(mark(stroke[i-1]),mark(stroke[i]),.0016,ink);
-  b.add(new T.SphereGeometry(.013,12,8),bright,1.095,.232,0);
   b.section("Cap");
   // A continuous hollow shell, including the rolled open lip and inner wall.
   turn(lacquer,[[1.61,0],[1.59,.115],[1.43,.149],[.03,.16],[.018,.163],
@@ -278,7 +345,7 @@ export function inspectProp(T,id){
   const parts=model.children.slice(),start=parts.map(g=>new T.Vector3(0,car?-.44:-.184,0));
   const spread=car?{'Chassis':[0,0,0],'Front wing':[-.97,.12,0],'Rear wing':[.94,.4,0],
     'Far wheels':[0,.18,-1.04],'Near wheels':[0,-.18,1.04]}:
-    {'Barrel':[-.65,0,0],'Grip and nib':[0,0,0],'Cap':[1.38,0,0]};
+    {'Barrel':[-.86,0,0],'Grip':[-.32,0,0],'Nib and feed':[.12,0,0],'Cap':[1.52,0,0]};
   const centers=parts.map(g=>new T.Box3().setFromObject(g).getCenter(new T.Vector3()));
   model.userData={parts,centers,explode(t){
     parts.forEach((g,i)=>{const [x,y,z]=spread[g.name];g.position.copy(start[i]);g.position.x+=x*t;g.position.y+=y*t;g.position.z+=z*t});
