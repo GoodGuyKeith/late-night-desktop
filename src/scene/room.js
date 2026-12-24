@@ -95,7 +95,7 @@ panel('Inset black glass surround',.807,.447,.0001,.003,.006,black);
 // The HTML display covers this opaque backing. Write its depth before
 // lighting the room so the covered city never needs to shade these pixels.
 const backing=panel('Display beneath live OS',.801,.441,.0014,.001,.006,new T.MeshBasicMaterial({color:0x101826}));
-backing.renderOrder=-10;
+backing.renderOrder=-10;backing.layers.enable(1);
 const chin=new T.Group();monitor.add(chin);
 box(chin,0,-.0045,.00045,.796,.001,.0008,rubber,'Recessed lower seam');
 const power=mat(0xffd59c,.28,.1,{emissive:0xff9c46,emissiveIntensity:1.2});

@@ -241,8 +241,10 @@ function loop(now){
   const rotorTarget=-.08+.21*Math.sin(spin)-tilt*.4+spread*.12;
   const impulse=clamp(turnTarget-spin,-1,1)*.88;
   rotor+=(rotorTarget+(reduce.matches?0:impulse)-rotor)*ease;
+  const ticking=kind==='watch'&&!reduce.matches;
+  if(ticking&&(spread>.32||focusGoal||Math.cos(spin)<0))model.userData.wind(now/1000);
   paint();
-  if(active||Math.abs(rotor-rotorTarget)>.003)animate();
+  if(ticking||active||Math.abs(rotor-rotorTarget)>.003)animate();
 }
 function animate(){if(!frame)frame=requestAnimationFrame(loop)}
 function separate(value,manual=false){
@@ -262,17 +264,11 @@ function scrub(amount){
   separate(goal+amount,true);
 }
 slider.oninput=()=>separate(+slider.value/100,true);
-let lastTick=-1;
+// A still watch needs just one clock update per second in reduced motion.
 setInterval(()=>{
-  if(failed||!dlg.open||document.hidden||!model||dlg.classList.contains('carrying'))return;
-  const second=Math.floor(Date.now()/1000);
-  if(reduce.matches&&lastTick===second)return;
-  lastTick=second;
-  if(kind==="watch"&&!reduce.matches&&(spread>.32||focusGoal||Math.cos(spin)<0)){
-    model.userData.wind(performance.now()/1000);
-  }
-  if(!frame&&kind==='watch')paint();
-},1000/24);
+  if(!failed&&dlg.open&&!document.hidden&&kind==='watch'&&model&&reduce.matches)animate();
+},1000);
+reduce.addEventListener('change',()=>{if(dlg.open&&model&&!failed)animate()});
 // One static plate for the out-of-focus window and reflected light on walnut.
 function studioBackdrop(){
   const plate=document.createElement('canvas');

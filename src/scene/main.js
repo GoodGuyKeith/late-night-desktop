@@ -4,7 +4,7 @@ import {makeCase,controlCase} from './watch-box.js?v=pace1-esc1';
 const host=document.getElementById('study-scene'),monitorFrame=document.querySelector('.monitor-frame');
 const phone=matchMedia('(max-width:700px)'),reduce=matchMedia('(prefers-reduced-motion:reduce)');
 const css=document.createElement('style');css.textContent=`
-#study-scene .physical-room{position:absolute;inset:0;width:100%;height:100%;display:block}
+#study-scene .physical-room,#study-scene .city-view{position:absolute;inset:0;width:100%;height:100%;display:block}
 body.physical-room-on:not(.expanded) .monitor-frame{
  --display-width:min(89vw,114dvh,calc(46vw + 36dvh));
  --display-height:min(62dvh,max(calc(var(--display-width)*.55),calc(68dvh - 10vw)),calc(var(--display-width)*1.76));
@@ -39,13 +39,18 @@ async function start(){
  const T=await import('../../vendor/three.module.min.js');
  if(boot.mode!=='loading')return;
  canvas=document.createElement('canvas');canvas.className='physical-room';canvas.setAttribute('aria-hidden','true');
- const mobile=phone.matches,gl=canvas.getContext('webgl2',{alpha:false,antialias:true,powerPreference:mobile?'low-power':'high-performance',preserveDrawingBuffer:false});
+ const mobile=phone.matches,gl=canvas.getContext('webgl2',{alpha:true,antialias:true,powerPreference:mobile?'low-power':'high-performance',preserveDrawingBuffer:true});
  if(!gl)throw new Error('WebGL 2 unavailable');
- renderer=new T.WebGLRenderer({canvas,context:gl,antialias:true,alpha:false});renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.04;
+ renderer=new T.WebGLRenderer({canvas,context:gl,antialias:true,alpha:true});renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.04;
  renderer.shadowMap.enabled=!mobile;renderer.shadowMap.type=T.PCFSoftShadowMap;
- const [{buildRoom},{buildProps},{buildCity}]=await Promise.all([import('./room.js?v=pace2'),import('./props.js?v=watchMotion1'),import('./city.js?v=pace2')]);
+ const [{buildRoom},{buildProps},{buildCity}]=await Promise.all([import('./room.js?v=sixty1'),import('./props.js?v=watchMotion1'),import('./city.js?v=pace2')]);
  if(boot.mode!=='loading')return;
- const scene=new T.Scene();scene.background=new T.Color(0x1a2941);scene.fog=new T.FogExp2(0x445575,.036);
+ const backdrop=new T.WebGLRenderer({antialias:true,alpha:false});
+ backdrop.domElement.className='city-view';
+ backdrop.domElement.setAttribute('aria-hidden','true');
+ backdrop.toneMapping=renderer.toneMapping;backdrop.toneMappingExposure=renderer.toneMappingExposure;
+ backdrop.setClearColor(0x1a2941);
+ const scene=new T.Scene();scene.fog=new T.FogExp2(0x445575,.036);
  const eyeNormal=new T.Vector3(0,Math.sin(Math.PI/12),Math.cos(Math.PI/12)),D=1.8;
  const camera=new T.PerspectiveCamera(24,1,.015,150),refCamera=new T.PerspectiveCamera(24,1672/941,.015,150);
  function calibrate(cam,W,H,rect,center){
@@ -67,7 +72,8 @@ async function start(){
  const warm=band(.87,.68,.049,.13)*4.2+band(.98,.53,.016,.14)*1.4,soft=band(.65,.74,.16,.09)*.97,cool=panes*1.72+band(.47,.60,.02,.13)*1.2,base=.035+.10*Math.max(0,v-.16);
  let k=4*(j*envW+i);data[k]=base+warm+soft*.8+cool*.27;data[k+1]=base+warm*.61+soft*.78+cool*.45;data[k+2]=base+.012+warm*.30+soft*.86+cool;data[k+3]=1;}
  const hdr=new T.DataTexture(data,envW,envH,T.RGBAFormat,T.FloatType);hdr.mapping=T.EquirectangularReflectionMapping;hdr.needsUpdate=true;
- const pm=new T.PMREMGenerator(renderer);const env=pm.fromEquirectangular(hdr);pm.dispose();hdr.dispose();scene.environment=env.texture;scene.environmentIntensity=.78;
+ const pm=new T.PMREMGenerator(renderer);const env=pm.fromEquirectangular(hdr);pm.dispose();
+ const cityPM=new T.PMREMGenerator(backdrop),cityEnv=cityPM.fromEquirectangular(hdr);cityPM.dispose();hdr.dispose();scene.environment=env.texture;scene.environmentIntensity=.78;
  const ambient=new T.HemisphereLight(0xa2b6e0,0x795136,.46);scene.add(ambient);
  const key=new T.DirectionalLight(0xb7c6e6,.40);key.position.set(-1.25,1.96,.83);key.target.position.set(0,.75,0);scene.add(key,key.target);key.castShadow=false;
  key.shadow.mapSize.set(1024,1024);Object.assign(key.shadow.camera,{left:-.79,right:.79,top:.70,bottom:-.58,near:.1,far:4});key.shadow.bias=-.00023;key.shadow.normalBias=.0009;
@@ -116,29 +122,10 @@ async function start(){
  chooseWeather();weather.copy(target);illuminate();
  const listeners=new AbortController();
  window.addEventListener('desk-weather',chooseWeather,{signal:listeners.signal});
- host.append(canvas);document.body.classList.add('physical-room-on');host.dataset.mode='unified-3d';
+ host.append(backdrop.domElement,canvas);document.body.classList.add('physical-room-on');host.dataset.mode='unified-3d';
  canvas.dataset.mode='unified-3d';canvas.dataset.quality=mobile?'mobile':'desktop';let meshes=0;scene.traverse(o=>{if(o.isMesh)meshes++});canvas.dataset.meshes=meshes;
- // Use the full desk resolution when the frame budget allows it. Consecutive
- // missed deadlines lower only the backing buffer, never the camera or DOM.
- let qualityStep=0,frames=0,slow=0,stable=0;
- const scales=[1,.8,.65];
  function deskRatio(w,h){
-   const full=Math.min(2,Math.max(1.45,devicePixelRatio||1),Math.sqrt(6_000_000/(w*h)));
-   return Math.min(full,Math.max(1.15,full*scales[qualityStep]));
- }
- function pace(interval){
-   if(reduce.matches||!room.room.visible||interval<=0||interval>350)return;
-   if(interval>(mobile?64:44))slow++;
-   if(++frames<24)return;
-   const prior=qualityStep;
-   stable=slow<=1?stable+1:0;
-   if(slow>=5)qualityStep=Math.min(2,qualityStep+1);
-   else if(stable>=18&&qualityStep>0)qualityStep--;
-   slow=frames=0;
-   if(prior===qualityStep)return;
-   stable=0;
-   const ratio=deskRatio(host.clientWidth,host.clientHeight);
-   if(renderer.getPixelRatio()!==ratio)renderer.setPixelRatio(ratio);
+   return Math.min(2,Math.max(1.45,devicePixelRatio||1),Math.sqrt(6_000_000/(w*h)));
  }
  const boxControl=controlCase(T,cradle,props.watch,host,camera,listeners.signal,reduce);
  const items=['watch','pen','car'].map((id,i)=>({
@@ -154,7 +141,10 @@ async function start(){
  for(const root of [props.group,cradle.root,room.plant,room.stand,room.keyboard,room.notes,room.tablet]){
    root.traverse(o=>{if(o.isMesh&&!o.material.transparent)o.layers.enable(2)});
  }
- scene.traverse(o=>{if(o.isLight)o.layers.enable(2)});
+ // Layer 0 is the complete desk, 1 the exterior, 2 the mirror and 3–5
+ // the active model regions. All passes share the same physical lights.
+ city.group.traverse(o=>o.layers.set(1));
+ scene.traverse(o=>{if(o.isLight)o.layers.enableAll()});
  function refreshMirror(){
    const size=mobile?320:640;
    mirror.setSize(Math.round(size*Math.min(1,camera.aspect)),Math.round(size/Math.max(1,camera.aspect)));
@@ -275,7 +265,10 @@ async function start(){
  function layout(){
   const outside=document.body.classList.contains('looking-out');
   room.room.visible=props.group.visible=!outside;
+  backdrop.setPixelRatio(outside?Math.min(devicePixelRatio||1,mobile?1.2:1.5):1);
+  backdrop.setSize(host.clientWidth,host.clientHeight,false);
   for(const {ao,g} of items)ao.visible=!outside&&g.visible;
+  backdrop.setScissorTest(false);
   if(outside){
     const w=host.clientWidth,h=host.clientHeight;
     renderer.setPixelRatio(Math.min(devicePixelRatio||1,mobile?1.2:1.5));renderer.setSize(w,h,false);
@@ -294,6 +287,10 @@ async function start(){
   if(renderer.getPixelRatio()!==ratio)renderer.setPixelRatio(ratio);
   renderer.setSize(W,H,false);
   const h=.80*R.height/R.width;room.setScreen(h);calibrate(camera,W,H,R,room.screenCenter);city.fitWeather();
+  // The solid desktop occludes the city below its rear edge.
+  const rear=p.set(0,.75,-.175).project(camera);
+  const bottom=Math.max(0,Math.floor((1+rear.y)*H/2)-2);
+  backdrop.setScissor(0,bottom,W,H-bottom);backdrop.setScissorTest(true);
   const portrait=1-T.MathUtils.smoothstep(W/H,.64,1.38);
   // Fit the physical models to their projected lanes as the camera changes.
   const scale=T.MathUtils.clamp(Math.min(.59*W/R.width,1.04*H/R.width),.43,1.21);
@@ -315,14 +312,14 @@ async function start(){
       const radius=g.scale.x*H*camera.projectionMatrix.elements[5]*renderer.getPixelRatio()/
         (-2*p.copy(g.position).applyMatrix4(camera.matrixWorldInverse).z);
       g.userData.seconds.scale.x=T.MathUtils.clamp(1.55/(radius*.016),1,4);
-      item.base=g.position.y;item.hover=0;
+      item.base=g.position.y;item.hover=0;item.shadowPose=0;
       item.rotation.copy(g.quaternion);
       continue;
     }
     g.position.y=.75+(y-.75)*scale+(rests.get(g).y-y)*k;
     g.quaternion.copy(item.rotation);
     place(g,id==='pen'?.119:.822,id==='pen'?.93+.009*portrait:lane+(id==='car'?.006:0)-.047+.029*portrait,g.position.y);
-    item.base=g.position.y;item.hover=0;
+    item.base=g.position.y;item.hover=0;item.shadowPose=0;
     ao.position.set(g.position.x,.7505+(y-.75)*scale,g.position.z);ao.scale.setScalar(k);
     ao.rotation.z=id==='pen'?.48:.30;
     ao.material.opacity=id==='pen'?.56:id==='car'?.92:.97;
@@ -347,7 +344,51 @@ async function start(){
     if((1-top.y)*.5<limit)hi=k;else lo=k;
   }
   kb.scale.setScalar(lo);kb.position.z=front.z-.0985*lo;
-  scene.updateMatrixWorld(true);updateHit(W,H);boxControl.align();refreshMirror();dirty=true;renderer.shadowMap.needsUpdate=true;
+  scene.updateMatrixWorld(true);fitModelRegions(W,H);updateHit(W,H);boxControl.align();refreshMirror();dirty=true;renderer.shadowMap.needsUpdate=true;
+ }
+ // The city and the desk share camera, lighting and time. Keep the window
+ // at CSS resolution while the foreground retains full supersampling.
+ function renderCity(){
+   camera.layers.set(1);scene.environment=cityEnv.texture;
+   backdrop.render(scene,camera);
+   camera.layers.set(0);scene.environment=env.texture;
+ }
+ function renderAll(){
+   renderCity();
+   renderer.render(scene,camera);
+ }
+ function fitModelRegions(W,H){
+   // The pen and watch share a region. Expand for hover travel,
+   // contact patches and cast shadows before projecting into the viewport.
+   const vp=new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
+   const roots=[...room.room.children,props.watch,props.car,props.pen,aoPen,aoCar];
+   const projected=roots.map(root=>new T.Box3().setFromObject(root).applyMatrix4(vp));
+   const watch=new T.Box3().setFromObject(cradle.root).expandByObject(props.watch)
+     .expandByScalar(.012*cradle.root.scale.x).applyMatrix4(vp);
+   items.forEach((item,index)=>{
+     const bounds=watch.clone();
+     if(index){
+       const moving=new T.Box3().setFromObject(item.g).expandByObject(item.ao);
+       moving.expandByScalar(.025).applyMatrix4(vp);
+       if(item.id==='car')bounds.copy(moving);
+       else bounds.union(moving);
+     }
+     const {min,max}=bounds;
+     item.rect=new T.Vector4((1+min.x)*W/2,(1+min.y)*H/2,(max.x-min.x)*W/2,(max.y-min.y)*H/2);
+     item.layer=3+index;
+     roots.forEach((root,i)=>{
+       const other=projected[i];
+       const overlaps=other.min.x<=max.x&&other.max.x>=min.x&&other.min.y<=max.y&&other.max.y>=min.y;
+       root.traverse(o=>overlaps?o.layers.enable(item.layer):o.layers.disable(item.layer));
+     });
+   });
+ }
+ function redrawRegion(item){
+   renderer.setScissor(item.rect);renderer.setScissorTest(true);
+   // The shadow pass needs all casters, even beyond the scissor.
+   if(!renderer.shadowMap.enabled||!renderer.shadowMap.needsUpdate)camera.layers.set(item.layer);
+   renderer.render(scene,camera);
+   camera.layers.set(0);renderer.setScissorTest(false);
  }
  const change=()=>{layoutPending=true;dirty=true};
  // ResizeObserver runs before paint. Commit the physical and DOM projections
@@ -355,7 +396,7 @@ async function start(){
  const observer=new ResizeObserver(()=>{
    change();
    if(!document.hidden&&!document.body.matches('.expanded:not(.looking-out),.plain-mode,.asleep')){
-     layoutPending=false;layout();renderer.render(scene,camera);markRendered();
+     layoutPending=false;layout();renderAll();markRendered();
    }
  });observer.observe(monitorFrame);observer.observe(host);const bodyObserver=new MutationObserver(change);bodyObserver.observe(document.body,{attributes:true,attributeFilter:['class']});
  let watchSecond=-1;
@@ -363,7 +404,10 @@ async function start(){
  const vis=()=>{visible=!document.hidden;prev=-1;dirty=true};document.addEventListener('visibilitychange',vis);
  function markRendered(){
   if(canvas.dataset.drawCalls===undefined)boot.ready();
-  canvas.dataset.drawCalls=renderer.info.render.calls;canvas.dataset.triangles=renderer.info.render.triangles;canvas.dataset.elapsed=elapsed.toFixed(2);
+  const desk=renderer.info.render,view=backdrop.info.render;
+  canvas.dataset.drawCalls=view.calls+(room.room.visible?desk.calls:0);
+  canvas.dataset.triangles=view.triangles+(room.room.visible?desk.triangles:0);
+  canvas.dataset.elapsed=elapsed.toFixed(2);
  }
  let lastCaseShadow=-Infinity;
  function draw(ms){raf=requestAnimationFrame(draw);if(!visible)return;
@@ -371,16 +415,15 @@ async function start(){
   if(hidden){
     if(!wasHidden)resetKeyboard();
     if(layoutPending&&document.querySelector('dialog.wi-inspect[open]')){
-      layoutPending=false;layout();renderer.render(scene,camera);markRendered();
+      layoutPending=false;layout();renderAll();markRendered();
     }
     wasHidden=true;prev=-1;return
   }if(wasHidden){wasHidden=false;layoutPending=true;dirty=true}
-  if(layoutPending){layoutPending=false;layout();frames=slow=stable=0}
-  // Two 60Hz ticks may be stamped 33.3ms instead of 33.333ms.
-  // A desktop-only tolerance avoids wasting a third tick; mobile keeps its budget.
-  if(prev>=0&&ms-prev+(mobile?0:1)<1000/(mobile?22:30)&&!dirty)return;
-  if(room.room.visible&&boxControl.step(ms)){
-    dirty=true;
+  if(layoutPending){layoutPending=false;layout()}
+  if(prev>=0&&ms-prev+1<1000/60&&!dirty)return;
+  const caseMotion=room.room.visible&&boxControl.step(ms);
+  if(caseMotion){
+    if(boxControl.settled||boxControl.lidChanged)dirty=true;
     // Keep hinge travel, hover and ambient motion on the same frame budget.
     if(boxControl.settled||ms-lastCaseShadow>=95){
       renderer.shadowMap.needsUpdate=true;lastCaseShadow=ms;
@@ -401,16 +444,17 @@ async function start(){
     if(!dirty)return;
     watchSecond=second;
   }
-  if(prev>=0)pace(ms-prev);
+
   const dt=prev<0?0:Math.min(.125,(ms-prev)/1000);prev=ms;if(!reduce.matches)elapsed+=dt;
   if(!weather.equals(target)){
-    weather.lerp(target,reduce.matches?1:1-Math.exp(-dt*6));
+    dirty=true;weather.lerp(target,reduce.matches?1:1-Math.exp(-dt*6));
     if(weather.distanceToSquared(target)<.00005)weather.copy(target);
     illuminate();
     if(weather.equals(target)&&room.room.visible)refreshMirror();
   }
   if(items.some(i=>!i.btn)){updateHit(host.clientWidth,host.clientHeight);boxControl.align()}
   if(room.room.visible)props.watch.userData.tick(new Date());
+  let region=items[0];
   if(!reduce.matches){
     for(const item of items){
       const {g,btn,ao,id}=item;
@@ -421,25 +465,47 @@ async function start(){
       if(!over)item.settled=false;
       const aim=over&&!item.settled?1:0;
       if(Math.abs(aim-item.hover)<.001)continue;
+      // Switching directly between props can move both in the same frame.
+      if(region!==items[0])dirty=true;
+      region=item;
       item.hover+=(aim-item.hover)*(1-Math.exp(-dt*14));
       const t=item.hover;
       g.position.y=item.base+t*.009*ao.scale.x;g.quaternion.copy(item.rotation);
       if(id==='pen')g.rotateX(-.35*t);
       else if(id==='car'){g.rotateY(-.075*t);g.position.y=item.base+t*.002}
-      ao.material.opacity=(id==='pen'?.56:id==='car'?.92:.97)*(1-t*.55);renderer.shadowMap.needsUpdate=true;
+      ao.material.opacity=(id==='pen'?.56:id==='car'?.92:.97)*(1-t*.55);
+      // The contact patch moves every frame. Refresh the cast shadow
+      // after a visible change in pose and at the exact resting pose.
+      if(Math.abs(aim-t)<.001||Math.abs(t-(item.shadowPose||0))>.38){
+        renderer.shadowMap.needsUpdate=true;item.shadowPose=t;
+      }
     }
   }
-  if(room.plant.userData.flex(dt,reduce.matches))renderer.shadowMap.needsUpdate=true;
-  city.update?.(reduce.matches?0:dt,elapsed);renderer.render(scene,camera);renderer.shadowMap.autoUpdate=false;
+  if(room.plant.userData.flex(dt,reduce.matches))dirty=renderer.shadowMap.needsUpdate=true;
+  city.update?.(reduce.matches?0:dt,elapsed);
+  renderCity();
+  if(dirty||keyMotion||lightMotion)renderer.render(scene,camera);
+  else if(room.room.visible){
+    redrawRegion(region);
+    // The car and watch sit on opposite ends of the desk. Skip the
+    // intervening keyboard, pedestal and walnut when both are moving.
+    if(region.id==='car'){
+      renderer.info.autoReset=false;
+      redrawRegion(items[0]);
+      renderer.info.autoReset=true;
+    }
+  }
+  renderer.shadowMap.autoUpdate=false;
   markRendered();dirty=false;
  }
  stop=()=>{
-   listeners.abort();
+   backdrop.dispose();backdrop.domElement.remove();listeners.abort();
    window.removeEventListener('pointermove',brushPlant);
    document.removeEventListener('pointerleave',clearBrush);
    window.removeEventListener('blur',clearBrush);
    mirror.dispose();cancelAnimationFrame(raf);observer.disconnect();bodyObserver.disconnect();reduce.removeEventListener('change',mq);document.removeEventListener('visibilitychange',vis)};
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();fallback(new Error('Graphics context lost'))},{once:true});
+ backdrop.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();fallback(new Error('Exterior context lost'))},{once:true});
  layout();draw(performance.now());
 }
 if(boot.mode==='loading')start().catch(fallback);
