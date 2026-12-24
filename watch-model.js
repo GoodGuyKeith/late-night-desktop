@@ -1,6 +1,15 @@
+import {assemble,assembleInSteps} from './src/scene/construction.js';
 // Overseas Dual Time visual study. Internal construction is illustrative. Dial faces +Z; noon +Y;
 // crown +X. Case has unit radius. Bracelet runs vertically to Y +/-2.2.
 export function createWatchModel(T, detailed = false, internal = detailed) {
+ return assemble(watchSteps(T,detailed,internal));
+}
+// Desk and inspector use identical case geometry but different metal shaders.
+const cases=new WeakMap();
+export function prepareWatch(T,internal=true,source){
+ return assembleInSteps(watchSteps(T,true,internal,cases.get(source)));
+}
+function* watchSteps(T,detailed,internal,sharedCase){
  const root=new T.Group();root.name="Dual time | steel";
  const layers = [];
  function layer(name, travel) {
@@ -118,11 +127,14 @@ export function createWatchModel(T, detailed = false, internal = detailed) {
  function contact(x,y,z,width,height,group){
    if(shadow)mesh(new T.PlaneGeometry(width,height),shadow,x,y,z,group);
  }
+ const finishes={edge,satin,steel,polish,black,shadow};
+ if(!sharedCase){
  // Successive turned shoulders make distinct bands of reflected light.
  annulus(.891,.813,-.158,.279,edge);
  annulus(.989,.852,.105,.024,satin);
  annulus(.976,.846,.128,.008,satin);
  rim([[.78,-.18],[.90,-.18],[.98,-.115],[1,-.065],[1,.055],[.985,.10],[.94,.133],[.84,.14]],steel);
+ }
  // Six inward cuts on a raised, polished surround.
  parent=bezel;
  const outline=new T.Shape();
@@ -208,6 +220,7 @@ export function createWatchModel(T, detailed = false, internal = detailed) {
    }
    mesh(new T.CircleGeometry(.808,128),lacquer,0,0,.172);
  }
+ yield;
  // Fine concentric guilloche around the chapter ring.
  for(let r of [.748,.795])rim([[r,.177],[r+.002,.179],[r+.003,.177]],edge);
  function markers(n,w,h,r,z,m,d,skip){let g=new T.BoxGeometry(w,h,d),o=new T.InstancedMesh(g,m,n),tmp=new T.Object3D(),j=0;for(let i=0;i<n;i++){if(skip&&skip(i))continue;let a=turn(i,n);tmp.position.set(Math.sin(a)*r,Math.cos(a)*r,z);tmp.rotation.z=-a;tmp.updateMatrix();o.setMatrixAt(j++,tmp.matrix)}o.count=j;parent.add(o)}
@@ -272,7 +285,12 @@ export function createWatchModel(T, detailed = false, internal = detailed) {
    mesh(new T.TorusGeometry(.825,.009,8,128),edgeGlass,0,0,.233);
  }
  parent=body;
+ if(sharedCase){
+   root.userData.linkEnds=sharedCase.ends.map(point=>point.clone());
+   for(const [geometry,key] of sharedCase.batches)mesh(geometry,finishes[key]);
+ }else{
  root.userData.linkEnds=[];
+ yield;
  // Curve the links around the fitted cushion, with the same pose in inspection.
  // Keep adjacent hinge centres one pitch apart in both desk and inspection views.
  const angles=[.44,.77,1.12,1.47,1.82,2.17],pitch=.235;
@@ -289,6 +307,7 @@ export function createWatchModel(T, detailed = false, internal = detailed) {
    }
    let y=1.152,z=-.043;
    for(let j=0;j<6;j++){
+ yield;
      const a=angles[j],w=.599-.112*Math.min(1,j/5);
      const link=new T.Group();half.add(link);
      link.position.set(0,y,z);link.rotation.x=-a;
@@ -345,6 +364,8 @@ export function createWatchModel(T, detailed = false, internal = detailed) {
    cross.rotation.z=turn(i,4);
  }
  for(let i=0;i<28;i++){let a=turn(i,28);let b=box(.012,.016,.094,edge,.121*Math.sin(a),.121*Math.cos(a),.1,crown);b.rotation.z=-a}
+ yield;
+ }
  // Exhibition back: recessed movement, striped bridges, train wheels and a semicircle rotor.
  parent=movement;
  const wheels=[];
@@ -398,6 +419,7 @@ export function createWatchModel(T, detailed = false, internal = detailed) {
    mesh(new T.TorusGeometry(.785,.006,8,96),polish,0,0,-.077);
  }
  disk(.81,.065,steel,0,0,-.153);parent=back;
+ yield;
  const backRing=new T.Shape();
  backRing.absarc(0,0,.895,0,2*Math.PI,false);
  const hole=new T.Path();hole.absarc(0,0,.649,0,2*Math.PI,true);
@@ -418,6 +440,7 @@ export function createWatchModel(T, detailed = false, internal = detailed) {
  }
  for(let [x,y,r] of [[-.31,.22,.18],[.03,.25,.137],[.29,.09,.164],[-.17,-.12,.204],[.14,-.25,.134],[-.41,-.19,.09]]){
  if(internal){
+ yield;
    const wheel=new T.Group();wheel.position.set(x,y,-.207);
    const teeth=Math.round(r*180);
    wheels.push({wheel,teeth});
@@ -438,6 +461,7 @@ export function createWatchModel(T, detailed = false, internal = detailed) {
  disk(r,.018,gold,x,y,-.207,48);disk(r*.71,.006,edge,x,y,-.218,40);let p=new T.Group();p.position.set(x,y,0);parent.add(p);
  for(let i=0;i<5;i++){let a=turn(i,5);box(.018,r*.74,.012,gold,Math.sin(a)*r*.36,Math.cos(a)*r*.36,-.224,p).rotation.z=-a}
  disk(r*.19,.016,polish,x,y,-.225,28);disk(r*.063,.008,ruby,x,y,-.237,16)}
+ yield;
  // Scalloped bridges with bevelled borders, jewel settings, screws and
  // a separate balance. Decorative geometry, not a functional escapement.
  const balance=new T.Group();
@@ -492,6 +516,7 @@ export function createWatchModel(T, detailed = false, internal = detailed) {
    for(const [x,y,j] of [[-.386,.477,0],[.002,.646,0],[.385,.47,0],[.131,.23,1],
       [-.083,.24,1],[-.387,.093,0],[-.55,-.071,1],[.574,.234,0],
       [.372,.107,1],[.566,-.285,0],[.047,-.54,0],[-.423,-.434,0],[-.215,-.312,1],[.121,-.246,1]]){
+     yield;
      setting(x,y,-.254,-1,j);
    }
    if(typeof document!=="undefined"){
@@ -547,6 +572,7 @@ export function createWatchModel(T, detailed = false, internal = detailed) {
        setting(x,y,top,dir,j);
      }
    }
+   yield;
    // Shock setting and adjustment weights on the balance rim.
    for(let i=0;i<12;i++){
      const a=turn(i,12);
@@ -573,8 +599,10 @@ export function createWatchModel(T, detailed = false, internal = detailed) {
      disk(r*.219,.008,blued,0,0,.023,28,wheel);
      box(r*.34,.005,.003,polish,0,0,.028,wheel).rotation.z=.6;
    }
+   yield;
    windingWheel(-.473,-.012,.166,39,.009,satin);
    windingWheel(-.214,-.041,.098,23,.007,champagne);
+   yield;
    // Click spring with a hooked end against the ratchet teeth.
    const spring=new T.Shape();
    spring.moveTo(-.635,.232);spring.bezierCurveTo(-.712,.093,-.72,-.063,-.603,-.168);
@@ -610,6 +638,7 @@ export function createWatchModel(T, detailed = false, internal = detailed) {
    mesh(new T.TubeGeometry(new T.CatmullRomCurve3(coil),300,.003,4,false),blued,0,0,0,balance);
    disk(.036,.026,ruby,0,0,.02,24,balance);
  }
+ yield;
  parent=weight;
  // Wind-rose rotor. Front and reverse relief share a solid semicircular mass.
  const fan=new T.Shape();
@@ -620,6 +649,7 @@ export function createWatchModel(T, detailed = false, internal = detailed) {
    const frost=mat(0xb98742,.79,.44);
    finish(frost,6,1);
    for(const dir of [1,-1]){
+ yield;
      const surface=dir>0?-.284:-.326;
      const side=new T.Group();weight.add(side);
      side.position.z=surface;if(dir<0)side.rotation.y=Math.PI;
@@ -706,29 +736,65 @@ export function createWatchModel(T, detailed = false, internal = detailed) {
    const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;
    mesh(new T.PlaneGeometry(1.85,1.85),new T.MeshBasicMaterial({map,transparent:true,depthWrite:false}),0,0,-.377).rotation.y=Math.PI;
  }
+ yield;
  // Static parts share a handful of finish batches: keep hundreds of small
  // watch components out of the per-frame draw-call budget on mobile.
  root.updateMatrixWorld(true);
  for(const {group} of [...layers,{group:balance},...wheels.map(({wheel})=>({group:wheel}))]){
- if(group===hands)continue;
+ yield;
+ if(group===hands||(group===body&&sharedCase))continue;
  group.updateMatrixWorld(true);
  const inverse=group.matrixWorld.clone().invert();
+ // Preserve the source indices and exact triangle order. Reuse vertices
+ // only within their original mesh so UV seams and split normals survive.
  const batches=new Map();
- group.traverse(obj=>{if(!obj.isMesh||obj.isInstancedMesh)return;
-   const key=obj.material, g=obj.geometry.clone();g.applyMatrix4(obj.matrixWorld).applyMatrix4(inverse);
-   const f=g.index?g.toNonIndexed():g;
-   let batch=batches.get(key);if(!batch)batches.set(key,batch={ps:[],ns:[],uvs:[],sources:[]});
-   batch.ps.push(f.attributes.position.array);batch.ns.push(f.attributes.normal.array);batch.uvs.push(f.attributes.uv.array);batch.sources.push(obj);
+ group.traverse(obj=>{
+   if(!obj.isMesh||obj.isInstancedMesh)return;
+   if(!batches.has(obj.material))batches.set(obj.material,[]);
+   batches.get(obj.material).push(obj);
  });
- const pack=arrays=>{let a=new Float32Array(arrays.reduce((n,v)=>n+v.length,0)),i=0;for(const v of arrays){a.set(v,i);i+=v.length}return a};
- for(const [m,b] of batches){
-   let g=new T.BufferGeometry();g.setAttribute("position",new T.BufferAttribute(pack(b.ps),3));g.setAttribute("normal",new T.BufferAttribute(pack(b.ns),3));g.setAttribute("uv",new T.BufferAttribute(pack(b.uvs),2));g.computeBoundingSphere();
-   for(const src of b.sources){src.removeFromParent();src.geometry.dispose()}mesh(g,m,0,0,0,group);
+ for(const [material,parts] of batches){
+   let vertices=0,count=0;
+   for(const {geometry:g} of parts){
+     vertices+=g.attributes.position.count;
+     count+=g.index?.count??g.attributes.position.count;
+   }
+   const merged=new T.BufferGeometry();
+   for(const [key,size] of [['position',3],['normal',3],['uv',2]]){
+     merged.setAttribute(key,new T.BufferAttribute(new Float32Array(vertices*size),size));
+   }
+   const indices=count===vertices&&parts.every(o=>!o.geometry.index)?null:
+     (vertices<65536?new Uint16Array(count):new Uint32Array(count));
+   let offset=0,cursor=0;
+   for(const src of parts){
+     // These temporary meshes own their geometry and are consumed below.
+     const g=src.geometry.applyMatrix4(src.matrixWorld).applyMatrix4(inverse);
+     for(const key of ['position','normal','uv']){
+       const attr=g.attributes[key];
+       merged.attributes[key].array.set(attr.array,offset*attr.itemSize);
+     }
+     if(indices){
+       const n=g.index?.count??g.attributes.position.count;
+       for(let i=0;i<n;i++)indices[cursor++]=offset+(g.index?g.index.array[i]:i);
+     }
+     offset+=g.attributes.position.count;
+     src.removeFromParent();src.geometry.dispose();
+   }
+   if(indices)merged.setIndex(new T.BufferAttribute(indices,1));
+   merged.computeBoundingSphere();
+   mesh(merged,material,0,0,0,group);
+   yield;
  }
  }
  if(internal){
    movement.add(balance);
    for(const {wheel} of wheels)movement.add(wheel);
+ }
+ if(detailed&&!internal){
+   const batches=body.children.filter(o=>o.isMesh).map(o=>[
+     o.geometry,Object.keys(finishes).find(key=>finishes[key]===o.material)
+   ]);
+   if(batches.every(([,key])=>key))cases.set(root,{ends:root.userData.linkEnds,batches});
  }
  root.userData.wind=seconds=>{
    balance.rotation.z=.86*Math.sin(seconds*2*Math.PI*4);

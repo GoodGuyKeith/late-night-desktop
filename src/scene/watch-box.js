@@ -158,6 +158,7 @@ export function makeCase(T,room){
 }
 
 export function controlCase(T,cradle,watch,host,camera,signal,reduced){
+ const hoverQuery=matchMedia('(hover:hover)');
  const toggle=document.createElement('button');
  toggle.className='wi-desk';toggle.id='box-lid';toggle.type='button';
  Object.assign(toggle.style,{cursor:'pointer',zIndex:2});
@@ -205,7 +206,7 @@ export function controlCase(T,cradle,watch,host,camera,signal,reduced){
  function step(ms){
    const btn=target();
    const over=btn&&(btn.matches(':focus-visible:not([data-pointer-return])')||
-     (matchMedia('(hover:hover)').matches&&btn.matches(':hover:not([data-pointer-return="quiet"])')));
+     (hoverQuery.matches&&btn.matches(':hover:not([data-pointer-return="quiet"])')));
    const aim=goal&&progress===1&&over&&watch.visible&&!reduced.matches?1:0;
    if(progress===goal&&tilt===aim)return false;
    const dt=aim===tiltAim?Math.max(0,ms-previous):16;

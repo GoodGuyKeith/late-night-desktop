@@ -1,3 +1,4 @@
+import {pause} from './src/scene/construction.js';
 const css=document.createElement('link');css.rel='stylesheet';css.href=new URL('./watch-ui.css?v=fieldnotes-audit1-esc1',import.meta.url);document.head.append(css);
 const svg='<svg viewBox="0 0 80 145" aria-hidden="true"><defs><linearGradient id="wi-metal"><stop stop-color="#626360"/><stop offset=".27" stop-color="#b3aba0"/><stop offset=".5" stop-color="#666966"/><stop offset=".83" stop-color="#a7a39c"/><stop offset="1" stop-color="#6c6962"/></linearGradient></defs><g stroke="#514f4d" fill="url(#wi-metal)"><rect x="25" y="4" width="30" height="137" rx="6"/><path d="M26 13h28m-28 9h28m-28 9h28m-28 9h28m-28 65h28m-28 9h28m-28 9h28m-28 9h28"/><rect x="66" y="65" width="6" height="10" rx="2"/><circle cx="40" cy="71" r="31"/></g><circle cx="40" cy="71" r="25.5" fill="#222824" stroke="#e2d9c9"/><g stroke="#d7cdb6" stroke-width="2"><path d="M40 48v5m0 37v5M17 71h5m36 0h5M40 71l-9-9m9 9 14-10"/></g><circle cx="40" cy="71" r="2" fill="#c9af86"/></svg>';
 const desk=document.createElement('button');desk.className='wi-desk';desk.type='button';desk.setAttribute('aria-label','Inspect the watch on the desk');desk.innerHTML='<img src="./watch-desk.webp" alt="" draggable="false"><span>Inspect watch</span>';document.querySelector('#desk').append(desk);
@@ -211,6 +212,7 @@ function paint(){
     cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
     origin.carry(pose,x,y,pixels,model.quaternion,blend);
     renderer.domElement.style.opacity=String(blend);
+    if(blend===0)return;
   }else renderer.domElement.style.opacity='1';
   renderer.toneMappingExposure=.97;
   renderer.render(scene,cam);
@@ -352,13 +354,32 @@ function lightRoom(T,plate){
     l.position.set(x,y,z);scene.add(l);
   }
 }
-async function init(){if(loading)return loading;return loading=(async()=>{try{const [T,watchModule]=await Promise.all([import('./vendor/three.module.min.js'),import('./watch-model.js?v=watchMotion1')]);renderer=new T.WebGLRenderer({alpha:true,antialias:true});renderer.setPixelRatio(Math.min(Math.max(devicePixelRatio,1.45),2));renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.97;scene=new T.Scene();cam=new T.OrthographicCamera(-3,3,3,-3,.1,50);cam.position.z=12;
-lightRoom(T,studioBackdrop());
-T3=T;buildWatch=watchModule.createWatchModel;
-({inspectProp}=await import('./src/scene/props.js?v=watchMotion1'));
-ray=new T.Raycaster();stagePoint=new T.Vector2();
-chooser.disabled=false;
-stage.append(renderer.domElement);stage.classList.add('wi-ready');paint()}catch(e){failed=true;renderer?.domElement.remove();dlg.querySelector('.wi-room')?.remove();stage.classList.remove('wi-ready');renderer?.dispose();}})()}
+async function init(){
+  if(loading)return loading;
+  return loading=(async()=>{
+    try{
+      const [T,watchModule,props]=await Promise.all([
+        import('./vendor/three.module.min.js'),import('./watch-model.js?v=pickup3'),
+        import('./src/scene/props.js?v=pickup3')
+      ]);
+      T3=T;buildWatch=watchModule.prepareWatch;inspectProp=props.prepareProp;
+      renderer=new T.WebGLRenderer({alpha:true,antialias:true});
+      renderer.setPixelRatio(Math.min(Math.max(devicePixelRatio,1.45),2));
+      renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.97;
+      scene=new T.Scene();cam=new T.OrthographicCamera(-3,3,3,-3,.1,50);cam.position.z=12;
+      await pause();
+      const plate=studioBackdrop();
+      await pause();
+      lightRoom(T,plate);
+      ray=new T.Raycaster();stagePoint=new T.Vector2();
+      chooser.disabled=false;
+      stage.append(renderer.domElement);stage.classList.add('wi-ready');
+    }catch(e){
+      failed=true;renderer?.domElement.remove();dlg.querySelector('.wi-room')?.remove();
+      stage.classList.remove('wi-ready');renderer?.dispose();
+    }
+  })();
+}
 function reset(){
   spin=turnTarget=kind==='car'?.53:kind==='pen'?-.13:-.29;tilt=kind==='car'?.31:kind==='pen'?1.12:.11;zoom=zoomTarget=1;rotor=0;
   chosen=-1;focusGoal=focusAmount=0;slider.disabled=false;
@@ -416,12 +437,35 @@ function showStatic(id){
   dlg.showModal();
   dlg.querySelector('[data-c=close]').focus();
 }
-function mount(id){
+// A hover, keyboard focus and click can all target the same object.
+// Share one preparation job. Keep the live inspector untouched until mount.
+function prepare(btn){
+  const id=btn.dataset.deskItem||'watch';
+  if(!models.has(id)){
+    const pending=(async()=>{
+      await init();
+      if(failed)return;
+      const object=id==='watch'?await buildWatch(T3,true,btn.inspectionSource):await inspectProp(T3,id,btn.inspectionSource);
+      await renderer.compileAsync(object,cam,scene);
+      // Upload the buffers on a tiny hidden canvas before the lift. Never
+      // replace the scene while another object is being inspected.
+      if(!dlg.open&&(!busy||origin===btn)){
+        if(model)scene.remove(model);
+        renderer.setSize(8,8,false);cam.width=cam.height=0;
+        scene.add(object);renderer.render(scene,cam);scene.remove(object);
+      }
+      return object;
+    })();
+    models.set(id,pending);
+    pending.catch(()=>models.delete(id));
+  }
+  return models.get(id);
+}
+function mount(id,object){
   if(model)scene.remove(model);
   kind=id;
   setInspectorLabels(id);
-  if(!models.has(id))models.set(id,id==='watch'?buildWatch(T3,true):inspectProp(T3,id));
-  model=models.get(id);scene.add(model);
+  model=object;scene.add(model);
   chooser.length=1;
   model.userData.parts.forEach((g,i)=>chooser.add(new Option(g.name,i)));
   ground.hidden=id!=='watch';
@@ -432,8 +476,9 @@ function transfer(out){
   busy=true;dlg.classList.add('carrying');
   function step(now){
     // Do not skip lift-off when a shader compiles on the first frame.
-    if(previousTime!==undefined)elapsed+=Math.min(50,now-previousTime);
-    previousTime=now;
+    // A queued animation timestamp can predate the synchronous first paint.
+    if(previousTime!==undefined)elapsed+=clamp(now-previousTime,0,50);
+    previousTime=Math.max(previousTime??now,now);
     const t=duration?clamp(elapsed/duration,0,1):1;
     travel=progress(out?t:1-t);
     if(width!==innerWidth||height!==innerHeight){
@@ -461,14 +506,19 @@ async function open(e){
   notesPane.querySelector('h3').textContent=names[noteKind];
   notesCopy.querySelector('p').textContent=fieldNotes[noteKind];
   origin.setAttribute('aria-busy','true');
-  await init();
+  origin.beginLift?.();
+  // On a direct activation give the desk its first visible frame before
+  // creating the inspector context or starting a new subassembly.
+  if(origin.beginLift&&!reduce.matches&&!models.has(noteKind)){
+    await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
+  }
+  let object;
+  try{object=await prepare(origin)}catch(e){console.warn('Inspector preparation failed',e);failed=true}
   origin.removeAttribute('aria-busy');
-  if(failed){busy=false;showStatic(noteKind);return}
-  mount(noteKind);
+  if(failed){origin.endLift?.();busy=false;showStatic(noteKind);return}
+  mount(noteKind,object);
   reset();
-  // Warm the inspection shaders before beginning the lift.
-  renderer.compile(scene,cam);
-  pose=origin.deskPose?.();
+  pose=origin.deskPose?.();origin.endLift?.();
   dlg.showModal();dlg.querySelector('[data-c=close]').focus();
   transfer(true);
 }
@@ -493,7 +543,7 @@ function putDown(){
   join();
 }
 dlg.oncancel=e=>{e.preventDefault();if(!notesPane.hidden)showNotes(false,true);else putDown()};
-// Hover is handled by the desk. Allocate the second WebGL context only on activation.
+// Wait for deliberate interest before allocating inspector resources.
 desk.dataset.deskItem='watch';desk.onclick=plain.onclick=open;
 for(const id of ['car','pen']){
   const btn=document.createElement('button');
@@ -503,6 +553,15 @@ for(const id of ['car','pen']){
   btn.onclick=open;desk.parentNode.append(btn);
 }
 for(const btn of desk.parentNode.querySelectorAll('.wi-desk[data-desk-item]')){
+  let dwell;
+  const warm=()=>{
+    if(!busy&&!dlg.open&&!document.hidden&&!failed)prepare(btn);
+  };
+  btn.addEventListener('pointerenter',e=>{
+    if(e.pointerType!=='touch')dwell=setTimeout(warm,110);
+  });
+  btn.addEventListener('pointerleave',()=>clearTimeout(dwell));
+  btn.addEventListener('focus',()=>{if(btn.matches(':focus-visible'))warm()});
   // Forget stale mouse focus only on blur or deliberate keyboard input, not mousemove.
   const resumeKeyboard=()=>{delete btn.dataset.pointerReturn};
   btn.addEventListener('blur',resumeKeyboard);
@@ -629,5 +688,18 @@ stage.addEventListener('wheel',e=>{
   else scrub(-delta/640);
   animate();
 },{passive:false});
-new ResizeObserver(paint).observe(stage);
+// The transfer loop already draws on resize. Avoid a second render when
+// the modal opens, and give the large MSAA buffer back after the visit.
+new ResizeObserver(()=>{if(!busy)paint()}).observe(stage);
+let releaseTimer;
+function shrinkInspector(){
+  if(!dlg.open&&!busy&&renderer&&!failed){
+    renderer.setSize(1,1,false);cam.width=cam.height=0;
+  }
+}
+dlg.addEventListener('close',()=>{
+  clearTimeout(releaseTimer);
+  releaseTimer=setTimeout(shrinkInspector,8000);
+});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)shrinkInspector()});
 if(location.hash==='#watch')desk.click();

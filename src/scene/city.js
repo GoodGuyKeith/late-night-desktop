@@ -1,7 +1,15 @@
 // After Hours / exterior. Coordinates in the building sketches below are measured
 // against the two supplied compositions, then back-projected ONCE onto real
 // depth planes. All subsequent motion, shading, and parallax are in world space.
-export function buildCity(T, scene, {camera, referenceCamera = camera, glassZ = -.65, mobile = false, reducedMotion = false} = {}) {
+import {assemble,assembleInSteps} from './construction.js';
+
+export function buildCity(T,scene,options){
+  return assemble(citySteps(T,scene,options));
+}
+export function prepareCity(T,scene,options){
+  return assembleInSteps(citySteps(T,scene,options));
+}
+function* citySteps(T, scene, {camera, referenceCamera = camera, glassZ = -.65, mobile = false, reducedMotion = false} = {}) {
   const group = new T.Group(); group.name = 'Rainy neighbourhood'; scene.add(group);
   referenceCamera.updateMatrixWorld(true);
   const W=1672, H=941, v=new T.Vector3(), eye=new T.Vector3(); referenceCamera.getWorldPosition(eye);
@@ -304,9 +312,10 @@ export function buildCity(T, scene, {camera, referenceCamera = camera, glassZ = 
     [1402,559,-4.4,194,5,49,83,.17,3],[1565,526,-4.9,161,6,48,75,.20,2],[1722,496,-4.1,163,7,45,67,.24,1],
     [460,474,-8.7,175,7,42,61,-.18,4],[1126,536,-7.9,172,6,38,80,.2,0]
   ];
-  for(const args of blocks)building(...args);
+  for(const args of blocks){yield;building(...args)}
   const outerSeed=seed;
   for(const [x,y] of [[-260,328],[-462,242],[-646,412],[1900,340],[2080,250],[2265,385]]){
+    yield;
     building(x,y,-11,174,12,36,75,-.105,2);
   }
   // Close the gap beneath the railway with a recessed row of buildings.
@@ -314,6 +323,7 @@ export function buildCity(T, scene, {camera, referenceCamera = camera, glassZ = 
   for(const args of [[517,568,-11.4,209,6,38,70,-.12,3],[796,519,-10.8,231,8,36,75,.13,1],
     [963,594,-11.7,151,7,35,71,-.1,2],[1276,574,-10.7,153,7,39,64,.11,3]])building(...args);
   seed=outerSeed;
+  yield;
   const railZ=-8.25, railOrigin=p(W/2,469,railZ);
   const rail=new T.Group();rail.name='Elevated suburban line';rail.position.copy(railOrigin);rail.scale.setScalar(px(railZ,469));
   rail.rotation.set(-.218,.055,0);rail.updateMatrix();const rp=rail.matrix.clone();
@@ -423,7 +433,9 @@ export function buildCity(T, scene, {camera, referenceCamera = camera, glassZ = 
     for(let j=0;j<8;j++)add(box,wet,(j-3.5)*6,0,0,6,1.3,17,j%2?0x778c90:0x496d77,pf,.23);
     for(let j=0;j<3;j++)tree((j-1)*28,-59,-20-rnd()*8,29+rnd()*16,pf);
   }
+  yield;
   bake(pass,group);
+  yield;
   // A small projected light field lets rain and glass pick up nearby amber
   // light without allocating hundreds of point lights or sampling the screen.
   const fieldW=96,fieldH=64,field=new Uint8Array(fieldW*fieldH);
@@ -577,8 +589,18 @@ export function buildCity(T, scene, {camera, referenceCamera = camera, glassZ = 
   const tracePositions=new Float32Array(nDrops*6),tg=geo(new T.BufferGeometry());tg.setAttribute('position',new T.BufferAttribute(tracePositions,3).setUsage(T.DynamicDrawUsage));
   const trace=new T.LineSegments(tg,mat(new T.LineBasicMaterial({color:0xabbccd,transparent:true,opacity:.095,depthWrite:false})));
   trace.frustumCulled=false;trace.renderOrder=1;trace.name='Transient rivulets';group.add(trace);
+  // A fixed chain per occupied cell avoids allocating up to 1180 arrays
+  // on every frame. Preserve insertion order when multiple beads meet.
+  const cell=5.8*glassPx,slots=mobile?1024:4096;
+  const heads=new Int32Array(slots),tails=new Int32Array(slots);
+  const keys=new Int32Array(slots),next=new Int32Array(nDrops);
+  function slot(key){
+    let i=Math.imul(key,0x9e3779b1) >>> (mobile?22:20);
+    while(heads[i]!==-1&&keys[i]!==key)i=(i+1)&(slots-1);
+    return i;
+  }
   function beadUpdate(dt,t){
-    const buckets=new Map(),cell=5.8*glassPx;
+    heads.fill(-1);
     for(let i=0;i<nDrops;i++){
       let a=ds[i];a.still-=dt;
       if(a.still<=0&&a.slide<=0){a.slide=(.3+rnd()*2.6)*a.speed;a.still=2.2+rnd()*8;}
@@ -591,15 +613,20 @@ export function buildCity(T, scene, {camera, referenceCamera = camera, glassZ = 
       // Spatial hashing keeps true near-neighbour merging linear on average.
       let absorbed=false;
       for(let ox=-1;ox<2&&!absorbed;ox++)for(let oy=-1;oy<2&&!absorbed;oy++){
-        const near=buckets.get((ix+ox)*8192+iy+oy);if(!near)continue;
-        for(const idx of near){const b=ds[idx],dx=b.x-a.x,dy=b.y-a.y,rad=(b.r+a.r)*.79*glassPx;
+        const start=heads[slot((ix+ox)*8192+iy+oy)];
+        for(let idx=start;idx!==-1;idx=next[idx]){const b=ds[idx],dx=b.x-a.x,dy=b.y-a.y,rad=(b.r+a.r)*.79*glassPx;
           if((b.v>2||a.v>2)&&dx*dx+dy*dy<rad*rad){
             b.x=(a.x*a.m+b.x*b.m)/(a.m+b.m);b.m=Math.min(a.m+b.m,9.5);b.r=Math.sqrt(b.m);b.slide=Math.max(b.slide,.8);
             b.v=Math.min(93,Math.max(b.v,a.v)*1.12);a=ds[i]=fresh(i,false);absorbed=true;break;
           }
         }
       }
-      if(!absorbed){const key=ix*8192+iy;if(!buckets.has(key))buckets.set(key,[]);buckets.get(key).push(i);}
+      if(!absorbed){
+        const key=ix*8192+iy,bucket=slot(key);
+        if(heads[bucket]===-1){keys[bucket]=key;heads[bucket]=i}
+        else next[tails[bucket]]=i;
+        tails[bucket]=i;next[i]=-1;
+      }
       const size=glassPx*a.r,elong=(1+Math.min(1.6,a.v*.029))*(.89+.16*a.speed);
       obj.position.set(a.x,a.y,glassZ+.002);obj.rotation.set(0,0,.036*Math.sin(a.phase+t*.5));
       obj.scale.set(size,size*elong,size);obj.updateMatrix();drops.setMatrixAt(i,obj.matrix);

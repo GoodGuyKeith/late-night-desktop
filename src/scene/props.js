@@ -1,7 +1,8 @@
 // Physical desktop miniatures. x runs along pen/car, y is height, +z faces the viewer.
 // Profiles adapted from the project's editable model-props.py. No image planes,
 // stand-in silhouettes, extra lighting or separate rendering passes in the desk.
-import { createWatchModel } from '../../watch-model.js?v=watchMotion1';
+import {assemble,assembleInSteps,pause} from './construction.js';
+import { createWatchModel,prepareWatch } from '../../watch-model.js?v=pickup3';
 
 const TAU = Math.PI * 2;
 
@@ -40,7 +41,7 @@ function builder(T, name) {
     // nearly face-on projection per triangle, including curved endplates.
     if(m.userData.twill){
       const flat=g.index?g.toNonIndexed():g,p=flat.attributes.position;
-      const uv=[],a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3();
+      const uv=new Float32Array(p.count*2),a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3();
       for(let i=0;i<p.count;i+=3){
         a.fromBufferAttribute(p,i);b.fromBufferAttribute(p,i+1);c.fromBufferAttribute(p,i+2);
         const normal=b.sub(a).cross(c.sub(a));
@@ -48,10 +49,10 @@ function builder(T, name) {
         for(let j=i;j<i+3;j++){
           const u=x>y&&x>z?p.getZ(j):p.getX(j);
           const v=y>x&&y>z?p.getZ(j):p.getY(j);
-          uv.push((u+.38*v)*27,(v-.38*u)*27);
+          uv[j*2]=(u+.38*v)*27;uv[j*2+1]=(v-.38*u)*27;
         }
       }
-      flat.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+      flat.setAttribute('uv',new T.BufferAttribute(uv,2));
       if(flat!==g)g.dispose();
       g=flat;
     }
@@ -68,14 +69,30 @@ function builder(T, name) {
     for(const [label,parts] of sections){
       const sub=new T.Group();sub.name=label;group.add(sub);
       for(const [m,gs] of parts){
-      const p=[],n=[],ix=[],uv=[];
-      for(const g of gs){const k=p.length/3;p.push(...g.attributes.position.array);n.push(...g.attributes.normal.array);
-        if(m.map)uv.push(...g.attributes.uv.array);
-        if(g.index){for(const id of g.index.array)ix.push(id+k);}else{for(let i=0;i<g.attributes.position.count;i++)ix.push(k+i);}
+      // Allocate each finished batch once, including the unindexed carbon panels.
+      let vertices=0,count=0;
+      for(const g of gs){
+        vertices+=g.attributes.position.count;
+        count+=g.index?.count??g.attributes.position.count;
+      }
+      const p=new Float32Array(vertices*3),n=new Float32Array(vertices*3);
+      const uv=m.map?new Float32Array(vertices*2):null;
+      const ix=vertices<65536?new Uint16Array(count):new Uint32Array(count);
+      let offset=0,cursor=0;
+      for(const g of gs){
+        p.set(g.attributes.position.array,offset*3);
+        n.set(g.attributes.normal.array,offset*3);
+        if(uv)uv.set(g.attributes.uv.array,offset*2);
+        const size=g.index?.count??g.attributes.position.count;
+        for(let i=0;i<size;i++)ix[cursor++]=offset+(g.index?g.index.array[i]:i);
+        offset+=g.attributes.position.count;
         g.dispose();
       }
-      const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('normal',new T.Float32BufferAttribute(n,3));g.setIndex(ix);
-      if(m.map)g.setAttribute("uv",new T.Float32BufferAttribute(uv,2));
+      const g=new T.BufferGeometry();
+      g.setAttribute('position',new T.BufferAttribute(p,3));
+      g.setAttribute('normal',new T.BufferAttribute(n,3));
+      g.setIndex(new T.BufferAttribute(ix,1));
+      if(uv)g.setAttribute('uv',new T.BufferAttribute(uv,2));
       g.computeBoundingSphere();
       const o=new T.Mesh(g,m);o.name=m.name;o.castShadow=o.receiveShadow=true;sub.add(o);
       }
@@ -228,7 +245,7 @@ function fountainPen(T,low){
   return model;
 }
 
-function racingMiniature(T,low){
+function* carSteps(T,low){
   const b=builder(T,'SF-26 inspired miniature'),ns=low?16:32,ringN=low?48:96;
   const white=b.mat('Ivory engine cover',0xedece9,.08,.32,.42);
   b.section("Chassis");
@@ -590,6 +607,7 @@ function racingMiniature(T,low){
       mesh.setAttribute(key,new T.Float32BufferAttribute(data,len));
     mesh.setIndex(ix);b.add(mesh,artwork(name));
   }
+  yield;
   b.section('Chassis');
   const nose=shell([[-2.34,.176,0,.056,.034],[-2.315,.184,0,.071,.044],[-2.24,.203,0,.079,.055],[-1.87,.296,0,.095,.067],
     [-1.5,.392,0,.124,.089],[-1.18,.439,0,.156,.113],[-.84,.445,0,.228,.144],
@@ -622,6 +640,7 @@ function racingMiniature(T,low){
     const path=new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p)));
     b.add(new T.TubeGeometry(path,low?16:32,r,low?7:12,false),m);
   }
+  yield;
   b.section('Cockpit');
   shell([[-.544,.458,0,.105,.029],[-.375,.416,0,.132,.036],[-.182,.411,0,.155,.036],
     [-.052,.437,0,.153,.042],[.064,.537,0,.129,.078],[.119,.586,0,.101,.042]],carbon,.43);
@@ -649,6 +668,7 @@ function racingMiniature(T,low){
   b.add(new T.CylinderGeometry(.016,.016,.019,12),cherry,-.196,.475,0);
   b.beam([-.55,.531,0],[-.434,.548,0],.025,carbon,16);
   b.beam([-.47,.544,0],[-.424,.549,0],.032,mg,20);
+  yield;
   b.section('Halo');
   const rail=[];
   for(let i=0;i<=48;i++){
@@ -669,6 +689,7 @@ function racingMiniature(T,low){
   }
   // Local wheel space is horizontal across the driver's view, up, then
   // toward the driver. The instrument face points along the car's +X axis.
+  yield;
   b.section('Steering wheel');
   const wheelAt=(u,v,d)=>[-.397+d,.551+v,-u];
   const wheelPart=(g,m,u,v,d)=>b.add(g.rotateY(Math.PI/2),m,...wheelAt(u,v,d));
@@ -785,6 +806,7 @@ function racingMiniature(T,low){
   }
   for(const [u,v] of [[-.057,.056],[.057,.056],[-.061,-.027],[.061,-.027],[-.031,-.058],[.031,-.058]])
     button(u,v,.008,.0026,.004,alloy,6);
+  yield;
   b.section('Chassis');
   const bib=shell([[-.849,.581,0,.126,.008],[-.777,.592,0,.153,.01],
     [-.682,.596,0,.19,.012],[-.583,.597,0,.211,.011]],white,.38);
@@ -805,6 +827,7 @@ function racingMiniature(T,low){
     mark(nose,'UniCredit',s,-1.695,.353,.29,.265,.21*s);
   }
 
+  yield;
   b.section('Power unit');
   // A cutaway study of the architecture, not a factory parts drawing.
   const heat=b.mat('Tempered titanium',0xba8254,.84,.34);
@@ -926,6 +949,7 @@ function racingMiniature(T,low){
   hoop(1.277,.32,0,.053,.007,mg);
   axial(1.287,.32,0,.031,.033,alloy,12);
   for(let j=0;j<12;j++)axial(1.268,.32+.076*Math.cos(j*TAU/12),.076*Math.sin(j*TAU/12),.006,.017,alloy,6);
+  yield;
   b.section('Chassis');
   box(1.37,.276,0,.331,.168,.219,carbon);
   for(let j=0;j<6;j++)box(1.255+j*.047,.358,0,.017,.043,.218,mg);
@@ -986,6 +1010,7 @@ function racingMiniature(T,low){
     box(-.506,.634,s*.50,.008,.042,.145,alloy);
     shell([[-.6,.609,s*.24,.047,.01],[-.562,.622,s*.365,.131,.013],
       [-.511,.627,s*.445,.058,.012]],crimson,.5);
+  yield;
     // Paired wishbones converge at the upright, inside the rim bore.
     // The inboard eyelets sit on the tub and gearbox, not on the wheel axis.
     for(const x of [-1.49,1.505]){
@@ -1079,10 +1104,12 @@ function racingMiniature(T,low){
     }
     b.beam([1.521,.264,s*.079],[1.677,.334,s*.107],.023,airfoil,10);
   }
+  yield;
   b.section('Engine cover');
   // Lower fairings meet the gearbox below the removable white cowling.
   shell([[.16,.459,0,.242,.115],[.367,.445,0,.308,.125],[.73,.398,0,.275,.161],
     [1.14,.363,0,.222,.16],[1.56,.31,0,.131,.079]],crimson);
+  yield;
   b.section('Chassis');
   for(const s of [-1,1]){
     // Cockpit trim.
@@ -1090,6 +1117,7 @@ function racingMiniature(T,low){
     b.beam([-.19,.582,s*.251],[.1,.615,s*.231],.009,white);
 
   }
+  yield;
   b.section('Engine cover');
   // The paint break curves up from the shoulder into the serrated spine.
   // A low red shoulder carries the cooling outlets. The white airbox
@@ -1152,6 +1180,7 @@ function racingMiniature(T,low){
   box(.246,.951,0,.063,.036,.178,airfoil);
   const cameraTip=b.mat('Fluorescent camera ID',0xe6ff08,.03,.35);
   for(const s of [-1,1])box(.246,.951,s*.091,.051,.023,.042,cameraTip);
+  yield;
   b.section('Floor and diffuser');
   for(const s of [-1,1])for(let j=0;j<3;j++){
     b.beam([-.35,.107,s*(.406+.068*j)],[.975,.107,s*(.39+.061*j)],.006,airfoil);
@@ -1230,6 +1259,7 @@ function racingMiniature(T,low){
       b.add(g,m,x+side*(i-1)*width/3,y,z);
     }
   }
+  yield;
   b.section('Front wing');
   const frontSection=(layer,z)=>{
     const u=Math.abs(z)/.574,sweep=.134*u**1.65;
@@ -1285,6 +1315,7 @@ function racingMiniature(T,low){
   for(const s of [-1,1]){
     b.beam([-2.041,.162,.124*s],[-2.047,.183,.134*s],.005,airfoil,10);
   }
+  yield;
   b.section('Rear wing');
   // Blue rear faces meet along the slots. Keep the upper surfaces carbon.
   const wingBlue=b.mat('Rear wing blue',0x072d78,.14,.33,.34);
@@ -1337,10 +1368,12 @@ function racingMiniature(T,low){
         b.add(new T.CylinderGeometry(.006,.006,.015,10),alloy,...pin.toArray(),qz);
       }
     }
+  yield;
     wheel(-1.49,s*.715,.249);wheel(1.505,s*.702,.298);
   }
   panel([[1.747,.731],[1.781,.735],[1.934,.773],[2.079,.812],
     [2.05,.844],[1.909,.797],[1.794,.768]],0,.012,carbon);
+  yield;
   const vehicle=b.finish();
   // Apply a single linear span adjustment to skins and lettering alike.
   for(const mesh of vehicle.getObjectByName('Rear wing').children){
@@ -1358,12 +1391,22 @@ function racingMiniature(T,low){
 
 /** Map each model's lowest transformed vertex onto a desk support; provide live
  * Object3D anchor for DOM accessibility hit projection. Does not create a renderer. */
-export function buildProps(T,scene,context={}){
+export async function prepareDeskProps(T,scene,mobile){
+  const watch=await prepareWatch(T,false);
+  await pause();
+  const pen=fountainPen(T,mobile);
+  await pause();
+  const car=await assembleInSteps(carSteps(T,mobile));
+  return buildProps(T,scene,{mobile},{watch,pen,car});
+}
+export function buildProps(T,scene,context={},prepared){
   const group=new T.Group();group.name='Desktop | three physical miniatures';scene.add(group);
   const low=Boolean(context.lowPower||context.mobile);
   // Keep the inspection dial, sapphire, bracelet and metal shaders at rest.
   // Only the concealed movement uses the inexpensive version on the desk.
-  const watch=createWatchModel(T,true,false), pen=fountainPen(T,low), car=racingMiniature(T,low);
+  const {watch,pen,car}=prepared??{
+    watch:createWatchModel(T,true,false),pen:fountainPen(T,low),car:assemble(carSteps(T,low))
+  };
   function place(object,defaults,actual,rotation){
     const o={...defaults,...(actual||{})};object.scale.setScalar(o.scale);
     object.rotation.set(rotation[0],o.yaw,rotation[1],'YXZ');group.add(object);
@@ -1381,8 +1424,26 @@ export function buildProps(T,scene,context={}){
 }
 
 // Same meshes and finishes as the desk. Keep offsets in model space for picking.
-export function inspectProp(T,id){
-  const car=id==='car',model=car?racingMiniature(T,false):fountainPen(T,false);
+export async function prepareProp(T,id,source){
+  if(source||id!=='car')return inspectProp(T,id,source);
+  return configureProp(T,id,await assembleInSteps(carSteps(T,false)));
+}
+export function inspectProp(T,id,source){
+  const car=id==='car';
+  // Desktop geometry is identical. Clone transforms, including part groups,
+  // but share immutable buffers and textures. Mobile still builds full detail.
+  const model=source?source.clone():car?assemble(carSteps(T,false)):fountainPen(T,false);
+  if(source){
+    model.position.set(0,0,0);model.quaternion.identity();model.scale.setScalar(1);
+    model.traverse(o=>{
+      o.visible=true;o.layers.set(0);o.castShadow=o.receiveShadow=false;
+    });
+    model.updateMatrixWorld(true);
+  }
+  return configureProp(T,id,model);
+}
+function configureProp(T,id,model){
+  const car=id==='car';
   const parts=model.children.slice(),start=parts.map(g=>new T.Vector3(0,car?-.44:-.184,0));
   const spread=car?{'Chassis':[0,0,0],'Cockpit':[.06,.61,-.206],'Halo':[.38,1.735,-1.19],
     'Steering wheel':[-.825,.927,-.091],'Front wing':[-1.04,.03,0],'Rear wing':[1.14,.23,0],

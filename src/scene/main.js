@@ -1,7 +1,10 @@
-import {makeCase,controlCase} from './watch-box.js?v=pace1-esc1';
+import {pause} from './construction.js';
+import {nextFrame} from './frame-pacing.js';
+import {makeCase,controlCase} from './watch-box.js?v=pickup1';
 // One perspective camera owns the exterior, glass, furniture and miniatures.
 // The HTML operating system remains live and independently keyboard accessible.
 const host=document.getElementById('study-scene'),monitorFrame=document.querySelector('.monitor-frame');
+const hoverQuery=matchMedia('(hover:hover)');
 const phone=matchMedia('(max-width:700px)'),reduce=matchMedia('(prefers-reduced-motion:reduce)');
 const css=document.createElement('style');css.textContent=`
 #study-scene .physical-room,#study-scene .city-view{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -30,7 +33,7 @@ function clearPhysical(){
  stop();document.body.classList.remove('physical-room-on');canvas?.remove();renderer?.dispose();renderer=undefined;
  for(const b of document.querySelectorAll('[data-desk-item]')){
   if(b.deskPose)b.removeAttribute('style');
-  delete b.deskPose;delete b.carry;delete b.land;
+  delete b.beginLift;delete b.endLift;delete b.inspectionSource;delete b.deskPose;delete b.carry;delete b.land;
  }
 }
 window.addEventListener('desk-scene-fallback',clearPhysical,{once:true});
@@ -43,7 +46,7 @@ async function start(){
  if(!gl)throw new Error('WebGL 2 unavailable');
  renderer=new T.WebGLRenderer({canvas,context:gl,antialias:true,alpha:true});renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.04;
  renderer.shadowMap.enabled=!mobile;renderer.shadowMap.type=T.PCFSoftShadowMap;
- const [{buildRoom},{buildProps},{buildCity}]=await Promise.all([import('./room.js?v=sixty1'),import('./props.js?v=watchMotion1'),import('./city.js?v=pace2')]);
+ const [{buildRoom},{prepareDeskProps},{prepareCity}]=await Promise.all([import('./room.js?v=sixty1'),import('./props.js?v=pickup3'),import('./city.js?v=pickup3')]);
  if(boot.mode!=='loading')return;
  const backdrop=new T.WebGLRenderer({antialias:true,alpha:false});
  backdrop.domElement.className='city-view';
@@ -83,7 +86,11 @@ async function start(){
  // Soft screen spill along the front of the desk.
  const spill=new T.PointLight(0x99bcff,.020,.44,2);
  spill.position.set(.17,.901,.157);scene.add(spill);
- const room=buildRoom(T,scene,{mobile}),props=buildProps(T,scene,{mobile,lowPower:mobile});
+ await pause();
+ const room=buildRoom(T,scene,{mobile});
+ await pause();
+ const props=await prepareDeskProps(T,scene,mobile);
+ if(boot.mode!=='loading'){backdrop.dispose();return}
  // The closed engine cover fully encloses this assembly. Keep it for inspection only.
  props.car.getObjectByName('Power unit').visible=false;
  const cradle=makeCase(T,room);
@@ -99,7 +106,8 @@ async function start(){
  for(const x of [-.091,.092])for(const z of [-.043,.043])contact(aoCar,x,z,.045,.037);
  aoWatch.rotation.set(0,0,0);
  contact(aoPen,0,0,.196,.009);
- const city=buildCity(T,scene,{mobile,reducedMotion:false,camera,referenceCamera:refCamera,glassZ:-.65});
+ await pause();
+ const city=await prepareCity(T,scene,{mobile,reducedMotion:false,camera,referenceCamera:refCamera,glassZ:-.65});
  let elapsed=0,raf=0,prev=-1,layoutPending=true,dirty=true,wasHidden=false;
  const weather=new T.Vector3(),target=new T.Vector3();
  const eveningBlue=new T.Color(0x93b7ed),amber=new T.Color(0xffb675),fog=new T.Color(0xb5cad5);
@@ -122,6 +130,32 @@ async function start(){
  chooseWeather();weather.copy(target);illuminate();
  const listeners=new AbortController();
  window.addEventListener('desk-weather',chooseWeather,{signal:listeners.signal});
+ // Queue shader linking while the railway loader is still visible.
+ await pause();
+ scene.environment=cityEnv.texture;
+ const exterior=backdrop.compileAsync(city.group,camera,scene);
+ scene.environment=env.texture;
+ await pause();
+ const furniture=renderer.compileAsync(room.room,camera,scene);
+ await pause();
+ const miniatures=renderer.compileAsync(props.group,camera,scene);
+ await Promise.all([exterior,furniture,miniatures]);
+ // The walnut reflection uses linear output and no shadow map. Link those
+ // variants before layout so the first reflection doesn't block the loader.
+ const mirrorCamera=new T.PerspectiveCamera(), mirror=new T.WebGLRenderTarget(1,1,{
+   generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter
+ });
+ const shadows=renderer.shadowMap.enabled;
+ try{
+   renderer.shadowMap.enabled=false;
+   renderer.setRenderTarget(mirror);
+   const reflectedProps=renderer.compileAsync(props.group,camera,scene);
+   await pause();
+   await Promise.all([reflectedProps,renderer.compileAsync(room.room,camera,scene)]);
+ }finally{
+   renderer.setRenderTarget(null);renderer.shadowMap.enabled=shadows;
+ }
+ if(boot.mode!=='loading'){mirror.dispose();backdrop.dispose();return}
  host.append(backdrop.domElement,canvas);document.body.classList.add('physical-room-on');host.dataset.mode='unified-3d';
  canvas.dataset.mode='unified-3d';canvas.dataset.quality=mobile?'mobile':'desktop';let meshes=0;scene.traverse(o=>{if(o.isMesh)meshes++});canvas.dataset.meshes=meshes;
  function deskRatio(w,h){
@@ -133,9 +167,6 @@ async function start(){
  }));
  // Reflect the camera across the walnut surface, excluding the city and desk
  // itself. Cache this pass between layout changes and object interactions.
- const mirrorCamera=new T.PerspectiveCamera(), mirror=new T.WebGLRenderTarget(1,1,{
-   generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter
- });
  room.deskMirror.map.value=mirror.texture;
  mirrorCamera.layers.set(2);
  for(const root of [props.group,cradle.root,room.plant,room.stand,room.keyboard,room.notes,room.tablet]){
@@ -207,27 +238,37 @@ async function start(){
  document.addEventListener('pointerleave',endPointer,{signal:listeners.signal});
  function floorXY(u,v,y){ray.setFromCamera(new T.Vector2(u*2-1,1-v*2),camera);return ray.ray.intersectPlane(new T.Plane(new T.Vector3(0,1,0),-y),new T.Vector3())}
  function place(g,u,v,cy){const q=floorXY(u,v,cy);if(q){g.position.x=q.x;g.position.z=q.z}}
+ // During a cold tap the existing mesh can begin lifting while its
+ // inspection counterpart is being prepared. Keep the resting pose intact.
+ let lifting=null,liftStart=0,lift=0;
+ const offset=new T.Vector3(),savedPosition=new T.Vector3(),savedRotation=new T.Quaternion();
  function updateHit(W,H){
   for(const item of items){
   const {id,g,ao}=item,btn=document.querySelector('[data-desk-item="'+id+'"]');if(!btn)continue;
   item.btn=btn;
+  if(!mobile||id==='watch')btn.inspectionSource=g;
+  btn.beginLift=()=>{
+    if(!reduce.matches&&room.room.visible){lifting=item;offset.set(0,0,0);liftStart=performance.now();lift=0;dirty=true}
+  };
+  btn.endLift=()=>{lifting=null;lift=0;dirty=true;renderer.shadowMap.needsUpdate=true};
   btn.deskPose=()=>{
     g.updateWorldMatrix(true,false);
     const center=new T.Vector3(0,id==='car'?.44:id==='pen'?.184:0,0).applyMatrix4(g.matrixWorld);
+    if(lifting===item)center.add(offset);
     const distance=-center.clone().applyMatrix4(camera.matrixWorldInverse).z;
     center.project(camera);
     return {distance,focal:H*camera.projectionMatrix.elements[5]/2,
       cx:camera.projectionMatrix.elements[8],cy:camera.projectionMatrix.elements[9],
       x:(center.x+1)*W/2,y:(1-center.y)*H/2,
       scale:H*camera.projectionMatrix.elements[5]*g.scale.x/(2*distance),
-      contact:1-item.hover*.55,q:camera.quaternion.clone().invert().multiply(g.quaternion)};
+      contact:(1-item.hover*.55)*(lifting===item?1-lift*.8:1),q:camera.quaternion.clone().invert().multiply(g.quaternion)};
   };
   const contact=id==='pen'?.56:id==='car'?.92:.97;
   // Keep layout coordinates authoritative, even if the viewport changes
   // with an object in hand. Render a temporary pose on the live desk.
   btn.carry=(pose,x,y,pixels,q,mix)=>{
     if(mix===1&&!g.visible)return;
-    const position=g.position.clone(),rotation=g.quaternion.clone(),scale=g.scale.x;
+    const position=savedPosition.copy(g.position),rotation=savedRotation.copy(g.quaternion),scale=g.scale.x;
     g.visible=ao.visible=mix<1;
     if(id==='watch')cradle.pressure.value=1-mix;
     if(g.visible){
@@ -409,7 +450,7 @@ async function start(){
   canvas.dataset.triangles=view.triangles+(room.room.visible?desk.triangles:0);
   canvas.dataset.elapsed=elapsed.toFixed(2);
  }
- let lastCaseShadow=-Infinity;
+ let due=0,lastCaseShadow=-Infinity;
  function draw(ms){raf=requestAnimationFrame(draw);if(!visible)return;
   const hidden=document.body.classList.contains('asleep')||document.body.matches('.expanded:not(.looking-out)')||document.body.classList.contains('plain-mode')||document.querySelector('dialog.wi-inspect[open]');
   if(hidden){
@@ -420,7 +461,9 @@ async function start(){
     wasHidden=true;prev=-1;return
   }if(wasHidden){wasHidden=false;layoutPending=true;dirty=true}
   if(layoutPending){layoutPending=false;layout()}
-  if(prev>=0&&ms-prev+1<1000/60&&!dirty)return;
+  const deadline=nextFrame(ms,prev<0||dirty?ms:due);
+  if(deadline===null)return;
+  due=deadline;
   const caseMotion=room.room.visible&&boxControl.step(ms);
   if(caseMotion){
     if(boxControl.settled||boxControl.lidChanged)dirty=true;
@@ -461,7 +504,7 @@ async function start(){
       // The case controller moves the watch together with its cushion.
       if(id==='watch')continue;
       const over=(btn?.matches(':focus-visible:not([data-pointer-return])')||
-        matchMedia('(hover:hover)').matches&&btn?.matches(':hover:not([data-pointer-return="quiet"])'))&&g.visible;
+        hoverQuery.matches&&btn?.matches(':hover:not([data-pointer-return="quiet"])'))&&g.visible;
       if(!over)item.settled=false;
       const aim=over&&!item.settled?1:0;
       if(Math.abs(aim-item.hover)<.001)continue;
@@ -484,6 +527,16 @@ async function start(){
   if(room.plant.userData.flex(dt,reduce.matches))dirty=renderer.shadowMap.needsUpdate=true;
   city.update?.(reduce.matches?0:dt,elapsed);
   renderCity();
+  let opacity;
+  if(lifting){
+    const {g,ao}=lifting;
+    lift=reduce.matches?0:1-Math.exp(-Math.max(12,ms-liftStart)/180);
+    offset.set(0,.028*lift*Math.min(1,room.plant.scale.x),0).applyQuaternion(camera.quaternion);
+    savedPosition.copy(g.position);g.position.add(offset);
+    opacity=ao.material.opacity;ao.material.opacity*=1-lift*.8;
+    if(region!==items[0]&&region!==lifting)dirty=true;
+    region=lifting;renderer.shadowMap.needsUpdate=true;
+  }
   if(dirty||keyMotion||lightMotion)renderer.render(scene,camera);
   else if(room.room.visible){
     redrawRegion(region);
@@ -495,17 +548,21 @@ async function start(){
       renderer.info.autoReset=true;
     }
   }
+  if(lifting){
+    lifting.g.position.copy(savedPosition);
+    lifting.ao.material.opacity=opacity;
+  }
   renderer.shadowMap.autoUpdate=false;
   markRendered();dirty=false;
  }
  stop=()=>{
-   backdrop.dispose();backdrop.domElement.remove();listeners.abort();
+   env.dispose();cityEnv.dispose();city.dispose();backdrop.dispose();backdrop.domElement.remove();listeners.abort();
    window.removeEventListener('pointermove',brushPlant);
    document.removeEventListener('pointerleave',clearBrush);
    window.removeEventListener('blur',clearBrush);
    mirror.dispose();cancelAnimationFrame(raf);observer.disconnect();bodyObserver.disconnect();reduce.removeEventListener('change',mq);document.removeEventListener('visibilitychange',vis)};
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();fallback(new Error('Graphics context lost'))},{once:true});
  backdrop.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();fallback(new Error('Exterior context lost'))},{once:true});
- layout();draw(performance.now());
+ draw(performance.now());
 }
 if(boot.mode==='loading')start().catch(fallback);
