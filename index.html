@@ -3,12 +3,27 @@
 html.scene-await,html.scene-await body{background:#182333}
 html.scene-await :is(#desk,#study-scene),html.scene-await :is(#desk,#study-scene) *{visibility:hidden!important}
 #scene-loading{display:none}
-html.scene-await #scene-loading{position:fixed;inset:0;display:grid;place-items:center;color:#dce3e8;font:14px/1.5 system-ui,sans-serif;letter-spacing:.08em;pointer-events:none}
+html.scene-await #scene-loading,html.scene-opening #scene-loading{position:fixed;inset:0;z-index:2147483646;display:grid;place-content:center;justify-items:center;background:radial-gradient(ellipse at 50% 57%,#20314b,#0a1220 68%);color:#f2e8d6;font:500 13px/1.4 system-ui;letter-spacing:.08em;pointer-events:none}
+#scene-loading svg{width:min(74vw,314px);margin-bottom:16px}
+#scene-loading .train{animation:commute 3s linear infinite}
+#scene-loading .lamps{animation:lamps 2.2s ease-in-out infinite alternate}
+html.scene-opening #scene-loading{animation:lights-up .66s ease-in-out both}
+@keyframes commute{from{transform:translateX(-120px)}to{transform:translateX(330px)}}
+@keyframes lamps{from{opacity:.34}to{opacity:1}}
+@keyframes lights-up{to{opacity:0;visibility:hidden}}
+@media(prefers-reduced-motion:reduce){#scene-loading *{animation:none!important}}
 </style><script>
 (()=>{
  const root=document.documentElement;
  root.classList.add('scene-await');
- const reveal=()=>root.classList.remove('scene-await');
+ const reveal=()=>{
+   if(!root.classList.contains('scene-await'))return;
+   if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    root.classList.add('scene-opening');
+    setTimeout(()=>root.classList.remove('scene-opening'),700);
+   }
+   root.classList.remove('scene-await');
+ };
  // Decide once per navigation. A slow 3D module must never replace an
  // illustrated desk the visitor has already started using.
  const boot=window.deskSceneBoot={
@@ -35,13 +50,27 @@ html.scene-await #scene-loading{position:fixed;inset:0;display:grid;place-items:
  };
  const watchdog=setTimeout(()=>boot.fallback('3D startup timed out'),10000);
 })();
-</script><link rel="stylesheet" href="./styles.css?v=menu14b-audit1"></head>
-<body><div id="scene-loading" role="status">Preparing the desk…</div><div id="study-scene" aria-hidden="true"></div><main id="desk"><section class="monitor-frame" aria-label="Portfolio monitor"><div class="desktop-screen">
+</script><link rel="stylesheet" href="./styles.css?v=atmos2"></head>
+<body><div id="scene-loading" role="status">
+<svg viewBox="0 0 320 134" aria-hidden="true">
+ <path fill="#ffe0a3" d="M229 10a17 17 0 1 0 17 23 20 20 0 0 1-17-23"/>
+ <path fill="#435473" d="M24 103V76H50V49H72V71H98V23H124V60H153V42H183V75H211V56H233V73H267V49H284V103Z"/>
+ <path class="lamps" stroke="#ffcf87" stroke-width="6" stroke-dasharray="5 6" d="M56 56h12M104 37h16m-16 12h16m39 5h19m39 10h14m41 2h9"/>
+ <path fill="#142037" d="M2 109V81H38V68H83V89H121V69H166V84H197V73H245V90H279V72H310V109Z"/>
+ <path stroke="#dcaf79" stroke-width="5" stroke-dasharray="4 5" d="M54 76h22m54 0h20m53 6h30m52-3h16"/>
+ <g class="train"><path fill="#adbacc" d="M0 96h102l8 9H0z"/><path stroke="#ffe4ae" stroke-width="4" stroke-dasharray="6 3" d="M3 100h99"/><path stroke="#b54c37" d="M0 104h108"/></g>
+ <path stroke="#667d98" stroke-width="2" d="M0 107h320M30 108v9m48-9v14m48-14v18m48-18v18m48-18v14m48-14v9"/>
+</svg>Preparing the desk…</div><div id="study-scene" aria-hidden="true"></div><main id="desk"><section class="monitor-frame" aria-label="Portfolio monitor"><div class="desktop-screen">
 <div class="wallpaper" id="landscape" aria-hidden="true"></div>
-<header class="menu"><button id="power" type="button" title="Power off and close this tab" aria-label="Power off and close this tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9m-5.5-6a8.5 8.5 0 1 0 11 0"/></svg></button><div id="menu-tools"><button id="outside" type="button" title="Look outside" aria-label="Look outside" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 10h18M12 10v11M7 6.5h.1m2.4 0h.1"/></svg><span>Outside</span></button><button id="sound" title="Sound muted" aria-label="Unmute sound" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="mute-mark" d="m15 9 6 6m0-6-6 6"/><path class="wave-mark" d="M15 8q4 4 0 8m3-11q7 7 0 14"/></svg></button><time id="clock"></time><button id="expand" type="button" title="Expand desktop" aria-label="Expand desktop" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="expand-corners" d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/><path class="restore-corners" d="M4 9h5V4m11 5h-5V4M9 20v-5H4m11 5v-5h5"/></svg></button></div></header>
+<header class="menu"><button id="power" type="button" title="Power off and close this tab" aria-label="Power off and close this tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9m-5.5-6a8.5 8.5 0 1 0 11 0"/></svg></button><div id="menu-tools"><button id="weather" aria-label="Change weather" popovertarget="weather-panel"></button><button id="outside" type="button" title="Look outside" aria-label="Look outside" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 10h18M12 10v11M7 6.5h.1m2.4 0h.1"/></svg><span>Outside</span></button><button id="sound" title="Sound muted" aria-label="Unmute sound" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="mute-mark" d="m15 9 6 6m0-6-6 6"/><path class="wave-mark" d="M15 8q4 4 0 8m3-11q7 7 0 14"/></svg></button><time id="clock"></time><button id="expand" type="button" title="Expand desktop" aria-label="Expand desktop" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="expand-corners" d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/><path class="restore-corners" d="M4 9h5V4m11 5h-5V4M9 20v-5H4m11 5v-5h5"/></svg></button></div></header>
 <nav id="files" aria-label="Desktop files"></nav><section class="player"><button id="record" title="Silent record · no track loaded" aria-label="Turn record on" aria-pressed="false"><span class="disc"></span><span class="playmark" aria-hidden="true"></span></button><span id="record-label" role="status" class="sr-only">Record stopped. No track loaded.</span></section>
 <section id="win" role="dialog" aria-labelledby="window-name" tabindex="-1"><header class="bar"><span class="filemark" aria-hidden="true">▤</span><span id="window-name"></span><button id="minimise" aria-label="Minimise window" title="Minimise">−</button><button id="close" aria-label="Close window" title="Close">×</button></header><div id="paper"></div><footer class="status">Ln 7, Col 35</footer></section>
 </div></section></main><main id="plain-page" hidden><button id="return">Back to desk</button><h1>Desk 01</h1><p>A student portfolio in working order. Mostly.</p><div id="plain-content"></div></main>
-<dialog id="city-view" aria-label="Rainy city at night"><button type="button" id="back-inside" autofocus><span aria-hidden="true">←</span> Back to desk</button></dialog>
+<section id="weather-panel" popover="auto" aria-label="Simulated weather">
+<div class="weather-title"><span>Weather</span><small>Simulated</small></div>
+<div class="weather-now" aria-live="polite"></div>
+<div class="weather-choices" aria-label="Choose conditions" role="group"></div>
+</section>
+<dialog id="city-view" aria-label="City view"><button id="city-weather" popovertarget="weather-panel" aria-label="Change weather"></button><button type="button" id="back-inside" autofocus><span aria-hidden="true">←</span> Back to desk</button></dialog>
 <dialog id="sleep-view" aria-label="Computer asleep"><button type="button" id="wake" autofocus><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9m-5.5-6a8.5 8.5 0 1 0 11 0"/></svg>Power on</button></dialog>
-<script src="./casebook.js?v=demo11c-audit2" defer></script><script src="./app.js?v=menu14-audit1" defer></script><script type="module">import('./src/scene/main.js?v=pilot3-audit1').catch(window.deskSceneBoot.fallback);</script><script type="module" src="./watch-ui.js?v=pilot3-fieldnotes1-audit1"></script></body></html>
+<script src="./casebook.js?v=demo11c-audit2" defer></script><script src="./app.js?v=atmos2" defer></script><script type="module">import('./src/scene/main.js?v=pace2').catch(window.deskSceneBoot.fallback);</script><script type="module" src="./watch-ui.js?v=pace1"></script></body></html>

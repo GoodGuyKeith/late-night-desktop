@@ -13,17 +13,35 @@ const bevel=Math.min(.0013,h/5,r/3); const g=new T.ExtrudeGeometry(s,{depth:h-2*
 }
 const cyl=(p,x,y,z,r1,r2,h,m,name,N=40)=>mesh(new T.CylinderGeometry(r1,r2,h,N),m,p,x,y,z,name);
 function texture(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const m=new T.CanvasTexture(c);m.colorSpace=T.SRGBColorSpace;m.anisotropy=4;return m}
-const grain=texture(1024,512,(c,w,h)=>{
+const grain=texture(2048,1024,(c,w,h)=>{
 c.fillStyle='#70462f';c.fillRect(0,0,w,h);
-for(let k=0;k<8;k++){const y=k*h/8;c.fillStyle=['#74442b','#795038','#6a422f','#79513a','#67402d'][k%5];c.fillRect(0,y,w,h/8);c.fillStyle='#3c251e';c.fillRect(0,y,w,1)}
-for(let i=0;i<6700;i++){const y=rand()*h,x=rand()*w-200,len=12+rand()**2*840,amp=rand()*2.8,f=2+rand()*5,phase=rand()*8;c.lineWidth=.2+rand()*.95;c.strokeStyle=rand()<.52?'rgba(43,22,16,'+(.06+rand()*.21)+')':'rgba(216,150,93,'+(.05+rand()*.22)+')';c.beginPath();for(let j=0;j<=8;j++){const xx=x+j*len/8,yy=y+amp*Math.sin(j/8*f+phase)+.70*Math.sin(xx*.008);j?c.lineTo(xx,yy):c.moveTo(xx,yy)}c.stroke()}
-// Broad flowing cathedral grain below the smaller pores, not a stack of rules.
+// Quarter-sawn walnut with broad tonal changes under the fine pores.
+const bands=c.createLinearGradient(0,0,0,h);
+for(let k=0;k<=24;k++)bands.addColorStop(k/24,['#704c32','#805739','#795337','#68452e','#825a3c'][(k*k+3*k+Math.floor(k/3))%5]);
+c.fillStyle=bands;c.fillRect(0,0,w,h);
+for(let i=0;i<6700;i++){const y=rand()*h,x=rand()*w-200,len=12+rand()**2*840,amp=rand()*4.2,f=2+rand()*5,phase=rand()*8;c.lineWidth=.2+rand()*.95;c.strokeStyle=rand()<.52?'rgba(43,22,16,'+(.038+rand()*.14)+')':'rgba(216,150,93,'+(.032+rand()*.13)+')';c.beginPath();for(let j=0;j<=8;j++){const xx=x+j*len/8,yy=y+amp*Math.sin(j/8*f+phase)+.70*Math.sin(xx*.008);j?c.lineTo(xx,yy):c.moveTo(xx,yy)}c.stroke()}
+// Long fibres curve together across a board. Vary pore density along each run.
+const fibreSeed=seed;
+for(let i=0;i<1650;i++){
+ const y=rand()*h,start=rand()*w-540,len=120+rand()*940;
+ c.beginPath();
+ for(let j=0;j<=32;j++){
+   const x=start+len*j/32;
+   const bend=22*Math.sin(x*.005+y*.013)+9*Math.cos(x*.009-y*.02);
+   const v=y+bend+.6*Math.sin(x*.036+y);
+   if(j)c.lineTo(x,v);else c.moveTo(x,v);
+ }
+ c.strokeStyle=i%4?'rgba(46,24,13,.115)':'rgba(237,177,111,.11)';
+ c.lineWidth=.4+rand()*1.8;c.stroke();
+}
+seed=fibreSeed; // Keep paper and plant textures independent of the extra fibres.
 for(let n=0;n<26;n++){const cx=rand()*w,cy=rand()*h,wide=90+rand()*210,amp=4+rand()*14;
 for(let l=0;l<9;l++){c.beginPath();c.strokeStyle='rgba(46,24,14,'+(.07+rand()*.11)+')';c.lineWidth=.35+rand()*1.6;
 for(let k=0;k<28;k++){const t=k/27,xx=cx-wide+t*wide*2,yy=cy+l*1.55-Math.sin(t*Math.PI)**2*amp*Math.exp(-l*.10)+Math.sin(t*6+l*.2)*1.1; k?c.lineTo(xx,yy):c.moveTo(xx,yy)}c.stroke()}} 
 for(let i=0;i<12;i++){let x=rand()*w,y=rand()*h;for(let k=1;k<=4;k++){c.strokeStyle='rgba(59,30,17,.21)';c.lineWidth=.55;c.beginPath();c.ellipse(x,y,10+k*5.6,1.1+k*.85,.008,0,2*Math.PI);c.stroke()}}
 });
-const walnut=mat(0xb9a48c,.405,.025,{map:grain,bumpMap:grain,bumpScale:.00024});
+grain.anisotropy=4;
+const walnut=mat(0xd9cbb1,.42,0,{map:grain,bumpMap:grain,bumpScale:.00024});
 // Project the glow of the live display and the window into the satin finish.
 // The near field uses a blurred reflection of only the objects on the wood.
 const deskMirror={map:{value:null},projection:{value:new T.Matrix4()}};
@@ -40,19 +58,19 @@ walnut.onBeforeCompile=shader=>{
   float grainFactor=.45+diffuseColor.r*3.;
   float sheen=pow(1.-abs(eyeRay.y),3.)*grainFactor;
   float pane=smoothstep(.31,.61,abs(hit.x));
-  outgoingLight+=sheen*(screen*vec3(.067,.105,.205)+pane*vec3(.024,.044,.089));
+  outgoingLight+=sheen*(screen*vec3(.017,.027,.046)+pane*vec3(.007,.012,.022));
   vec4 q=mirrorVP*vec4(deskPoint,1.);
   vec2 uvMirror=q.xy/q.w*.5+.5;
   uvMirror.y+=(grainFactor-.7)*.013;
-  vec4 contact=textureLod(deskMirror,uvMirror,1.5);
+  vec4 contact=textureLod(deskMirror,uvMirror,.7);
   vec4 blur=textureLod(deskMirror,uvMirror,3.2);
-  vec4 reflectedObjects=mix(contact,blur,.56);
+  vec4 reflectedObjects=mix(contact,blur,.48);
   float strength=clamp(.15+sheen*.8,.16,.43);
   outgoingLight=outgoingLight*(1.-strength*reflectedObjects.a)+
-    reflectedObjects.rgb*strength*vec3(.49,.32,.23);
+    reflectedObjects.rgb*strength*vec3(.48,.35,.25);
   #include <opaque_fragment>`);
 };
-box(room,0,.726,.59,3.0,.048,1.31,walnut,'Solid walnut desktop');
+box(room,0,.726,.625,4.0,.048,1.60,walnut,'Solid walnut desktop');
 const gun=mat(0x37383c,.37,.76),edge=mat(0x726865,.28,.81),dark=mat(0x171820,.32,.45),black=mat(0x17191d,.6,.12),rubber=mat(0x131518,.85);
 const brush=texture(256,128,(c,w,h)=>{c.fillStyle='#aca5a2';c.fillRect(0,0,w,h);for(let n=0;n<990;n++){c.strokeStyle=rand()<.5?'rgba(255,251,233,.14)':'rgba(59,55,53,.11)';c.lineWidth=.4;c.beginPath();const y=rand()*h,x=rand()*w;c.moveTo(x,y);c.lineTo(x+3+rand()*90,y+.12);c.stroke()}});const brushed=mat(0xb0afb1,.36,.78,{map:brush,bumpMap:brush,bumpScale:.00013});
 // A single optical plane drives the live HTML and the physical enclosure.
@@ -74,7 +92,10 @@ panel('Tapered back housing',.809,.453,-.024,.027,.011,gun,-.002);
 panel('Machined edge highlight',.814,.459,-.009,.009,.009,brushed,-.0025);
 panel('Graphite fascia',.812,.457,-.004,.007,.008,anodized,-.0025);
 panel('Inset black glass surround',.807,.447,.0001,.003,.006,black);
-panel('Display beneath live OS',.801,.441,.0014,.001,.006,mat(0x101826,.2,.16,{emissive:0x101e35,emissiveIntensity:.36}));
+// The HTML display covers this opaque backing. Write its depth before
+// lighting the room so the covered city never needs to shade these pixels.
+const backing=panel('Display beneath live OS',.801,.441,.0014,.001,.006,new T.MeshBasicMaterial({color:0x101826}));
+backing.renderOrder=-10;
 const chin=new T.Group();monitor.add(chin);
 box(chin,0,-.0045,.00045,.796,.001,.0008,rubber,'Recessed lower seam');
 const power=mat(0xffd59c,.28,.1,{emissive:0xff9c46,emissiveIntensity:1.2});
@@ -129,7 +150,7 @@ c.save();c.translate(27,36);c.rotate(-.025);for(const [x,y,W,H] of [[12,13,161,9
 const page=new T.Mesh(new T.PlaneGeometry(pageW-.003,pageD-.002),mat(0xffffff,.95,0,{map:ink}));page.rotation.x=-Math.PI/2;page.position.y=.011;notes.add(page);
 const tablet=new T.Group();room.add(tablet);tablet.name='Sleeping graphite tablet';tablet.position.set(.575,.75,.309);tablet.rotation.y=-.15;
 softBox(tablet,0,.005,0,.277,.01,.185,.013,gun,'Anodised tablet rim');softBox(tablet,0,.010,0,.271,.003,.18,.012,black,'Tablet glass');softBox(tablet,0,.012,0,.253,.0008,.163,.006,mat(0x222735,.22,.31),'Sleeping screen');
-const stylus=new T.Group();tablet.add(stylus);stylus.position.set(.003,.017,.008);stylus.rotation.y=.23;
+const stylus=new T.Group();tablet.add(stylus);stylus.position.set(.003,.0139,.008);stylus.rotation.y=.23;
 const stylusBody=cyl(stylus,0,.002,0,.0032,.0035,.143,mat(0xe5d9c5,.39),'Ceramic stylus',16);stylusBody.rotation.z=Math.PI/2;
 const tip=cyl(stylus,-.075,.002,0,.0003,.0034,.010,mat(0xe5d9c5,.46),'Stylus tip',16);tip.rotation.z=Math.PI/2;
 const keyboard=new T.Group();room.add(keyboard);keyboard.name='NUT65 · silver aluminium';keyboard.position.set(0,.75,.45);
@@ -517,6 +538,9 @@ plant.userData.flex=(dt,reset=false)=>{
 const ao=texture(96,96,(c,w,h)=>{const g=c.createRadialGradient(w/2,h/2,1,w/2,h/2,w/2);g.addColorStop(0,'rgba(18,9,5,.72)');g.addColorStop(.4,'rgba(23,12,9,.53)');g.addColorStop(1,'rgba(21,14,9,0)');c.fillStyle=g;c.fillRect(0,0,w,h)});
 function occlusion(parent,x,y,z,w,d,opacity=.85){const m=new T.MeshBasicMaterial({map:ao,transparent:true,opacity,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1});const o=new T.Mesh(new T.PlaneGeometry(w,d),m);o.rotation.x=-Math.PI/2;o.position.set(x,y,z);parent.add(o);return o}
 occlusion(stand,0,.0006,.006,.398,.221,.9);occlusion(stand,0,.0184,-.016,.165,.087,.69);occlusion(plant,0,.00035,0,.097,.097,.97);occlusion(plant,.014,.00025,-.006,.152,.117,.49);occlusion(notes,.005,.00025,.006,.320,.222);occlusion(tablet,.006,.00025,.008,.322,.22);occlusion(keyboard,.007,.00025,.009,.82,.225);
+occlusion(tablet,.002,.0126,.009,.167,.016,.82).rotation.z=.23;
+occlusion(plant,0,.0005,0,.082,.082,1);
+occlusion(stand,0,.0007,.007,.365,.182,.93);
 return {room,deskMirror,stand,notes,plant,tablet,keyboard,occlusion,screenCenter,setScreen(h){
 const delta=(h-.44)/2;
 for(const {piece,attr,original} of edges){

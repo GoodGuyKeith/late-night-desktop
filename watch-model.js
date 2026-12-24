@@ -54,7 +54,7 @@ export function createWatchModel(T, detailed = false, internal = detailed) {
          +right*vec3(.35,.44,.6)+ceiling*vec3(.67,.63,.62)+floorGlow*vec3(.34,.20,.12);
        // Mix the filtered room reflection with the local brushed highlights.
        // Dark flags break broad flat highlights on polished surfaces.
-       float flag=1.-smoothstep(.022,.19+rough,abs(u+.435-.2*v));
+       float flag=${internal?'1.':'.52'}*(1.-smoothstep(.022,.19+rough,abs(u+.435-.2*v)));
        vec3 room=outgoingLight*(1.-.88*flag);
        studio*=1.-.62*flag;
        studio*=1.+rough*2.*hair;
@@ -72,6 +72,10 @@ export function createWatchModel(T, detailed = false, internal = detailed) {
        studio+=vec3(.39,.45,.56)*(.82+.18*cos(4.*atan(xy.y,xy.x)));`:''}
        studio*=${tint?'vec3(1.56,.81,.273)':'vec3(1.)'};
        outgoingLight=room*${grain===4?'.055':grain===0?'.41':grain===3?'.26':'.31'}+studio*${grain===0?'.63':grain===3?'.63':'.43'};
+       ${internal?'':`// Warm occlusion along the underside in the seated view.
+       float clearance=smoothstep(-.38,.05,vMetal.z);
+       outgoingLight+=vec3(.043,.041,.04)*clearance;
+       outgoingLight*=mix(vec3(.29,.19,.13),vec3(1.),clearance);`}
        #include <opaque_fragment>`);
    };
  }
@@ -230,7 +234,12 @@ export function createWatchModel(T, detailed = false, internal = detailed) {
  poly([[-.024,.45],[0,.526],[.024,.45]],.004,lume,.214,home);
  const hour=hand(0,.45,.071,.075,.222,polish,true);
  const minute=hand(0,.675,.05,.085,.239,polish,true);
- const seconds=hand(0,.727,.012,.164,.257,polish,false);
+ // A polished needle can turn almost black against the dial. Keep a fine
+ // silver highlight and compensate for subpixel coverage in the desk view.
+ const needle=mat(0xe5ebf2,.52,.25,{emissive:0x989d9f,emissiveIntensity:.62});
+ const seconds=hand(0,.727,.016,.164,.257,needle,false);
+ seconds.name='Sweep seconds';
+ root.userData.seconds=seconds;
  disk(.047,.021,polish,0,0,.269,36);disk(.022,.01,edge,0,0,.284,32);
  function tick(d){
    const sec=d.getSeconds()+d.getMilliseconds()/1000;
@@ -264,8 +273,9 @@ export function createWatchModel(T, detailed = false, internal = detailed) {
  }
  parent=body;
  root.userData.linkEnds=[];
- // Solid shoulders transition into tapered half-cross links. Their angular
- // offsets follow the same circular arc as the link centres.
+ // Curve the links around the fitted cushion, with the same pose in inspection.
+ // Keep adjacent hinge centres one pitch apart in both desk and inspection views.
+ const angles=[.44,.77,1.12,1.47,1.82,2.17],pitch=.235;
  for(const side of [-1,1]){
    const half=new T.Group();body.add(half);
    if(side<0)half.rotation.z=Math.PI;
@@ -277,9 +287,9 @@ export function createWatchModel(T, detailed = false, internal = detailed) {
      const flank=[[.945,.305],[.72,.878],[.609,1.046],[.569,1.046],[.674,.859],[.918,.305]];
      facet(flank.map(([x,y])=>[sign*x,y]),.074,.025,polish,.004,half);
    }
-   let y=1.152,z=.003;
+   let y=1.152,z=-.043;
    for(let j=0;j<6;j++){
-     const a=.103+j*.156,pitch=.235,w=.599-.112*Math.min(1,j/5);
+     const a=angles[j],w=.599-.112*Math.min(1,j/5);
      const link=new T.Group();half.add(link);
      link.position.set(0,y,z);link.rotation.x=-a;
      for(const x of [-w*.78,0,w*.78]){
@@ -320,7 +330,8 @@ export function createWatchModel(T, detailed = false, internal = detailed) {
      if(j===0)bevel(neck*1.9,.084,.04,.005,steel,0,-.073,.048,link);
      // Recessed hinge visible through the gap between link faces.
      bevel(1.86*w,.086,.054,.012,black,0,.112,-.007,link);
-     y+=pitch*Math.cos(a+.078);z-=pitch*Math.sin(a+.078);
+     const hinge=(a+(angles[j+1]??0))*.5;
+     y+=pitch*Math.cos(hinge);z-=pitch*Math.sin(hinge);
    }
  }
  let pusher=new T.Group();body.add(pusher);pusher.rotation.z=-.52;
@@ -674,6 +685,7 @@ export function createWatchModel(T, detailed = false, internal = detailed) {
      box(.051,.007,.003,blued,x,y,-.151).rotation.z=a+.4;
    }
  }
+ else disk(.876,.192,edge,0,0,-.274); // Closed underside on the desk model.
  disk(.66,.006,glass,0,0,-.374);
  for(let i=0;i<6;i++){let a=turn(i,6),x=.768*Math.sin(a),y=.768*Math.cos(a);bevel(.084,.062,.012,.011,edge,x,y,-.374).rotation.z=-a}
  if(internal&&typeof document!=="undefined"){

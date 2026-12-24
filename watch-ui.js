@@ -352,22 +352,20 @@ function lightRoom(T,plate){
     l.position.set(x,y,z);scene.add(l);
   }
 }
-async function init(){if(loading)return loading;return loading=(async()=>{try{const [T,{createWatchModel}]=await Promise.all([import('./vendor/three.module.min.js'),import('./watch-model.js?v=glide1')]);renderer=new T.WebGLRenderer({alpha:true,antialias:true});renderer.setPixelRatio(Math.min(Math.max(devicePixelRatio,1.45),2));renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.97;scene=new T.Scene();cam=new T.OrthographicCamera(-3,3,3,-3,.1,50);cam.position.z=12;
+async function init(){if(loading)return loading;return loading=(async()=>{try{const [T,watchModule]=await Promise.all([import('./vendor/three.module.min.js'),import('./watch-model.js?v=watchMotion1')]);renderer=new T.WebGLRenderer({alpha:true,antialias:true});renderer.setPixelRatio(Math.min(Math.max(devicePixelRatio,1.45),2));renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.97;scene=new T.Scene();cam=new T.OrthographicCamera(-3,3,3,-3,.1,50);cam.position.z=12;
 lightRoom(T,studioBackdrop());
-T3=T;
-({inspectProp}=await import('./src/scene/props.js?v=sf26-pit'));
-model=createWatchModel(T,true);models.set('watch',model);
+T3=T;buildWatch=watchModule.createWatchModel;
+({inspectProp}=await import('./src/scene/props.js?v=watchMotion1'));
 ray=new T.Raycaster();stagePoint=new T.Vector2();
-model.userData.parts.forEach((g,i)=>chooser.add(new Option(g.name,i)));
 chooser.disabled=false;
-scene.add(model);stage.append(renderer.domElement);stage.classList.add('wi-ready');paint()}catch(e){failed=true;renderer?.domElement.remove();dlg.querySelector('.wi-room')?.remove();stage.classList.remove('wi-ready');renderer?.dispose();}})()}
+stage.append(renderer.domElement);stage.classList.add('wi-ready');paint()}catch(e){failed=true;renderer?.domElement.remove();dlg.querySelector('.wi-room')?.remove();stage.classList.remove('wi-ready');renderer?.dispose();}})()}
 function reset(){
   spin=turnTarget=kind==='car'?.53:kind==='pen'?-.13:-.29;tilt=kind==='car'?.31:kind==='pen'?1.12:.11;zoom=zoomTarget=1;rotor=0;
   chosen=-1;focusGoal=focusAmount=0;slider.disabled=false;
   chooser.value='-1';detail.textContent='Concept model · Illustrative movement';
   separate(0,true);
 }
-let busy=false,travel=1,pose=null,kind='watch',T3,inspectProp;
+let busy=false,travel=1,pose=null,kind='watch',T3,inspectProp,buildWatch;
 const models=new Map(),names={watch:'Overseas Dual Time',pen:'Platinum #3776 Century',car:'SF-26 · 44'};
 const fieldNotes={
   watch:"For me, this is an endgame watch. I love how versatile it is, but what really draws me in is the finishing. The longer I look at it, the more little details I notice, and that's what makes it so special to me.",
@@ -422,7 +420,7 @@ function mount(id){
   if(model)scene.remove(model);
   kind=id;
   setInspectorLabels(id);
-  if(!models.has(id))models.set(id,inspectProp(T3,id));
+  if(!models.has(id))models.set(id,id==='watch'?buildWatch(T3,true):inspectProp(T3,id));
   model=models.get(id);scene.add(model);
   chooser.length=1;
   model.userData.parts.forEach((g,i)=>chooser.add(new Option(g.name,i)));
@@ -458,9 +456,11 @@ async function open(e){
   showNotes(false);
   notesPane.querySelector('h3').textContent=names[noteKind];
   notesCopy.querySelector('p').textContent=fieldNotes[noteKind];
+  origin.setAttribute('aria-busy','true');
   await init();
+  origin.removeAttribute('aria-busy');
   if(failed){busy=false;showStatic(noteKind);return}
-  mount(origin.dataset.deskItem||'watch');
+  mount(noteKind);
   reset();
   // Warm the inspection shaders before beginning the lift.
   renderer.compile(scene,cam);
@@ -487,18 +487,14 @@ function putDown(){
   join();
 }
 dlg.oncancel=e=>{e.preventDefault();if(!notesPane.hidden)showNotes(false,true);else putDown()};
-// Prepare on intent without ever replacing the desk with a loading screen.
-function warm(){
-  if(!loading&&document.body.classList.contains('physical-room-on'))init();
-}
-desk.addEventListener('pointerenter',warm);
+// Hover is handled by the desk. Allocate the second WebGL context only on activation.
 desk.dataset.deskItem='watch';desk.onclick=plain.onclick=open;
 for(const id of ['car','pen']){
   const btn=document.createElement('button');
   btn.type='button';btn.className='wi-desk other-prop';btn.dataset.deskItem=id;
   btn.setAttribute('aria-label',id==='car'?'Inspect the Formula 1 model':'Inspect the fountain pen');
   const label=document.createElement('span');label.textContent=id==='car'?'Inspect Formula 1 model':'Inspect fountain pen';btn.append(label);
-  btn.onclick=open;btn.addEventListener('pointerenter',warm);desk.parentNode.append(btn);
+  btn.onclick=open;desk.parentNode.append(btn);
 }
 window.addEventListener('hashchange',()=>{
   if(location.hash==='#watch'&&!dlg.open)desk.click();

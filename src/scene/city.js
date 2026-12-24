@@ -13,6 +13,8 @@ export function buildCity(T, scene, {camera, referenceCamera = camera, glassZ = 
   const geometries=new Set(), materials=new Set(), geo=g=>(geometries.add(g),g), mat=m=>(materials.add(m),m);
   const box=geo(new T.BoxGeometry()), cyl=geo(new T.CylinderGeometry(.5,.5,1,12)), leaf=geo(new T.IcosahedronGeometry(.5,1)), 
     lowLeaf=geo(new T.IcosahedronGeometry(.5,0)), cone=geo(new T.ConeGeometry(.5,1,12));
+  // x = sunset, y = fog, z = thunderstorm. Zero selects the rainy evening.
+  const mood={value:new T.Vector3()},wetness={value:1};
   const white=0xffffff;
   const mass=mat(new T.MeshStandardMaterial({color:white,roughness:.83,metalness:.08,emissive:0x070911})),
         wet=mat(new T.MeshStandardMaterial({color:white,roughness:.29,metalness:.26,emissive:0x070b12})),
@@ -23,6 +25,7 @@ export function buildCity(T, scene, {camera, referenceCamera = camera, glassZ = 
   // stone colour interrupt the perfectly smooth look of bare box primitives.
   function weather(m,mode){
     m.onBeforeCompile=sh=>{
+      sh.uniforms.mood=mood;
       sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 cityP; varying vec3 cityL;')
         .replace('#include <project_vertex>',`cityL=position;
           #ifdef USE_INSTANCING
@@ -32,7 +35,7 @@ export function buildCity(T, scene, {camera, referenceCamera = camera, glassZ = 
           #endif
           #include <project_vertex>`);
       sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
-        varying vec3 cityP;varying vec3 cityL;
+        uniform vec3 mood;varying vec3 cityP;varying vec3 cityL;
         float ch(vec2 p){return fract(sin(dot(p,vec2(127.13,311.71)))*4375.13);}
         float cn(vec2 p){vec2 q=floor(p),f=fract(p);f=f*f*(3.-2.*f);
           return mix(mix(ch(q),ch(q+vec2(1,0)),f.x),mix(ch(q+vec2(0,1)),ch(q+1.),f.x),f.y);}`);
@@ -57,7 +60,10 @@ export function buildCity(T, scene, {camera, referenceCamera = camera, glassZ = 
         // Airlight increases with distance and pools between the lower floors.
         float rangeFog=smoothstep(4.,26.,length(cameraPosition-cityP));
         float mist=.055+.28*rangeFog+.10*smoothstep(2.,10.,-cityP.y);
-        outgoingLight=mix(outgoingLight,vec3(.073,.105,.176),mist);
+        vec3 air=mix(vec3(.053,.084,.15),vec3(.41,.18,.104),mood.x);
+        air=mix(air,vec3(.205,.266,.33),mood.y);
+        float veil=clamp(mist+(.08+.55*rangeFog)*mood.y,.0,.86);
+        outgoingLight=mix(outgoingLight,air*(1.-.53*mood.z),veil);
         #include <opaque_fragment>`);
     };m.customProgramCacheKey=()=>mode;
   }
@@ -83,10 +89,10 @@ export function buildCity(T, scene, {camera, referenceCamera = camera, glassZ = 
   const skyZ=-61, skyG=geo(new T.PlaneGeometry(1,1)), fogTime={value:0};
   // Only the cloud bank receives the distant lightning. No scene exposure change.
   const sheetLight={value:0},stormSide={value:.74};
-  const skyM=mat(new T.ShaderMaterial({depthWrite:false,toneMapped:false,uniforms:{clock:fogTime,sheetLight,stormSide},vertexShader:
+  const skyM=mat(new T.ShaderMaterial({depthWrite:false,toneMapped:false,uniforms:{clock:fogTime,sheetLight,stormSide,mood},vertexShader:
     'varying vec2 u; varying vec4 clip; void main(){u=uv;clip=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position=clip;}',
     fragmentShader:`
-    varying vec2 u;varying vec4 clip;uniform float clock,sheetLight,stormSide;
+    varying vec2 u;varying vec4 clip;uniform float clock,sheetLight,stormSide; uniform vec3 mood;
     float h(vec2 p){return fract(sin(dot(p,vec2(127.13,311.71)))*4375.13);}
     float noise(vec2 p){vec2 b=floor(p),t=fract(p); t=t*t*(3.-2.*t);
       return mix(mix(h(b),h(b+vec2(1.,0.)),t.x),mix(h(b+vec2(0.,1.)),h(b+1.),t.x),t.y);}
@@ -98,6 +104,12 @@ export function buildCity(T, scene, {camera, referenceCamera = camera, glassZ = 
       tint+=vec3(.18,.115,.145)*smoothstep(.48,.84,mass)*(.35+.55*y);
       tint-=vec3(.067,.054,.039)*smoothstep(.49,.82,cloud(cs*1.7+11.));
       tint+=vec3(.126,.056,.027)*exp(-pow(abs(u.y-.58)*11.,2.));
+      float horizon=exp(-pow(abs(u.y-.537)*9.,2.));
+      vec3 sunset=mix(vec3(.18,.21,.39),vec3(1.,.565,.322),horizon);
+      sunset+=vec3(.23,.087,.044)*(mass-.55)+vec3(.12,.085,.065)*exp(-pow(abs(u.x-.33)*6.,2.));
+      tint=mix(tint,sunset,mood.x);
+      tint=mix(tint,vec3(.395,.482,.57)+.13*horizon+.05*(mass-.5),mood.y);
+      tint=mix(tint,vec3(.045,.073,.135)+vec3(.15,.17,.22)*mass*mass,mood.z);
       vec2 offset=(clip.xy/clip.w-vec2(stormSide,.84))*vec2(2.9,3.9);
       float scatter=exp(-dot(offset,offset))*(.26+.74*smoothstep(.26,.7,mass));
       tint+=vec3(.105,.123,.16)*scatter*sheetLight;
@@ -105,7 +117,9 @@ export function buildCity(T, scene, {camera, referenceCamera = camera, glassZ = 
       gl_FragColor=vec4(tint,1.);}`}));
   const sky=new T.Mesh(skyG,skyM); sky.name='Rainfront sky'; const mid=p(W*.5,H*.5,skyZ), top=p(W*.5,-800,skyZ), bottom=p(W*.5,H+600,skyZ);
   sky.position.copy(mid); sky.scale.set((p(W+650,350,skyZ).x-p(-650,350,skyZ).x),Math.max(top.y-mid.y,mid.y-bottom.y)*2,1);
-  sky.renderOrder=-20; group.add(sky);
+  // Opaque buildings and the desk fill depth first. Shade clouds only in
+  // visible sky pixels, before the transparent rain and glass pass.
+  sky.renderOrder=20; group.add(sky);
   // Solid low ridgelines with real depth slopes. Distant low-rise silhouettes
   // interrupt an otherwise calm horizon; nearer houses have pitched roof pairs.
   function ridge(z,base,amplitude,c1,c2){
@@ -295,6 +309,10 @@ export function buildCity(T, scene, {camera, referenceCamera = camera, glassZ = 
   for(const [x,y] of [[-260,328],[-462,242],[-646,412],[1900,340],[2080,250],[2265,385]]){
     building(x,y,-11,174,12,36,75,-.105,2);
   }
+  // Close the gap beneath the railway with a recessed row of buildings.
+  // Restore the random sequence so the existing train and traffic stay in phase.
+  for(const args of [[517,568,-11.4,209,6,38,70,-.12,3],[796,519,-10.8,231,8,36,75,.13,1],
+    [963,594,-11.7,151,7,35,71,-.1,2],[1276,574,-10.7,153,7,39,64,.11,3]])building(...args);
   seed=outerSeed;
   const railZ=-8.25, railOrigin=p(W/2,469,railZ);
   const rail=new T.Group();rail.name='Elevated suburban line';rail.position.copy(railOrigin);rail.scale.setScalar(px(railZ,469));
@@ -523,19 +541,19 @@ export function buildCity(T, scene, {camera, referenceCamera = camera, glassZ = 
   for(let i=0;i<arr.count;i++){let y=arr.getY(i),t=Math.max(y,0),taper=1-.72*t;
     arr.setXYZ(i,arr.getX(i)*taper,y+t*t*.39,arr.getZ(i)*taper*.52);}
   arr.needsUpdate=true;dropGeo.computeVertexNormals();
-  const dropM=mat(new T.ShaderMaterial({uniforms:{rooms:{value:lightMap}},transparent:true,depthWrite:false,toneMapped:false,vertexShader:`
+  const dropM=mat(new T.ShaderMaterial({uniforms:{rooms:{value:lightMap},wetness},transparent:true,depthWrite:false,toneMapped:false,vertexShader:`
     varying vec2 glassUV; varying vec3 norm; varying float top;
     void main(){norm=normal;top=position.y;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);glassUV=gl_Position.xy/gl_Position.w*.5+.5;}
     `,fragmentShader:`
     varying vec2 glassUV; varying vec3 norm;varying float top;
-    uniform sampler2D rooms;
+    uniform sampler2D rooms; uniform float wetness;
     void main(){vec3 n=normalize(norm);float rim=pow(1.-abs(n.z),1.9);
       float sky=pow(max(0.,dot(n,normalize(vec3(-.35,-.77,.64)))),8.);
       float pin=pow(max(0.,dot(n,normalize(vec3(.39,.47,.78)))),18.);sky=pow(sky,.66);
       vec3 col=mix(vec3(.074,.106,.139),vec3(.82,.87,.95),min(1.,sky*1.12+pin*.99+rim*.33));
       float lit=texture2D(rooms,glassUV).r;
       col=mix(col,vec3(1.,.76,.48),lit*(sky+pin+.23*rim));
-      gl_FragColor=vec4(col,clamp(.09+.53*sky+.44*pin+.21*rim-.03*max(top,0.),.07,.77));}`}));
+      gl_FragColor=vec4(col,wetness*clamp(.09+.53*sky+.44*pin+.21*rim-.03*max(top,0.),.07,.77));}`}));
   const nDrops=mobile?410:1180,drops=new T.InstancedMesh(dropGeo,dropM,nDrops);drops.name='Merging beads on window glass';
   drops.renderOrder=2;drops.frustumCulled=false;drops.instanceMatrix.setUsage(T.DynamicDrawUsage);group.add(drops);
   const glassPx=px(glassZ,320);let l=p(-490,0,glassZ).x, r=p(2162,0,glassZ).x, hi=p(W/2,-560,glassZ).y, lo=p(W/2,746,glassZ).y;
@@ -606,7 +624,7 @@ export function buildCity(T, scene, {camera, referenceCamera = camera, glassZ = 
   }
   rainG.setAttribute('uv',new T.Float32BufferAttribute(rainUV,2));rainG.setIndex(indices);
   const rain=new T.Mesh(rainG,mat(new T.ShaderMaterial({
-    uniforms:{rooms:{value:lightMap}},transparent:true,depthWrite:false,toneMapped:false,
+    uniforms:{rooms:{value:lightMap},wetness},transparent:true,depthWrite:false,toneMapped:false,
     vertexShader:`
       varying vec2 streak;varying vec2 screenUV;varying float nearDrop;
       void main(){
@@ -615,13 +633,13 @@ export function buildCity(T, scene, {camera, referenceCamera = camera, glassZ = 
         nearDrop=1.-smoothstep(2.,15.,-position.z);
       }`,
     fragmentShader:`
-      uniform sampler2D rooms;
+      uniform sampler2D rooms; uniform float wetness;
       varying vec2 streak;varying vec2 screenUV;varying float nearDrop;
       void main(){
         float glow=texture2D(rooms,screenUV).r;
         float taper=smoothstep(0.,.16,streak.y)*(1.-smoothstep(.14,1.,streak.y));
         float opacity=exp(-3.6*streak.x*streak.x)*taper*(.16+.24*nearDrop+.32*glow);
-        gl_FragColor=vec4(mix(vec3(.69,.81,.99),vec3(1.,.78,.54),glow),opacity);
+        gl_FragColor=vec4(mix(vec3(.69,.81,.99),vec3(1.,.78,.54),glow),opacity*wetness);
       }`
   })));
   rain.name='Rain across courtyard';rain.frustumCulled=false;group.add(rain);
@@ -629,7 +647,7 @@ export function buildCity(T, scene, {camera, referenceCamera = camera, glassZ = 
     const dr=d.len*d.sz, x=d.x-(d.hi-d.y)*.065, radius=d.sz*(1.55+d.len*.045);
     for(let k=0;k<4;k++){
       const j=i*12+k*3,tail=k>=2?dr:0;
-      rainLines[j]=x+.065*tail+(k%2?radius:-radius);rainLines[j+1]=d.y+tail;rainLines[j+2]=d.z;
+      rainLines[j]=x+(.065+.235*mood.value.z)*tail+(k%2?radius:-radius);rainLines[j+1]=d.y+tail;rainLines[j+2]=d.z;
     }
   });rainG.attributes.position.needsUpdate=true;}
   // The monitor controls the projection, so reference pixels alone cannot
@@ -664,14 +682,25 @@ export function buildCity(T, scene, {camera, referenceCamera = camera, glassZ = 
   const meteor=new T.Mesh(tail,mat(new T.MeshBasicMaterial({vertexColors:true,transparent:true,
     side:T.DoubleSide,blending:T.AdditiveBlending,depthWrite:false,fog:false})));
   meteor.rotation.z=-.25;meteor.visible=false;meteor.name='Shooting star';group.add(meteor);
+  function setWeather(dusk,mist,storm){
+    mood.value.set(dusk,mist,storm);
+    wetness.value=Math.max(0,1-dusk-mist);
+    trace.material.opacity=.095*wetness.value;
+    rain.visible=drops.visible=trace.visible=wetness.value>.001;
+    rainG.setDrawRange(0,Math.floor(nRain*(.68+.32*storm))*6);
+    if(!rain.visible)sheetLight.value=0;
+  }
   function update(dt=0,elapsed=0){
     if(reducedMotion)return;
-    dt=Math.max(0,Math.min(.15,dt));fogTime.value=elapsed;if(dt>0){windowsAt(elapsed);evening(elapsed)}beadUpdate(dt,elapsed);airRain(dt);
+    dt=Math.max(0,Math.min(.15,dt));fogTime.value=elapsed;if(dt>0){windowsAt(elapsed);evening(elapsed)}
+    sheetLight.value*=wetness.value;
+    if(rain.visible){beadUpdate(dt,elapsed);airRain(dt*(1+.73*mood.value.z))}
+
     train.position.x=((572+elapsed*13.5+1340)%2680)-1340;
     const pass=Math.floor(elapsed/39),flight=elapsed%39;
     const [depth,duration,alt]=[[-26,32,57],[-10,17,32],[-37,35,86],[-16,24,48]][pass%4];
     const direction=pass%2?-1:1;
-    plane.visible=flight<duration;
+    plane.visible=flight<duration&&mood.value.y<.85;
     if(plane.visible){
       const x=direction>0?-110+flight*1920/duration:1782-flight*1920/duration;
       plane.position.copy(atView(x/W,(alt-19*flight/duration)/H,depth));
@@ -680,7 +709,7 @@ export function buildCity(T, scene, {camera, referenceCamera = camera, glassZ = 
       nav.forEach(n=>n.scale.setScalar(1.9*pulse));
     }
     const t=(elapsed+25)%33;
-    meteor.visible=t<1.18;
+    meteor.visible=t<1.18&&mood.value.z+mood.value.y<.35;
     if(meteor.visible){
       const x=310+((Math.floor((elapsed+25)/33)*431)%770)+t*321;
       meteor.position.copy(atView(x/W,(-15+t*80)/H,-39));
@@ -688,6 +717,6 @@ export function buildCity(T, scene, {camera, referenceCamera = camera, glassZ = 
     }
   }
   beadUpdate(0,0);airRain(0);group.updateMatrixWorld(true);
-  return {group,update,fitWeather,dispose(){lightMap.dispose();scene.remove(group);group.traverse(o=>{if(o.isInstancedMesh)o.dispose();});
+  return {group,update,fitWeather,setWeather,dispose(){lightMap.dispose();scene.remove(group);group.traverse(o=>{if(o.isInstancedMesh)o.dispose();});
     for(const g of geometries)g.dispose();for(const m of materials)m.dispose();}};
 }

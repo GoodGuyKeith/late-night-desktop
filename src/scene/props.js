@@ -1,7 +1,7 @@
 // Physical desktop miniatures. x runs along pen/car, y is height, +z faces the viewer.
 // Profiles adapted from the project's editable model-props.py. No image planes,
 // stand-in silhouettes, extra lighting or separate rendering passes in the desk.
-import { createWatchModel } from '../../watch-model.js?v=glide1';
+import { createWatchModel } from '../../watch-model.js?v=watchMotion1';
 
 const TAU = Math.PI * 2;
 
@@ -374,6 +374,24 @@ function racingMiniature(T,low){
       }
     }
     geo.computeVertexNormals();b.add(geo,m);return geo;
+  };
+  // Monotone Hermite interpolation preserves local extrema and keeps
+  // the waist inside the wheel envelope between the measured sections.
+  const fair=rows=>{
+    const out=[];
+    const tangent=(i,k)=>{
+      if(i===0||i===rows.length-1)return 0;
+      const grad=j=>(rows[j+1][k]-rows[j][k])/(rows[j+1][0]-rows[j][0]);
+      const l=grad(i-1),r=grad(i);
+      return l*r>0?2*l*r/(l+r):0;
+    };
+    rows.slice(1).forEach((end,i)=>{
+      const start=rows[i],dx=end[0]-start[0];
+      out.push(start);
+      for(const t of low?[.5]:[.25,.5,.75])out.push(start.map((v,k)=>k===0?v+dx*t:
+        v+(end[k]-v)*t*t*(3-2*t)+dx*t*(1-t)*((1-t)*tangent(i,k)-t*tangent(i+1,k))));
+    });
+    return out.concat([rows.at(-1)]);
   };
   const panel=(points,z,depth,m,profile=null)=>{
     const shape=new T.Shape(points.map(([x,y])=>new T.Vector2(x,y)));
@@ -928,17 +946,17 @@ function racingMiniature(T,low){
   }
   for(const s of [-1,1]){
     // Small paired hot-air outlets flank the transmission.
-    const outlet=shell([[.691,.396,s*.27,.072,.049],[.806,.403,s*.259,.118,.081],
+    const outlet=shell(fair([[.691,.396,s*.27,.072,.049],[.806,.403,s*.259,.118,.081],
       [.937,.413,s*.23,.138,.09],[1.078,.426,s*.192,.135,.085],
       [1.228,.429,s*.16,.116,.078],[1.352,.422,s*.149,.11,.073],
-      [1.512,.409,s*.14,.109,.067]],crimson,.58);
-    shell([[1.507,.408,s*.144,.096,.059],[1.517,.407,s*.144,.098,.059]],dark,.52);
-    const pod=shell([[-.459,.514,s*.425,.138,.038],[-.324,.492,s*.427,.172,.072],
+      [1.512,.427,s*.144,.116,.074]]),crimson,.58);
+    shell([[1.507,.424,s*.144,.106,.066],[1.517,.424,s*.144,.106,.066]],dark,.52);
+    const pod=shell(fair([[-.459,.514,s*.425,.138,.038],[-.324,.492,s*.427,.172,.072],
       [-.135,.423,s*.425,.198,.144],[.086,.376,s*.42,.218,.192],
       [.292,.358,s*.413,.222,.195],[.47,.346,s*.397,.214,.181],
-      [.625,.338,s*.373,.205,.158],[.765,.341,s*.336,.196,.155],
-      [.891,.334,s*.291,.173,.133],[1.04,.325,s*.227,.146,.105],
-      [1.183,.316,s*.181,.104,.073],[1.329,.324,s*.144,.078,.051]],crimson,.73);
+      [.625,.338,s*.373,.205,.158],[.765,.347,s*.33,.189,.157],
+      [.891,.344,s*.278,.16,.133],[1.04,.326,s*.212,.129,.105],
+      [1.183,.316,s*.181,.104,.073],[1.329,.324,s*.144,.078,.051]]),crimson,.73);
     mark(pod,'puma',s,-.232,.467,.115,.116);
     mark(pod,'Shell',s,.047,.393,.245,.244,-.055*s,[.633,.05,.09]);
     mark(pod,'CEVA',s,.48,.353,.305,.122,-.048*s,[.608,-.18,.09]);
@@ -988,17 +1006,34 @@ function racingMiniature(T,low){
       const up=pivot(-.004,.403,hub),lo=pivot(.006,.212,hub);
       const mounts=front?
         [[-.03,.381,.091],[.381,.322,.163],[-.109,.252,.078],[.334,.238,.134]]:
-        [[-.253,.383,.133],[.048,.333,.109],[-.285,.22,.122],[.033,.218,.106]];
+        [[-.253,.361,.133],[.079,.374,.109],[-.285,.194,.122],[.071,.206,.106]];
       if(!front){
         // Outboard ears on the transmission casting support the rear clevises.
         for(const [dx,y,z] of mounts)b.beam(pivot(dx,y-.032,.064),pivot(dx,y,z),.024,brake,10,.017);
-        b.beam(pivot(-.182,.322,.104),pivot(0,.306,hub),.016,mg,12);
+        // Half shafts, CV boots and machined retaining rings.
+        const shaft=(u,v,r,m,r2=r)=>b.beam(pivot(0,.306,u),pivot(0,.306,v),r,m,12,r2);
+        shaft(.087,hub,.014,graphite);
+        for(const end of [.107,hub-.073]){
+          shaft(end,end+.065,.026,cockpit,.021);
+          for(let k=0;k<4;k++)shaft(end+k*.014,end+k*.014+.007,.031-k*.0015,rubber);
+          shaft(end+.058,end+.064,.023,mg);
+        }
+        for(const [dx,y,z] of mounts){
+          for(const offset of [-.019,.019])
+            box(x+dx+offset,y-.008,z*s,.009,.047,.042,graphite);
+          b.beam(pivot(dx-.028,y,z),pivot(dx+.028,y,z),.008,alloy,6);
+        }
+        // A swept brake fairing conceals the inboard face of the upright.
+        panel([[x-.096,.211],[x-.082,.397],[x+.019,.447],[x+.103,.382],
+          [x+.113,.239],[x+.06,.163],[x-.035,.156]],s*.518,.021,carbon);
+        for(const y of [.183,.211,.399])link(pivot(.052,y,.515),pivot(.142,y+.013,.476),.02,.006);
+
       }
       mounts.forEach((m,i)=>link(pivot(...m),i<2?up:lo,.026,.009));
       const track=pivot(front?-.067:.069,.293,hub);
       link(front?pivot(-.052,.298,.111):pivot(.044,.263,.109),track,.017,.007);
-      const rocker=front?pivot(.346,.478,.15):pivot(-.26,.407,.131);
-      const heel=pivot(-.031,.237,hub-.028);
+      const rocker=front?pivot(.346,.478,.15):pivot(-.24,.452,.128);
+      const heel=pivot(-.031,front?.237:.209,hub-.028);
       link(rocker,heel,.014,.011);
       b.beam(rocker,new T.Vector3(...rocker).lerp(new T.Vector3(...heel),.105).toArray(),.013,mg,10);
       b.beam(up,lo,.028,carbon,12,.032);
@@ -1059,10 +1094,10 @@ function racingMiniature(T,low){
   // The paint break curves up from the shoulder into the serrated spine.
   // A low red shoulder carries the cooling outlets. The white airbox
   // narrows independently above it, leaving a visible waist on either side.
-  const cover=shell([[.127,.567,0,.176,.061],[.242,.545,0,.245,.078],
+  const cover=shell(fair([[.127,.567,0,.176,.061],[.242,.545,0,.245,.078],
     [.414,.533,0,.252,.076],[.71,.52,0,.222,.08],[.893,.514,0,.178,.093],
     [1.01,.519,0,.145,.102],[1.157,.511,0,.125,.107],
-    [1.331,.484,0,.11,.103],[1.53,.442,0,.088,.08]],crimson,.52);
+    [1.331,.484,0,.11,.103],[1.53,.442,0,.088,.08]]),crimson,.52);
   // Each station gives x, base height, base half-width, crown height and
   // crown half-width. Keep a broad foot but pull the sides into the spine.
   const sections=[[.071,.563,.243,.63,.14],[.136,.551,.271,.826,.066],
@@ -1122,7 +1157,52 @@ function racingMiniature(T,low){
     b.beam([-.35,.107,s*(.406+.068*j)],[.975,.107,s*(.39+.061*j)],.006,airfoil);
   }
   shell([[-1.27,.092,0,.195,.017],[-.715,.086,0,.301,.022],[-.502,.076,0,.673,.024],
-    [.793,.075,0,.652,.026],[1.224,.082,0,.49,.027],[1.532,.094,0,.43,.025],[1.944,.191,0,.374,.018]],carbon,.24);
+    [.793,.075,0,.652,.026],[1.224,.082,0,.49,.027],[1.38,.086,0,.448,.016]],carbon,.24);
+  // Two upswept tunnels. The centre rises under the crash box and the
+  // shoulders drop to a narrow foot just inside each tyre.
+  for(const s of [-1,1]){
+    const ribs=[[0,.218,2.061],[.081,.216,2.052],[.146,.206,2.024],
+      [.212,.18,1.997],[.26,.136,1.982],[.31,.089,1.975],
+      [.36,.071,1.966],[.431,.073,1.925],[.448,.084,1.882]];
+    const vertices=[],indices=[],steps=low?7:14;
+    for(const [z,height,tail] of ribs){
+      for(let j=0;j<=steps;j++){
+        const t=j/steps,y=.086+(height-.086)*t*t*(2-t);
+        for(const side of [-1,1])vertices.push(1.353+(tail-1.353)*t,y+side*(.012-.006*t),s*z);
+      }
+    }
+    const stride=2*(steps+1);
+    function quad(a,b,c,d){
+      if(s>0)indices.push(a,b,c,a,c,d);else indices.push(a,c,b,a,d,c);
+    }
+    for(let i=0;i<ribs.length-1;i++){
+      const start=i*stride;
+      for(let j=0;j<steps;j++){
+        const a=start+2*j,b=a+stride;
+        quad(a,a+2,b+2,b);quad(a+1,b+1,b+3,a+3);
+        if(i===ribs.length-2)quad(b,b+2,b+3,b+1);
+      }
+      const a=start+steps*2;
+      quad(a,a+1,a+stride+1,a+stride);
+    }
+    const g=new T.BufferGeometry();
+    g.setAttribute('position',new T.Float32BufferAttribute(vertices,3));g.setIndex(indices);
+    g.computeVertexNormals();b.add(g,carbon);
+    panel([[1.56,.092],[1.836,.165],[2.016,.208],[2.016,.076],
+      [1.938,.052],[1.667,.052]],s*.15,.008,carbon);
+    panel([[1.496,.081],[1.815,.096],[1.968,.106],[1.974,.053],[1.642,.046]],s*.313,.008,airfoil);
+    // End fences meet the lower rear wing stays at the exit.
+    panel([[1.739,.079],[1.829,.162],[1.939,.19],[2.025,.297],
+      [2.116,.294],[2.066,.175],[2.043,.062],[1.921,.065]],s*.306,.009,carbon);
+    panel([[1.587,.072],[1.784,.139],[1.889,.189],[1.953,.064],[1.772,.054]],s*.439,.008,airfoil);
+    panel([[1.748,.158],[1.863,.228],[1.948,.301],[2.037,.292],
+      [2.063,.214],[1.883,.166]],s*.079,.01,carbon);
+    for(const x of [1.926,1.994])b.add(new T.CylinderGeometry(.006,.006,.006,8),mg,x,.24,s*.086,qz);
+    foil(s<0?-.313:.078,s<0?-.078:.313,z=>{
+      const t=(Math.abs(z)-.078)/.235;
+      return [1.828+.042*t,.281+.02*t,.146-.041*t,.016,-.004,.004];
+    },airfoil);
+  }
   box(.05,.049,0,2.644,.014,.129,mg);
   for(const s of [-1,1]){
     // Floor fences and the three horizontal turning vanes ahead of the inlet.
@@ -1137,8 +1217,6 @@ function racingMiniature(T,low){
       const t=(Math.abs(z)-.553)/.189;
       return [-.832-.061*t,.065,.993-.421*t,.016,-.006,.009];
     },carbon);
-    panel([[1.321,.081],[1.946,.202],[1.942,.083],[1.63,.057]],s*.306,.013,carbon);
-    panel([[1.408,.081],[1.91,.192],[1.88,.131],[1.571,.067]],s*.156,.009,carbon);
     for(let j=0;j<3;j++)panel([[-.731,.085],[-.551,.221],[-.451,.164],[-.458,.073]],s*(.36+j*.119),.009,carbon);
   }
   // Bound the stripe with geometry. A tall texture squeezed into a thin
@@ -1294,7 +1372,8 @@ export function buildProps(T,scene,context={}){
     object.traverse(n=>{if(n.isMesh){n.castShadow=!n.material.transparent;n.receiveShadow=!n.material.transparent;}});
     object.updateWorldMatrix(true,true);
   }
-  place(watch,{x:-.32,y:.75,z:.135,scale:.033,yaw:-.36},context.watch,[-.27,-Math.PI/2+.09]);
+  // The scene positions the watch from the cushion after camera calibration.
+  place(watch,{x:-.32,y:.75,z:.135,scale:.033,yaw:-.36},context.watch,[-Math.PI/2,-Math.PI/2]);
   place(pen,{x:-.44,y:.761,z:.28,scale:.050,yaw:.48},context.pen,[0,0]);
   place(car,{x:.415,y:.75,z:.08,scale:.061,yaw:.30},context.car,[0,0]);
   const watchAnchor=new T.Object3D();watchAnchor.name='Watch dial hit point';watchAnchor.position.z=.24;watch.add(watchAnchor);

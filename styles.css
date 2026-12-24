@@ -443,3 +443,43 @@ body.looking-out #desk{opacity:0;pointer-events:none}
 .desktop-screen .file-window:not(.is-readme) .paper.game-stage{
  display:flex;flex-direction:column;flex:1 1 0%;padding:0;overflow:hidden;min-height:0;
 }
+
+/* Keep the graphic and caption together even on very tall desktops. */
+.desktop-screen #files button>span{margin:0}
+.desktop-screen #files button{justify-content:center;gap:clamp(2px,.55cqh,5px)}
+.desktop-screen:not(.one-row):not(.two-rows):not(.single-pane) #files :is(.folder-art,svg){
+ width:min(72%,calc((var(--launcher-row) - 26px)*1.22));height:auto;aspect-ratio:100/82;
+}
+#weather,#city-weather{gap:.38em;font-variant-numeric:tabular-nums}
+#weather svg,#weather-panel svg,#city-weather svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linejoin:round;stroke-linecap:round}
+#city-view #city-weather{display:flex;align-items:center;left:auto;right:max(20px,env(safe-area-inset-right))}
+#city-weather span{font-size:14px}
+#weather-panel{
+ position:fixed;inset:auto;margin:0;width:min(304px,100vw - 16px);max-height:calc(100dvh - 12px);overflow:auto;
+ padding:16px;border:1px solid #ffffff33;border-radius:17px;background:linear-gradient(145deg,#273c57f7,#101e32f9);
+ color:#f8faff;box-shadow:0 14px 54px #030c2180;backdrop-filter:blur(22px);font:13px/1.45 system-ui;
+}
+.weather-title,.weather-now,.weather-choices{display:flex;justify-content:space-between;align-items:center}
+.weather-title{font-weight:600}
+.weather-title small,.weather-now span{font-size:11px;font-weight:450;color:#ced9ea}
+.weather-now{display:grid;grid-template-columns:repeat(3,1fr);gap:7px 12px;margin:8px 0 15px;font-variant-numeric:tabular-nums}
+.weather-now strong{font-size:30px;font-weight:450;letter-spacing:-.045em}
+.weather-now b{grid-column:span 2;font-weight:500;font-size:16px}
+.weather-choices{gap:5px}
+#weather-panel .weather-choices button{position:static;display:grid;justify-items:center;gap:5px;border:1px solid transparent;flex:1;padding:9px 0;border-radius:10px;background:#ffffff0b;color:inherit;font:500 12px system-ui}
+#weather-panel .weather-choices button:hover{background:#ffffff20}
+#weather-panel .weather-choices button[aria-pressed=true]{background:#e5edf9;color:#17273c}
+#weather-panel .weather-choices button:focus-visible{outline:2px solid #ffc98c;outline-offset:1px}
+@container(max-width:520px){.desktop-screen #weather span{display:none}}
+@container(max-width:334px){
+ .desktop-screen.single-pane .menu #menu-tools button,.desktop-screen.single-pane .menu #power{min-width:36px;padding-inline:3px}
+}
+#landscape{transition:filter .65s}
+html[data-weather=dusk] #landscape{filter:sepia(.35) saturate(1.3) brightness(1.13)}
+html[data-weather=storm] #landscape{filter:saturate(.77) brightness(.74)}
+html[data-weather=mist] #landscape{filter:saturate(.54) contrast(.74)}
+html:is([data-weather=dusk],[data-weather=mist]) .st-streak{display:none}
+html[data-weather=dusk] body:not(.physical-room-on) #study-scene{filter:sepia(.38) brightness(1.25)}
+html[data-weather=mist] body:not(.physical-room-on) #study-scene{filter:contrast(.65) saturate(.62)}
+html[data-weather=storm] body:not(.physical-room-on) #study-scene{filter:brightness(.68)}
+@media(prefers-reduced-motion:reduce){#landscape{transition:none}}

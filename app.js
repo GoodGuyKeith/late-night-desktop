@@ -302,11 +302,57 @@ function caseDemoSizing(win,open){
 }
 $('#expand').onclick=expand;
 const cityView=$('#city-view'),sleepView=$('#sleep-view');
+// A local scene selector. Readings describe the preset, independent of location.
+const cloudPath='M6 16a4 4 0 1 1 .6-8A6 6 0 0 1 18 9a3.5 3.5 0 1 1 0 7Z';
+const conditions={
+  dusk:['Dusk',28,0,6,69,'M19 14a8 8 0 0 1-9-10 8.5 8.5 0 1 0 9 10ZM18 3v6m-3-3h6'],
+  mist:['Mist',23,0,3,97,'M4 6h12m-9 4h14M2 14h15M6 18h13'],
+  rain:['Rain',24,4,12,91,cloudPath+'M7 19l-1 2m6-2-1 2m6-2-1 2'],
+  storm:['Storm',22,18,31,96,cloudPath+'M13 12l-3 6h4l-2 4']
+};
+const weatherPanel=$('#weather-panel');
+function weatherIcon(path){
+  return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+path+'"/></svg>';
+}
+for(const [id,[label,,,,,path]] of Object.entries(conditions)){
+  const button=document.createElement('button');
+  button.dataset.mode=id;
+  button.innerHTML=weatherIcon(path)+label;
+  button.onclick=()=>selectWeather(id);
+  weatherPanel.querySelector('.weather-choices').append(button);
+}
+function selectWeather(id){
+  const [label,temp,rain,wind,humidity,path]=conditions[id];
+  document.documentElement.dataset.weather=id;
+  for(const trigger of [$('#weather'),$('#city-weather')]){
+    trigger.innerHTML=weatherIcon(path)+'<span>'+temp+'°</span>';
+    trigger.title='Change weather · '+label+' · '+temp+'°C';
+    trigger.setAttribute('aria-label',trigger.title);
+  }
+  weatherPanel.querySelector('.weather-now').innerHTML=
+    '<strong>'+temp+'°C</strong><b>'+label+'</b><span>Rain<br>'+rain+' mm/h</span><span>Wind<br>'+wind+' km/h</span><span>Humidity<br>'+humidity+'%</span>';
+  for(const btn of weatherPanel.querySelectorAll('button'))btn.setAttribute('aria-pressed',String(btn.dataset.mode===id));
+  window.dispatchEvent(new Event('desk-weather'));
+  try{localStorage.setItem('desk-weather',id)}catch{}
+}
+let initialWeather='rain';
+try{const saved=localStorage.getItem('desk-weather');if(Object.hasOwn(conditions,saved))initialWeather=saved}catch{}
+selectWeather(initialWeather);
+function positionWeather(){
+  const rect=$(cityView.open?'#city-weather':'#weather').getBoundingClientRect();
+  weatherPanel.style.left=clamp(rect.right-weatherPanel.offsetWidth,8,innerWidth-weatherPanel.offsetWidth-8)+'px';
+  weatherPanel.style.top=Math.max(6,Math.min(rect.bottom+7,innerHeight-weatherPanel.offsetHeight-6))+'px';
+}
+weatherPanel.addEventListener('toggle',()=>{if(weatherPanel.matches(':popover-open'))positionWeather()});
+window.addEventListener('resize',()=>{if(weatherPanel.matches(':popover-open'))positionWeather()});
 $('#outside').onclick=()=>{
+ weatherPanel.hidePopover();
+ cityView.append(weatherPanel);
  document.body.classList.add('looking-out');
  cityView.showModal();
 };
 function backInside(){
+ weatherPanel.hidePopover();document.body.append(weatherPanel);
  document.body.classList.remove('looking-out');
  cityView.close();
  $('#outside').focus({preventScroll:true});
@@ -408,4 +454,4 @@ function soundToggle(){
 $('#sound').setAttribute('aria-label','Interface sound');$('#sound').setAttribute('aria-pressed','false');$('#sound').onclick=soundToggle;
 $('#record').onclick=()=>{playing=!playing;$('#record').classList.toggle('playing',playing);$('#record').setAttribute('aria-pressed',String(playing));$('#record').setAttribute('aria-label',playing?'Stop record':'Turn record on');$('#record-label').textContent=playing?'Record turning. No track loaded.':'Record stopped. No track loaded.';};
 function time(){let d=new Date();$('#clock').textContent=d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});$('#clock').dateTime=d.toISOString()}time();setInterval(time,30000);
-document.addEventListener('keydown',e=>{if(e.defaultPrevented||e.isComposing||(e.target.closest('.terminal-stage')&&e.composedPath()[0]?.matches?.('input'))||e.target.closest('textarea,.game-stage')||document.querySelector('dialog[open]')||e.key!=='Escape')return;if(document.body.classList.contains('plain-mode'))plain(false);else if(active)hideWindow(active);else if(document.body.classList.contains('expanded'))expand()});
+document.addEventListener('keydown',e=>{if(e.defaultPrevented||weatherPanel.matches(':popover-open')||e.isComposing||(e.target.closest('.terminal-stage')&&e.composedPath()[0]?.matches?.('input'))||e.target.closest('textarea,.game-stage')||document.querySelector('dialog[open]')||e.key!=='Escape')return;if(document.body.classList.contains('plain-mode'))plain(false);else if(active)hideWindow(active);else if(document.body.classList.contains('expanded'))expand()});
