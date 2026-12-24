@@ -1,4 +1,4 @@
-import {makeCase,controlCase} from './watch-box.js?v=pace1';
+import {makeCase,controlCase} from './watch-box.js?v=pace1-esc1';
 // One perspective camera owns the exterior, glass, furniture and miniatures.
 // The HTML operating system remains live and independently keyboard accessible.
 const host=document.getElementById('study-scene'),monitorFrame=document.querySelector('.monitor-frame');
@@ -416,7 +416,8 @@ async function start(){
       const {g,btn,ao,id}=item;
       // The case controller moves the watch together with its cushion.
       if(id==='watch')continue;
-      const over=(btn?.matches(':focus-visible')||matchMedia('(hover:hover)').matches&&btn?.matches(':hover'))&&g.visible;
+      const over=(btn?.matches(':focus-visible:not([data-pointer-return])')||
+        matchMedia('(hover:hover)').matches&&btn?.matches(':hover:not([data-pointer-return="quiet"])'))&&g.visible;
       if(!over)item.settled=false;
       const aim=over&&!item.settled?1:0;
       if(Math.abs(aim-item.hover)<.001)continue;

@@ -1,0 +1,105 @@
+/* Desk 01 type register. System-installed faces only: the first paint works offline.
+   Scope by object, not by tag: an app running on the desk keeps its own identity. */
+:root {
+  --desk-chrome-face: "Lucida Grande", "Lucida Sans Unicode", Tahoma, system-ui, sans-serif;
+  --desk-print-face: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --desk-record-face: Menlo, Consolas, "Liberation Mono", monospace;
+}
+
+/* The OS is one piece of equipment. Leave the layout's container-based sizes alone. */
+.desktop-screen .menu, .desktop-screen .bar, .desktop-screen .status,
+.desktop-screen #files button, .desktop-screen .games-list button,
+#city-view button, #wake, #plain-page > button {
+  font-family: var(--desk-chrome-face);
+}
+.desktop-screen .menu time { font-variant-numeric: tabular-nums; }
+/* When the monitor fills a phone, its labels need not imitate tiny room props. */
+body.expanded .desktop-screen:is(.single-pane,.two-rows) #files button > span {
+  font-size: max(11px, 1em);
+  letter-spacing: 0;
+}
+.desktop-screen .is-readme .note-field, #plain-content .note-field {
+  font-family: var(--desk-record-face);
+  letter-spacing: 0;
+}
+html:is(.scene-await,.scene-opening) #scene-loading {
+  font-family: var(--desk-record-face);
+  letter-spacing: .015em;
+}
+
+/* A printed exhibition catalogue: book type for the work and the author's voice,
+   short typewritten accession labels, familiar OS lettering only on actions. */
+.casebook .work-gallery h2, .casebook .work-gallery .exhibit-copy strong,
+.casebook .work-gallery .exhibit-copy em, .casebook .case-sheet,
+.casebook .case-sheet h2, .casebook .case-lead,
+#plain-page > h1, #plain-content :is(.work-gallery,.case-sheet) h2 {
+  font-family: var(--desk-print-face);
+}
+.casebook .work-gallery h2, .casebook .work-gallery .exhibit-copy strong,
+.casebook .case-sheet h2 {
+  letter-spacing: -.022em;
+  font-weight: 600;
+}
+.casebook .case-lead, .casebook .work-gallery .exhibit-copy em {
+  letter-spacing: 0;
+}
+.casebook .case-sheet h3, .casebook .case-meta dd, .casebook .case-ledger dd,
+.casebook :is(.demo-link,.desk-credit,.back-gallery,.open-case),
+.casebook .demo-toolbar :is(h2,button,a), .casebook .demo-context,
+.casebook .shot-options button, .casebook .case-end button,
+.casebook .product-shot figcaption, .casebook .work-gallery .exhibit-credit {
+  font-family: var(--desk-chrome-face);
+}
+.casebook .work-gallery header small, .casebook .exhibit-copy small,
+.casebook .case-sheet > small, .casebook .case-sheet dt {
+  font-family: var(--desk-record-face);
+  font-size: 11px;
+  letter-spacing: .045em;
+}
+.casebook .work-gallery .gallery-credit,
+.casebook .work-gallery .gallery-entry .product-art > span {
+  font-family: var(--desk-chrome-face);
+  font-size: 10px;
+  line-height: 1.35;
+  letter-spacing: 0;
+}
+.casebook .work-gallery .exhibit-credit, .casebook .product-shot figcaption {
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+/* About is a personnel file, not another exhibit. Keep its Avenir family;
+   dates align like a register even when the rest is set proportionally. */
+.profile-record .profile-milestone .mile-caption {
+  font-variant-numeric: lining-nums tabular-nums;
+  font-size: 11px;
+  letter-spacing: .045em;
+}
+.profile-record .profile-cover h2 { letter-spacing: -.035em; }
+
+/* The instrument and its annotations are distinct: controls feel like the OS,
+   while reading Keith's personal Field Notes feels like opening a small book.
+   Use the component's actual selectors (its base CSS is loaded dynamically). */
+dialog.wi-inspect article,
+dialog.wi-inspect :is(.wi-tag,.wi-hint,.wi-static-notice),
+dialog.wi-inspect .wi-split :is(div,input),
+dialog.wi-inspect :is(.wi-tools,.wi-split) :is(button,select) {
+  font-family: var(--desk-chrome-face);
+}
+dialog.wi-inspect .wi-notes-head span, dialog.wi-inspect .wi-notes-cue {
+  font-family: var(--desk-record-face);
+  letter-spacing: .045em;
+}
+dialog.wi-inspect .wi-notes-copy :is(h3,p) {
+  font-family: var(--desk-print-face);
+}
+dialog.wi-inspect .wi-notes-copy h3 { font-weight: 600; letter-spacing: -.018em; }
+dialog.wi-inspect .wi-notes-copy p { line-height: 1.55; }
+
+/* Terminal's shadow-root Ghostty stack, both games' drawn lettering, embedded
+   project demos and the photographed product screens intentionally have no rules here. */
+
+/* Weather is an OS popup, not a separate app. Preserve its existing metrics. */
+#weather-panel, #weather-panel .weather-choices button {
+  font-family: var(--desk-chrome-face);
+}

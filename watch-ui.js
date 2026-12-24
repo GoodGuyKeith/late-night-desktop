@@ -1,4 +1,4 @@
-const css=document.createElement('link');css.rel='stylesheet';css.href=new URL('./watch-ui.css?v=fieldnotes-audit1',import.meta.url);document.head.append(css);
+const css=document.createElement('link');css.rel='stylesheet';css.href=new URL('./watch-ui.css?v=fieldnotes-audit1-esc1',import.meta.url);document.head.append(css);
 const svg='<svg viewBox="0 0 80 145" aria-hidden="true"><defs><linearGradient id="wi-metal"><stop stop-color="#626360"/><stop offset=".27" stop-color="#b3aba0"/><stop offset=".5" stop-color="#666966"/><stop offset=".83" stop-color="#a7a39c"/><stop offset="1" stop-color="#6c6962"/></linearGradient></defs><g stroke="#514f4d" fill="url(#wi-metal)"><rect x="25" y="4" width="30" height="137" rx="6"/><path d="M26 13h28m-28 9h28m-28 9h28m-28 9h28m-28 65h28m-28 9h28m-28 9h28m-28 9h28"/><rect x="66" y="65" width="6" height="10" rx="2"/><circle cx="40" cy="71" r="31"/></g><circle cx="40" cy="71" r="25.5" fill="#222824" stroke="#e2d9c9"/><g stroke="#d7cdb6" stroke-width="2"><path d="M40 48v5m0 37v5M17 71h5m36 0h5M40 71l-9-9m9 9 14-10"/></g><circle cx="40" cy="71" r="2" fill="#c9af86"/></svg>';
 const desk=document.createElement('button');desk.className='wi-desk';desk.type='button';desk.setAttribute('aria-label','Inspect the watch on the desk');desk.innerHTML='<img src="./watch-desk.webp" alt="" draggable="false"><span>Inspect watch</span>';document.querySelector('#desk').append(desk);
 const plain=document.createElement('button');plain.type='button';plain.className='wi-plain';plain.textContent='Inspect the watch prototype';document.querySelector('#plain-page').append(plain);
@@ -27,6 +27,10 @@ const reduce=matchMedia('(prefers-reduced-motion: reduce)');
 const stage=dlg.querySelector('.wi-stage'),hint=dlg.querySelector('.wi-hint'),tools=dlg.querySelector('.wi-tools');
 for(const [key,label,icon] of [['left','Rotate left','←'],['right','Rotate right','→'],['up','Tilt up','↑'],['down','Tilt down','↓'],['plus','Zoom in','+'],['minus','Zoom out','−'],['reset','Reset view','Reset']]){const b=document.createElement('button');b.type='button';b.dataset.c=key;b.title=label;b.setAttribute('aria-label',label);b.textContent=icon;tools.append(b)}
 let renderer,scene,cam,model,loading,origin,failed=false;
+let pointerOpener=false,lastPointer=null;
+function rememberPointer(e){lastPointer={x:e.clientX,y:e.clientY}}
+dlg.addEventListener('pointermove',rememberPointer,{passive:true});
+dlg.addEventListener('pointerdown',rememberPointer,{passive:true});
 let spin,tilt,zoom,spread,goal,frame,previous,turnTarget,rotor=0;
 let zoomTarget=1,chosen=-1,focusAmount=0,focusGoal=0,ray,gesture,stagePoint,transition;
 const chooser=dlg.querySelector('select'), panel=dlg.querySelector('details');
@@ -452,6 +456,10 @@ function transfer(out){
 async function open(e){
   if(busy||dlg.open)return;
   busy=true;origin=e.currentTarget;
+  // Keyboard/assistive activation has click detail 0. Keep its visible focus on return.
+  pointerOpener=e.detail>0&&origin.matches('.wi-desk[data-desk-item]');
+  if(pointerOpener)rememberPointer(e);
+  delete origin.dataset.pointerReturn;
   const noteKind=origin.dataset.deskItem||'watch';
   showNotes(false);
   notesPane.querySelector('h3').textContent=names[noteKind];
@@ -470,6 +478,8 @@ async function open(e){
 }
 function putDown(){
   if(busy||!dlg.open)return;
+  // Set this before native dialog.close() restores focus, avoiding a one-frame flash.
+  if(pointerOpener)origin.dataset.pointerReturn='quiet';
   showNotes(false);panel.open=false;tag.hidden=true;
   if(failed){dlg.close();return}
   busy=true;pts.clear();
@@ -495,6 +505,15 @@ for(const id of ['car','pen']){
   btn.setAttribute('aria-label',id==='car'?'Inspect the Formula 1 model':'Inspect the fountain pen');
   const label=document.createElement('span');label.textContent=id==='car'?'Inspect Formula 1 model':'Inspect fountain pen';btn.append(label);
   btn.onclick=open;desk.parentNode.append(btn);
+}
+for(const btn of desk.parentNode.querySelectorAll('.wi-desk[data-desk-item]')){
+  // Forget stale mouse focus only on blur or deliberate keyboard input, not mousemove.
+  const resumeKeyboard=()=>{delete btn.dataset.pointerReturn};
+  btn.addEventListener('blur',resumeKeyboard);
+  btn.addEventListener('keydown',e=>{if(e.key!=='Escape')resumeKeyboard()});
+  btn.addEventListener('pointerleave',()=>{
+    if(!dlg.open&&btn.hasAttribute('data-pointer-return'))btn.dataset.pointerReturn='away';
+  });
 }
 window.addEventListener('hashchange',()=>{
   if(location.hash==='#watch'&&!dlg.open)desk.click();
@@ -524,6 +543,10 @@ dlg.addEventListener('close',()=>{
   showNotes(false);panel.open=false;pts.clear();
   if(location.hash==='#watch')history.replaceState(null,'',location.pathname+location.search);
   (origin===plain&&document.querySelector('#plain-page').hidden?desk:origin)?.focus({preventScroll:true});
+  // If the cursor left during inspection, the next genuine hover should work immediately.
+  if(pointerOpener&&lastPointer&&!origin.contains(document.elementFromPoint(lastPointer.x,lastPointer.y))){
+    origin.dataset.pointerReturn='away';
+  }
 });
 window.addEventListener('keydown',e=>{
   if(dlg.open&&!notesPane.hidden){
