@@ -8,6 +8,7 @@ const items=[
 ['readme.txt','file','<div class="readme-lines"><p>hey, welcome to my desk.</p><p>open the Projects folder for Alveo, the SMU map, and more.</p><p>you can write here, too.<span class="cursor" aria-hidden="true"></span></p></div>']
 ];
 items.push(['Games','folder',''],['Star Post','game',''],['Night Parcel','game',''],['Terminal','terminal','']);
+items.push(['Résumé.pdf','PDF',''],['Keith Goh.vcf','Contact',''],['Screenshot','Image','']);
 const noteDefault='hey, welcome to my desk.\n\nopen the Projects folder for Alveo, the SMU map, and more.\n\nyou can write here, too.';
 let note=noteDefault;
 const priorWelcome='hey, welcome to my desk.\n\nopen Selected work for Alveo, HangOut w Me, and the story behind this room.\n\nyou can write here, too.';
@@ -35,19 +36,7 @@ template.remove();
 function animate(el,frames,ms=230){
   if(!motion.matches) return el.animate(frames,{duration:ms,easing:'cubic-bezier(.2,.8,.2,1)'});
 }
-const selection=document.createElement('select');selection.className='os-switch';selection.setAttribute('aria-label','Open or switch windows');menu.insertBefore(selection,$('#menu-tools'));
-selection.append(new Option('Windows…',''),new Option('Show desktop','desktop'));items.forEach(([name],i)=>selection.append(new Option(name,String(i))));
-selection.onchange=()=>{
-  if(selection.value==='desktop'){
-    welcomeUntouched=false;active=null;
-    for(const win of windows.values())if(!win.hidden&&!win.closing){
-      win.getAnimations().forEach(a=>a.cancel());win.hidden=true;win.classList.remove('front');launcher(win.state.index).classList.add('minimised');
-    }
-    syncWindows();$('#power').focus({preventScroll:true});
-  }else if(selection.value!=='')openFile(Number(selection.value));
-  selection.value='';
-};
-const launcher=i=>i===8?files.children[6]:i===6||i===7?files.children[5]:files.children[i];
+const launcher=i=>i===11?files.children[0]:i>=9?files.children[1]:i===8?files.children[6]:i===6||i===7?files.children[5]:files.children[i];
 function gameStates(){for(const win of windows.values()){const on=win===active&&!win.hidden&&!win.closing&&!document.hidden&&!document.body.classList.contains('plain-mode')&&!document.querySelector('dialog[open]');win.game?.setActive(on);win.terminal?.setActive(on)}}
 document.addEventListener('visibilitychange',gameStates);
 new MutationObserver(gameStates).observe(document.body,{attributes:true,subtree:true,attributeFilter:['open']});
@@ -57,13 +46,19 @@ function syncWindows(){
   const maxLayer=single?0:Math.max(0,...[...windows.values()].filter(win=>!win.hidden&&!win.closing&&win.state.maximized).map(win=>Number(win.style.zIndex)));
   const covered=maxLayer>0;
   desktop.classList.toggle('has-window',!!active&&!active.hidden);
-  desktop.classList.toggle('note-and-icons',active?.state.index===4&&desktop.clientHeight>=410);
+  desktop.classList.toggle('note-and-icons',(active?.state.index===4||active?.state.index===0&&!active.classList.contains('reading'))&&desktop.clientHeight>=410);
   desktop.classList.toggle('window-covered',covered);
   files.inert=covered;$('.player').inert=covered;
   for(const win of windows.values()){
     win.inert=win.hidden||win.closing||(win!==active&&(single||Number(win.style.zIndex)<maxLayer));
     win.classList.toggle('front',win===active&&!win.hidden);
   }
+  const index=active?.state.index;
+  const apps={0:'Finder',3:'TextEdit',4:'TextEdit',9:'Preview',10:'Contacts',11:'Preview'};
+  $('#app-name').textContent=active?.dataset.app||apps[index]||items[index]?.[0]||'Finder';
+  for(const b of files.children)b.classList.remove('running','minimised');
+  for(const [i,win] of windows)if(win.minimised)launcher(i).classList.add('minimised');
+  for(const [i,win] of windows)if(!win.hidden&&!win.closing)launcher(i).classList.add('running');
   gameStates();
 }
 function raise(win){
@@ -73,15 +68,16 @@ function raise(win){
 }
 function windowMinimum(win){
   const {index}=win.state,W=desktop.clientWidth,H=desktop.clientHeight,available=Math.max(1,H-menu.offsetHeight-6);
-  return [Math.min(index===8?280:index===6||index===7?(available<300?390:350):245,W-8),Math.min(index===8?245:index===6||index===7?300:122,available)];
+  return [Math.min(index===8?280:index===6||index===7?(available<300?390:350):245,W-8),Math.min(index===0?190:index===8?245:index===6||index===7?300:122,available)];
 }
 function layoutWindow(win){
   const w=desktop.clientWidth,h=desktop.clientHeight,top=menu.offsetHeight;
   if(!w||!h)return;
+  const browsing=win.state.index===0&&!win.classList.contains('reading');
   if(desktop.classList.contains('single-pane')){
-    if(win.state.index===4 && h>=410){
+    if((win.state.index===4||browsing) && h>=410){
       const y=top+Math.min(145,Math.max(118,h*.247));
-      Object.assign(win.style,{left:'4%',top:y+'px',width:'92%',height:Math.min(h-y-10,243)+'px'});
+      Object.assign(win.style,{left:'4%',top:y+'px',width:'92%',height:Math.min(h-y-10,browsing?360:243)+'px'});
       return;
     }
     Object.assign(win.style,{left:'4px',top:(top+4)+'px',width:(w-8)+'px',height:(h-top-8)+'px'});return;
@@ -89,7 +85,16 @@ function layoutWindow(win){
   const {position,maximized,index}=win.state;
   const short=w>480&&h<375,compact=w<670||short;
 
-  const read=index===4,game=index===6||index===7,caseFile=index===0||index===1||index===8;
+  if(browsing&&!position&&!maximized){
+    const width=Math.min(820,w*(compact?.94:.60));
+    const y=compact?files.offsetTop+files.offsetHeight+6:Math.max(top+8,h*.16);
+    const height=Math.min(510,h-y-8,Math.max(300,h*.72));
+    if(height>=185){
+      Object.assign(win.style,{width:width+'px',height:height+'px',top:y+'px',left:(compact?(w-width)/2:w*.195)+'px'});
+      return;
+    }
+  }
+  const read=index===4,game=index===6||index===7,caseFile=index===0||index===1||index===8||index>=9;
   const [minW,minH]=windowMinimum(win);
   const width=clamp(position?.width*w || (caseFile?Math.min(900,w*(compact?.92:.74)):game?Math.min(610,w*.94):compact?Math.min(w*.92,read?413:555):Math.max(320,w*(read?.36:.46))),minW,w-8);
   const startY=short?Math.max(top+63,files.offsetTop+files.offsetHeight+6):Math.max(148,h*.32,compact?files.offsetTop+files.offsetHeight+6:0);
@@ -109,19 +114,17 @@ function reflow(){
   const w=desktop.clientWidth,h=desktop.clientHeight;
   const short=w>480&&h<375;
   if(welcomeUntouched){
-    const note=windows.get(4);
-    if(w<=480&&h<410){
+    const note=windows.get(0);
+    if((w<=480&&h<410)||(short&&h<300)){
       if(note){note.hidden=true;active=null}
-    }else if(!note||note.hidden)openFile(4,false);
+    }else if(!note||note.hidden)openFile(0,false);
   }
   if(w>480&&!active){const next=[...windows.values()].filter(v=>!v.hidden&&!v.closing).sort((a,b)=>b.style.zIndex-a.style.zIndex)[0];if(next)raise(next)}
   desktop.classList.toggle('single-pane',w<=480);
   desktop.classList.toggle('one-row',short);
   desktop.classList.toggle('two-rows',w<670&&!short);
-  const before=document.activeElement;
   syncWindows();
   windows.forEach(layoutWindow);
-  if(before===selection&&!selection.getClientRects().length)$('#power').focus({preventScroll:true});
 }
 new ResizeObserver(reflow).observe(desktop);
 function move(win,x,y,w=win.offsetWidth,h=win.offsetHeight){
@@ -137,7 +140,7 @@ function move(win,x,y,w=win.offsetWidth,h=win.offsetHeight){
 }
 function drag(win,handle,resize){
   handle.onpointerdown=e=>{
-    if(desktop.classList.contains('single-pane')||e.button!==0||win.state.maximized||e.target.closest('button'))return;
+    if(desktop.classList.contains('single-pane')||e.button!==0||win.state.maximized||e.target.closest('button,select'))return;
     handle.setPointerCapture(e.pointerId);
     const x=win.offsetLeft,y=win.offsetTop,w=win.offsetWidth,h=win.offsetHeight;
     handle.onpointermove=p=>{
@@ -165,9 +168,8 @@ function hideWindow(win,minimise=false){
   welcomeUntouched=false;
   if(!win||win.hidden)return;
   const {index}=win.state;
-  const file=launcher(index);win.closing=true;
+  const file=launcher(index);win.closing=true;win.minimised=minimise;
   const wasActive=win===active;syncWindows();
-  file.classList.toggle('minimised',minimise);
   win.getAnimations().forEach(a=>a.cancel());
   const a=file.getBoundingClientRect(),b=win.getBoundingClientRect();
   const to=minimise?'translate('+(a.left-b.left)+'px,'+(a.top-b.top)+'px) scale(.12)':'scale(.94)';
@@ -181,8 +183,8 @@ function hideWindow(win,minimise=false){
       if(next)raise(next);
     }
     syncWindows();
-    if(wasActive&&(document.activeElement===document.body||document.activeElement===selection)){
-      const target=selection.getClientRects().length?selection:file;
+    if(wasActive&&document.activeElement===document.body){
+      const target=file;
       const r=target.getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
       (target.contains(hit)&&!target.inert?target:active||$('#power')).focus({preventScroll:true});
     }
@@ -198,7 +200,7 @@ function createWindow(index){
   win.setAttribute('aria-labelledby','title-'+index);
   const title=win.querySelector('#window-name');
   title.id='title-'+index;title.className='window-name';
-  title.textContent=name+(type==='file'?' — Notepad':'');
+  title.textContent=name+(type==='file'?' — TextEdit':'');
   const paper=win.querySelector('#paper');
   paper.removeAttribute('id');paper.className='paper';paper.innerHTML=content;
   win.classList.toggle('is-readme',index===4);
@@ -209,9 +211,14 @@ function createWindow(index){
   close.onclick=()=>hideWindow(win);
   const max=document.createElement('button');
   max.className='maximise';max.textContent='□';max.setAttribute('aria-label','Maximise window');
-  close.before(max);max.onclick=()=>maximise(win);
+  const lights=document.createElement('div');lights.className='lights';
+  lights.append(close,mini,max);win.querySelector('.bar').prepend(lights);
+  max.onclick=()=>{
+    if(desktop.classList.contains('single-pane'))expand();
+    else maximise(win);
+  };
   const bar=win.querySelector('.bar');
-  bar.ondblclick=e=>{if(!e.target.closest('button'))maximise(win)};
+  bar.ondblclick=e=>{if(!e.target.closest('button,select'))max.click()};
   const corner=document.createElement('span');
   corner.className='grip';corner.title='Resize window';win.append(corner);
   drag(win,bar,false);drag(win,corner,true);
@@ -225,8 +232,15 @@ function createWindow(index){
     else move(win,clamp(win.offsetLeft+dx,4,desktop.clientWidth-win.offsetWidth-4),clamp(win.offsetTop+dy,menu.offsetHeight+2,desktop.clientHeight-win.offsetHeight-3));
   };
   windows.set(index,win);desktop.append(win);
-  if(index===0)win.showCase=casebook.mount(paper,'gallery',()=>openFile(2),on=>caseDemoSizing(win,on));
-  if(index===1){casebook.owner(paper,portfolio);win.querySelector('.status').textContent='Education & experience'}
+  if(index===0)win.showCase=nightFiles.mount(win,openFile,on=>caseDemoSizing(win,on),()=>{layoutWindow(win);syncWindows()});
+  if(index===1){casebook.owner(paper,portfolio);documents.profile(paper,openFile);win.querySelector('.status').textContent='Education & experience'}
+  if(index===9){documents.preview(paper);win.querySelector('.status').textContent='Preview · Page 1 of 1'}
+  if(index===10){documents.contact(paper,openFile);win.querySelector('.status').textContent='Contacts · 1 card'}
+  if(index===11)win.displayImage=source=>{
+    documents.preview(paper,source);
+    title.textContent=source.href.split('/').pop();win.querySelector('.status').title=source.querySelector('img').alt;
+    win.querySelector('.status').textContent='Preview · '+source.closest('figure').querySelector('figcaption').textContent;
+  };
   if(index===2)paper.querySelector('[data-arcade]').onclick=()=>openFile(5);
   if(index===4)editor(paper,win.querySelector('.status'));
   if(index===5){
@@ -249,7 +263,7 @@ function createWindow(index){
       case 'hangout':portfolio('hang');break;case 'games':openFile(5);break;
       default:return false;
     }return true};
-    import('./terminal.js?v=mono3b-audit1').then(({mount})=>{
+    import('./terminal.js?v=glass2').then(({mount})=>{
       if(!win.isConnected)return;win.terminal=mount(paper,{open,close:()=>hideWindow(win)});gameStates();
       if(active===win&&!win.hidden&&!win.closing&&!document.querySelector('dialog[open]'))win.terminal.focus();
     }).catch(()=>{if(win.isConnected)paper.textContent='The terminal could not load. Close this window and try again.'});
@@ -266,15 +280,154 @@ function openFile(index,focus=true){
   const win=windows.get(index)||createWindow(index);
   win.getAnimations().forEach(a=>a.cancel());
   win.hidden=false;win.closing=false;
-  launcher(index).classList.remove('minimised');
+  win.minimised=false;
   layoutWindow(win);raise(win);gameStates();
   if(focus){
     if(win.terminal)win.terminal.focus();else win.focus({preventScroll:true});
     animate(win,[{transform:'scale(.82) translateY(12px)',opacity:0},{transform:'none',opacity:1}]);
   }
 }
-[0,1,2,3,4,5,8].forEach(i=>{const [name,type,content]=items[i];const b=document.createElement('button');b.innerHTML=icons[type]+'<span>'+name+'</span>';b.onclick=()=>i===0&&!b.classList.contains('minimised')?portfolio('gallery'):openFile(i);$('#files').append(b);if(i===8){const link=document.createElement('button');link.textContent='Open desk terminal';link.onclick=()=>{plain(false);openFile(8)};$('#plain-content').append(link);return}if(i===5||i===1)return;const a=document.createElement('article');a.innerHTML=(i===4?'<h1>readme.txt</h1>':'')+content.replaceAll('<h1>','<h2>').replaceAll('</h1>','</h2>');$('#plain-content').append(a);if(i===0)casebook.plain(a);if(i===2)a.querySelector('[data-arcade]').onclick=()=>{plain(false);openFile(5)};if(i===4){const host=document.createElement('div'),foot=document.createElement('footer');a.querySelector('.readme-lines').replaceWith(host);a.append(foot);editor(host,foot)}});
+[0,1,2,3,4,5,8].forEach(i=>{const [name,type,content]=items[i];const b=document.createElement('button');b.innerHTML=nightFiles.desktopIcon(i,icons[type])+'<span>'+name+'</span>';b.onclick=()=>{
+    const hidden=[...windows.values()].filter(win=>win.minimised&&launcher(win.state.index)===b);
+    const restore=hidden.sort((a,b)=>Number(b.style.zIndex)-Number(a.style.zIndex))[0];
+    if(restore)openFile(restore.state.index);
+    else if(i===0)portfolio('gallery');
+    else openFile(i);
+  };$('#files').append(b);if(i===8){const link=document.createElement('button');link.textContent='Open desk terminal';link.onclick=()=>{plain(false);openFile(8)};$('#plain-content').append(link);return}if(i===5||i===1)return;const a=document.createElement('article');a.innerHTML=(i===4?'<h1>readme.txt</h1>':'')+content.replaceAll('<h1>','<h2>').replaceAll('</h1>','</h2>');$('#plain-content').append(a);if(i===0)casebook.plain(a);if(i===2)a.querySelector('[data-arcade]').onclick=()=>{plain(false);openFile(5)};if(i===4){const host=document.createElement('div'),foot=document.createElement('footer');a.querySelector('.readme-lines').replaceWith(host);a.append(foot);editor(host,foot)}});
+// Keep DOM order stable. The window manager uses each launcher's original index.
+function arrangeDesktop(){
+  const icons=[...files.children],layouts=new Map();
+  let gesture,ignoreClick=false,pointerType;
+  const mode=()=>desktop.classList.contains('one-row')?'short':desktop.classList.contains('two-rows')?'compact':'wide';
+  const rect=el=>{
+    const r=el.getBoundingClientRect(),d=desktop.getBoundingClientRect();
+    return {x:r.left-d.left,y:r.top-d.top,w:r.width,h:r.height};
+  };
+  const overlaps=(a,b)=>a.x<b.x+b.w-1&&b.x<a.x+a.w-1&&a.y<b.y+b.h-1&&b.y<a.y+a.h-1;
+  function select(button){
+    for(const icon of icons){
+      icon.classList.toggle('chosen',icon===button);
+      icon.setAttribute('aria-pressed',String(icon===button));
+    }
+  }
+  function place(button,pos){
+    button.style.translate='';
+    const base=rect(button);
+    button.style.translate=(pos.x-base.x)+'px '+(pos.y-base.y)+'px';
+  }
+  function bounded(pos){
+    return {...pos,x:clamp(pos.x,0,desktop.clientWidth-pos.w),
+      y:clamp(pos.y,menu.offsetHeight,desktop.clientHeight-pos.h)};
+  }
+  function remember(){
+    const width=desktop.clientWidth,height=desktop.clientHeight;
+    layouts.set(mode(),icons.map(button=>{
+      const {x,y,w,h}=rect(button);
+      return [x/(width-w),y/(height-h)];
+    }));
+  }
+  function restore(){
+    if(gesture)finish(false);
+    if(!layouts.size)return;
+    icons.forEach(button=>button.style.translate='');
+    const saved=layouts.get(mode());
+    if(!saved)return;
+    const player=rect($('.player'));
+    const targets=icons.map((button,i)=>{
+      const {w,h}=rect(button),[x,y]=saved[i];
+      return bounded({x:x*(desktop.clientWidth-w),y:y*(desktop.clientHeight-h),w,h});
+    });
+    // Fall back to the responsive grid when there is no longer room.
+    if(targets.some((p,i)=>overlaps(p,player)||targets.slice(0,i).some(q=>overlaps(p,q))))return;
+    icons.forEach((button,i)=>place(button,targets[i]));
+  }
+  function finish(commit){
+    const {button,start,moving}=gesture;
+    gesture=null;
+    if(!moving)return;
+    ignoreClick=true;
+    button.classList.remove('dragging');
+    const end=rect(button);
+    const hits=icons.filter(b=>b!==button&&overlaps(end,rect(b)));
+    if(!commit||overlaps(end,rect($('.player')))||hits.length>1){
+      place(button,start);return;
+    }
+    if(hits.length){
+      const other=hits[0],dest=rect(other);
+      place(other,start);place(button,dest);
+    }
+    remember();
+  }
+  select(null);
+  desktop.addEventListener('pointerdown',e=>{
+    if(!e.target.closest('#files button'))select(null);
+  },true);
+  files.addEventListener('pointerdown',e=>{
+    const button=e.target.closest('button');
+    if(!button||!e.isPrimary||gesture)return;
+    ignoreClick=false;pointerType=e.pointerType;select(button);
+    if(e.button!==0)return;
+    button.focus({preventScroll:true});
+    gesture={button,id:e.pointerId,x:e.clientX,y:e.clientY,start:rect(button)};
+    const shift=button.style.translate;
+    button.style.translate='';
+    gesture.base=rect(button);
+    button.style.translate=shift;
+    button.setPointerCapture(e.pointerId);
+  });
+  files.addEventListener('pointermove',e=>{
+    if(gesture?.id!==e.pointerId)return;
+    const {button,start}=gesture,dx=e.clientX-gesture.x,dy=e.clientY-gesture.y;
+    if(!gesture.moving&&Math.hypot(dx,dy)<(e.pointerType==='touch'?10:5))return;
+    gesture.moving=true;button.classList.add('dragging');
+    const p=bounded({...start,x:start.x+dx,y:start.y+dy});
+    button.style.translate=(p.x-gesture.base.x)+'px '+(p.y-gesture.base.y)+'px';
+  });
+  for(const type of ['pointerup','pointercancel','lostpointercapture']){
+    files.addEventListener(type,e=>{if(e.pointerId===gesture?.id)finish(type==='pointerup')});
+  }
+  files.addEventListener('click',e=>{
+    if(!e.detail)return; // Keyboard, assistive technology and menu actions.
+    const touch=['touch','pen'].includes(e.pointerType||pointerType)||e.sourceCapabilities?.firesTouchEvents;
+    if(ignoreClick||(!touch&&e.detail!==2)){e.preventDefault();e.stopPropagation()}
+    ignoreClick=false;
+  },true);
+  files.addEventListener('keydown',e=>{
+    if(e.key!=='Escape')return;
+    if(gesture)finish(false);
+    select(null);e.preventDefault();
+  });
+  new ResizeObserver(restore).observe(desktop);
+  return ()=>{layouts.delete(mode());select(null);icons.forEach(b=>b.style.translate='')};
+}
+const cleanUpDesktop=arrangeDesktop();
+desktop.addEventListener('click',e=>{
+  const link=e.target.closest('.product-shot a:has(img)');
+  if(!link||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+  e.preventDefault();openFile(11);windows.get(11).displayImage(link);
+});
 function portfolio(page){openFile(0);windows.get(0).showCase(page,true)}
+nightFiles.contextMenu(desktop,portfolio,openFile);
+$('#find-file').innerHTML=nightFiles.icon('search');
+$('#find-file').onclick=()=>portfolio('search');
+nightFiles.menuBar(desktop,menu,{
+  Finder:()=>[['About Keith',()=>openFile(1)],['Desktop',()=>portfolio('home')],['Projects',()=>portfolio('gallery')],['Clean Up Desktop',cleanUpDesktop],['Résumé.pdf',()=>openFile(9),{divide:true}],['Contact Keith',()=>openFile(10)]],
+  File:()=>[['Open Projects',()=>portfolio('gallery')],['Open readme.txt',()=>openFile(4)],['Find…',()=>portfolio('search')],...(active?[['Close Window',()=>hideWindow(active)]]:[])],
+  View:()=>[['as Icons',()=>folderMode('grid')],['as List',()=>folderMode('list')],['as Gallery',()=>portfolio('showcase')],['Clean Up Desktop',cleanUpDesktop,{divide:true}],[document.body.classList.contains('expanded')?'Back to Desk':'Expand Desktop',expand]],
+  Go:()=>[['Desktop',()=>portfolio('home')],['Recents',()=>portfolio('recent')],['Projects',()=>portfolio('gallery')],['Games',()=>openFile(5)],['Terminal',()=>openFile(8)]],
+  Window:()=>[...(!windows.size?[['Open Finder',()=>portfolio('gallery')]]:[]),...(active?[['Minimise',()=>hideWindow(active,true)],['Zoom',()=>active.querySelector('.maximise').click()]]:[]),...[...windows.keys()].map((i,n)=>[i===0?'Finder':windows.get(i).querySelector('.window-name').textContent,()=>openFile(i),{checked:active===windows.get(i),divide:n===0&&!!active}])],
+  Help:()=>[['Welcome note',()=>openFile(4)],['Making the desk',()=>openFile(3)],['Text-only portfolio',()=>plain(true)]]
+});
+function folderMode(mode){
+  const win=windows.get(0);
+  if(!win||win.classList.contains('reading'))portfolio('gallery');else openFile(0);
+  windows.get(0).querySelector('[data-action="'+mode+'"]').click();
+}
+document.addEventListener('keydown',e=>{
+  if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'&&!document.querySelector('dialog[open]')&&!document.body.matches('.plain-mode,.asleep,.looking-out')&&!e.target.closest('input,textarea,.terminal-stage')){
+    e.preventDefault();portfolio('search');
+  }
+});
 reflow();
 function setExpanded(on,manual=true){
   if(manual){const work=windows.get(0);if(work?.demoSizing)work.demoSizing.autoExpand=false}
@@ -285,6 +438,8 @@ function setExpanded(on,manual=true){
 }
 function expand(){setExpanded(!document.body.classList.contains('expanded'))}
 function caseDemoSizing(win,open){
+  win.dataset.app=open?win.querySelector('.demo-toolbar h2')?.textContent||'Finder':'Finder';
+  syncWindows();
   if(open){
     if(win.demoSizing)return;
     const frame=win.querySelector('.demo-frame');

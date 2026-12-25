@@ -5,7 +5,7 @@ const casebook=(()=>{
   {id:'notes',title:'Alveo',category:'Interface design',status:'Local-first iPad app',role:'Solo build with Codex · SwiftUI / PencilKit',lead:'Find a page without moving the page you’re writing on.',problem:'A second sidebar makes a deep folder easier to browse, but takes space away from the note. I wanted to keep the writing surface still.',choice:'Opening the library covers the left edge of the paper, but the page stays still. Pinning the library gives the folders their own space without changing the writing zoom. Both modes keep the navigation inside one sidebar.',result:'Alveo supports nested folders, a pinnable library and side-by-side PDF annotation. Each pane keeps its own scroll and zoom. Compare the two iPad views to see what stays fixed when the library opens.'},
   {id:'map',title:'SMU Interactive Map',category:'Campus wayfinding',status:'Independent campus map project',role:'Solo build with Codex · Next.js / MapLibre / Three.js',lead:'The building is only half the trip.',problem:'Knowing which building to go to doesn’t tell you which floor to look on or how to find the room. Switching maps midway breaks the directions just when you need them most.',choice:'I connected a 3D campus map with searchable floor maps, so a route can begin in one room, cross campus and continue inside the next building.',result:'The source includes nine campus buildings and eight indoor maps. The browser demo uses a fictional route to show how indoor and outdoor segments fit together; it is not an official route or a surveyed floor plan.'},
   {id:'hang',title:'HangOut w Me',category:'Coordination tools',status:'Scheduling prototype',role:'React / TypeScript, Workers / D1',lead:'Find a time without counting chat replies.',problem:'A group chat collects everyone’s replies, but deciding on a time still means comparing them by hand. A simple yes or no also hides the difference between a good slot and a fallback.',choice:'The prototype gives each block three states: Free, If needed and Busy. A shared heatmap shows where those preferences overlap, without making the host read every reply.',result:'The host can choose an overlapping time and export a calendar invitation. The demo uses sample responses so you can change one person’s availability and see the group’s options change.'},
-  {id:'desk',title:'Desk 01',category:'Creative development',status:'Working prototype',role:'Portfolio prototype with Codex and Astra',lead:'An explorable room that still works as a portfolio.',problem:'A portfolio hidden inside a 3D scene can be fun to discover and slow to read. The work needs to stay reachable either way.',choice:'The room uses one perspective camera. The monitor uses real HTML for its windows and text. Expanding the desk gives the same HTML case files more room.',result:'This page is the working prototype. Open Projects to read the cases, expand the monitor for a closer look, or stay at the desk to type in Notepad and play the arcade cartridges.'}
+  {id:'desk',title:'Desk 01',category:'Creative development',status:'Working prototype',role:'Portfolio prototype with Codex and Astra',lead:'An explorable room that still works as a portfolio.',problem:'A portfolio hidden inside a 3D scene can be fun to discover and slow to read. The work needs to stay reachable either way.',choice:'The room uses one perspective camera. The monitor uses real HTML for its windows and text. Expanding the desk gives the same HTML case files more room.',result:'This page is the working prototype. Open Projects to read the cases, expand the monitor for a closer look, or stay at the desk to type in TextEdit and play the arcade cartridges.'}
  ];
  const milestones=[
   ['Education','Aug 2026 – present','Singapore Management University','BSc in Information Systems · FinTech track','Bachelor of Science in Information Systems, with a focus on FinTech.'],
@@ -41,12 +41,22 @@ const casebook=(()=>{
 
  }
  const routeStudy='<figure class="route-study"><figcaption>Route study · illustrative, not a floor plan</figcaption><svg aria-hidden="true" viewBox="0 0 300 84" fill="none"><path d="M7 14h87v54H7zm200 6h85v52h-85z" fill="#e0e8de" stroke="#879b8e"/><path d="M19 25h28v29H19zm37 0h25v17H56zm164 8h24v25h-24zm33 0h25v25h-25z" stroke="#9dab9f"/><path d="M30 43h39v13h33l40-22h53l25 14h45" stroke="#35645e" stroke-width="3" stroke-dasharray="5 3"/><circle cx="30" cy="43" r="5" fill="#35645e"/><rect x="260" y="43" width="10" height="10" fill="#9a593c"/></svg><p>Room A → building exit → campus crossing → Room B</p></figure>';
- function sheet(p,i){
+ const observations={
+  notes:['Watch the first line','Compare Library open with Writing view. Use the title of the note as a reference point. It stays in place while the folders appear over the left margin.','Compare the iPad captures'],
+  map:['Follow the handoff','An indoor route needs a floor and an exit. In the demo, start upstairs and follow the route outside. Notice where the building name gives way to a room number.','Walk the sample route'],
+  hang:['Change one vote','A fallback time can look just as popular as a first choice when both count as yes. Change Maya’s Tuesday dinner response and compare the ranking with the heatmap.','Edit the sample poll'],
+  desk:['Try the same task at two scales','Open a project from the room, then expand the monitor. The same window and reading position carry over because the desktop lives in the browser alongside the 3D scene.','Read the build notes']
+ };
+ function observation(id){
+  const [heading,body,action]=observations[id];
+  return '<div class="case-observation"><strong>'+heading+'</strong><p>'+body+'</p><button data-examine="'+id+'">'+action+' →</button></div>';
+ }
+ function sheet(p,i,reader){
   const sample=p.id==='notes'?'<figure class="case-sample"><figcaption>Interaction study · sample note</figcaption><div class="case-page"><div class="case-library"><button type="button" data-library aria-expanded="false">Physics →</button><div data-folder hidden><b>Physics</b><span>Wave mechanics</span></div></div><div class="case-writing"><small>PHYSICS / 04</small><strong>Wave mechanics</strong><em>v = fλ</em><span>Speed = frequency × wavelength</span></div></div></figure>':p.id==='map'?routeStudy:p.id==='hang'?'<figure class="case-ledger"><figcaption>Availability study · sample responses</figcaption><table class="slot-study"><thead><tr><th>Person</th><th>Thu · 6pm</th><th>Fri · 6pm</th></tr></thead><tbody><tr><th>A</th><td>● Free</td><td>● Free</td></tr><tr><th>B</th><td>● Free</td><td>△ If needed</td></tr><tr><th>C</th><td>× Busy</td><td>● Free</td></tr></tbody></table><dl><dt>Thu · 6pm</dt><dd>2 free · 1 busy</dd><dt>Fri · 6pm</dt><dd>2 free · 1 if needed</dd></dl></figure>':'<figure class="case-ledger"><figcaption>What you’re looking at</figcaption><dl><dt>Room &amp; objects</dt><dd>WebGL</dd><dt>Monitor &amp; windows</dt><dd>HTML</dd></dl></figure>';
-  return '<article class="case-sheet"><small>CASE FILE / 0'+(i+1)+' · '+p.category+'</small><h2>'+p.title+'</h2><p class="case-lead">'+p.lead+'</p>'+cta(p.id)+'<dl class="case-meta"><dt>'+(p.id==='hang'?'Stack':'Role')+'</dt><dd>'+p.role+'</dd><dt>Status</dt><dd>'+p.status+'</dd></dl>'+productShot(p.id)+(!demos[p.id]?.image?sample:'')+'<h3>Problem</h3><p>'+p.problem+'</p><h3>'+(lenses[p.id]||'Decision')+'</h3><p>'+p.choice+'</p><h3>Outcome</h3><p>'+p.result+'</p>'+'</article>';
+  return '<article class="case-sheet">'+(reader?'<div class="case-intro"><div>':'')+'<small>CASE FILE / 0'+(i+1)+' · '+p.category+'</small><h2>'+p.title+'</h2><p class="case-lead">'+p.lead+'</p>'+cta(p.id)+'<dl class="case-meta"><dt>'+(p.id==='hang'?'Stack':'Role')+'</dt><dd>'+p.role+'</dd><dt>Status</dt><dd>'+p.status+'</dd></dl>'+(reader?'</div>':'')+productShot(p.id)+(!demos[p.id]?.image?sample:'')+(reader?'</div>':'')+'<h3>Problem</h3><p>'+p.problem+'</p><h3>'+(lenses[p.id]||'Decision')+'</h3><p>'+p.choice+'</p>'+(reader?observation(p.id):'')+'<h3>Outcome</h3><p>'+p.result+'</p>'+'</article>';
  }
  function bind(el){el.querySelectorAll('[data-product]').forEach(fig=>{const d=demos[fig.dataset.product];if(!d?.second)return;const image=fig.querySelector('img'),full=fig.querySelector('a'),buttons=[...fig.querySelectorAll('[data-shot]')];buttons.forEach(b=>b.onclick=()=>{const other=b.dataset.shot==='second';image.src=full.href=other?d.second:d.image;image.alt=other?d.secondAlt:d.alt;buttons.forEach(k=>k.setAttribute('aria-pressed',String(k===b)))})});el.querySelectorAll('[data-library]').forEach(b=>b.onclick=()=>{const folder=b.nextElementSibling;folder.hidden=!folder.hidden;b.setAttribute('aria-expanded',String(!folder.hidden));b.textContent=folder.hidden?'Physics →':'← Library'})}
- function mount(el,initial='gallery',archive=()=>{},onDemo=()=>{}){
+ function mount(el,initial='gallery',archive=()=>{},onDemo=()=>{},onGallery,onNext){
   el.classList.add('casebook');
   function launch(id){
    const d=demos[id];if(!d)return;
@@ -57,16 +67,23 @@ const casebook=(()=>{
   function show(id,focus=false){
    const wasDemo=el.classList.contains('demo-open');el.classList.remove('demo-open');
    if(wasDemo)onDemo(false);
+   if(id==='gallery'&&onGallery){onGallery();return}
    const i=profiles.findIndex(p=>p.id===id);
-   el.innerHTML=id==='gallery'?gallery():'<button class="back-gallery" data-case="gallery">← Back to selected work</button>'+sheet(profiles[i],i)+'<div class="case-end"><button data-case="gallery">All projects →</button> · <button data-archive>Open Unfinished ↗</button></div>';
+   el.innerHTML=id==='gallery'?gallery():'<button class="back-gallery" data-case="gallery">← Back to selected work</button>'+sheet(profiles[i],i,onNext)+'<div class="case-end"><button data-case="gallery">All projects →</button> · <button data-archive>Open Unfinished ↗</button></div>';
+   if(onNext&&i>=0){
+    const next=profiles[(i+1)%profiles.length],button=document.createElement('button');
+    button.className='next-project';button.textContent='Next · '+next.title+' →';
+    button.onclick=()=>onNext(next.id);
+    el.querySelector('.case-end').prepend(button);
+   }
    el.querySelectorAll('[data-case]').forEach(b=>b.onclick=()=>show(b.dataset.case,true));el.querySelectorAll('[data-demo]').forEach(a=>a.onclick=e=>{if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0)return;e.preventDefault();launch(a.dataset.demo)});const arch=el.querySelector('[data-archive]');if(arch)arch.onclick=archive;bind(el);el.scrollTop=0;
    if(focus){const h=el.querySelector('h2');h.tabIndex=-1;h.focus({preventScroll:true})}
-  }show(initial);return show;
+  }show(initial);show.launch=launch;return show;
  }
- function plain(el){el.classList.add('casebook');el.innerHTML=gallery()+profiles.map(sheet).join('')+about(true);bind(el);const jump=h=>{h.tabIndex=-1;h.focus();h.scrollIntoView({block:'start'})};el.querySelectorAll('[data-case],[data-proof]').forEach(b=>b.onclick=()=>jump(el.querySelectorAll('.case-sheet h2')[profiles.findIndex(p=>p.id===(b.dataset.case||b.dataset.proof))]));el.querySelector('[data-browse]').onclick=()=>jump(el.querySelector('.work-gallery h2'))}
+ function plain(el){el.classList.add('casebook');el.innerHTML=gallery()+profiles.map((p,i)=>sheet(p,i,false)).join('')+about(true);el.insertAdjacentHTML('beforeend','<p><a href="'+documents.pdf+'" download>Download résumé</a> · <a href="'+documents.linkedin+'">LinkedIn</a> · <a href="'+documents.github+'">GitHub</a> · <a href="'+documents.card+'" download>Save contact</a></p>');bind(el);const jump=h=>{h.tabIndex=-1;h.focus();h.scrollIntoView({block:'start'})};el.querySelectorAll('[data-case],[data-proof]').forEach(b=>b.onclick=()=>jump(el.querySelectorAll('.case-sheet h2')[profiles.findIndex(p=>p.id===(b.dataset.case||b.dataset.proof))]));el.querySelector('[data-browse]').onclick=()=>jump(el.querySelector('.work-gallery h2'))}
  function owner(el,browse){el.classList.add('owner-paper');el.innerHTML=about();el.querySelector('[data-browse]').onclick=()=>browse('gallery');el.querySelectorAll('[data-proof]').forEach(b=>b.onclick=()=>browse(b.dataset.proof));
   const all=el.querySelector('[data-unfold]'),rows=[...el.querySelectorAll('.profile-milestone')];
   const sync=()=>all.textContent=rows.every(r=>r.open)?'Collapse all':'Expand all';
   all.onclick=()=>{const value=!rows.every(r=>r.open);rows.forEach(r=>r.open=value);sync()};rows.forEach(r=>r.addEventListener('toggle',sync));sync()}
- return {mount,plain,owner};
+ return {mount,plain,owner,profiles,demos,productShot,bind};
 })();

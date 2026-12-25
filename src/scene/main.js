@@ -12,10 +12,11 @@ body.physical-room-on:not(.expanded) .monitor-frame{
  --display-width:min(89vw,114dvh,calc(46vw + 36dvh));
  --display-height:min(62dvh,max(calc(var(--display-width)*.55),calc(68dvh - 10vw)),calc(var(--display-width)*1.76));
  width:var(--display-width);height:var(--display-height);
- top:calc(68dvh - var(--display-height)*.5);padding:0;border:0;
- background:transparent;box-shadow:none
+ --desk-depth:min(32dvh,max(144px,27vw));
+ top:calc(100dvh - var(--desk-depth) - var(--display-height)*.5);padding:0;border:0;
+ background:transparent;box-shadow:none;border-radius:1px
 }
-body.physical-room-on:not(.expanded) .desktop-screen{width:100%;height:100%;aspect-ratio:auto;border-radius:clamp(2px,.48vw,9px)}
+body.physical-room-on:not(.expanded) .desktop-screen{width:100%;height:100%;aspect-ratio:auto;border-radius:inherit}
 body.physical-room-on:not(.expanded) .monitor-frame::before{
  content:"";position:absolute;inset:0;z-index:10001;pointer-events:none;border-radius:inherit;
  background:linear-gradient(116deg,#ffdab311,transparent 27%,transparent 78%,#a7ceff09);
@@ -338,7 +339,10 @@ async function start(){
   room.stand.scale.x=Math.min(1,.715*W/R.width);
   room.stand.scale.z=Math.min(1,.84*H/R.width);
   for(const [g,rest] of rests){g.position.copy(rest);g.scale.setScalar(scale)}
-  const lane=.82+.021*Math.min(1,Math.max(0,1.44-W/H));
+  // Keep every row at the same fraction of the visible tabletop. Use the
+  // actual aperture so CSS rounding and browser chrome cannot shift the hits.
+  const edge=R.bottom/H;
+  const row=depth=>edge+(1-edge)*depth;
   for(const item of items){
     const {g,id,ao}=item;
     const k=id==='watch'?Math.min(scale*(.61+.14*portrait),.565*H/R.width):scale*(id==='car'?1.012:1);
@@ -346,7 +350,7 @@ async function start(){
     g.scale.copy(propScales.get(g)).multiplyScalar(k);
     if(id==='watch'){
       cradle.root.scale.setScalar(k);
-      place(cradle.root,.229,.84+.002*portrait,.75);
+      place(cradle.root,.229,row(.5),.75);
       g.scale.setScalar(.029*k);
       cradle.root.position.y=.75;
       boxControl.seat();
@@ -359,7 +363,7 @@ async function start(){
     }
     g.position.y=.75+(y-.75)*scale+(rests.get(g).y-y)*k;
     g.quaternion.copy(item.rotation);
-    place(g,id==='pen'?.119:.822,id==='pen'?.93+.009*portrait:lane+(id==='car'?.006:0)-.047+.029*portrait,g.position.y);
+    place(g,id==='pen'?.119:.822,row(id==='pen'?.78125:.309375+.045*portrait),g.position.y);
     item.base=g.position.y;item.hover=0;item.shadowPose=0;
     ao.position.set(g.position.x,.7505+(y-.75)*scale,g.position.z);ao.scale.setScalar(k);
     ao.rotation.z=id==='pen'?.48:.30;
@@ -368,17 +372,17 @@ async function start(){
   room.notes.scale.x=scale*.88;
   room.notes.position.x=props.pen.position.x+.006*scale;room.notes.position.z=props.pen.position.z+.004*scale;
   clearBrush();room.plant.userData.flex(0,true);
-  place(room.plant,.078,lane-.018,.753);
-  place(room.tablet,.887,.946+.009*portrait,.75);
+  place(room.plant,.078,row(.38125),.753);
+  place(room.tablet,.887,row(.83125),.75);
   // Pin the front lip inside the viewport. Limit the rear row to the clear
   // strip below the trinkets, especially on short landscape screens.
-  const front=floorXY(.5,.994,.75);
+  const front=floorXY(.5,row(.98125),.75);
   const kb=room.keyboard;
   const projected=p.copy(front).add(new T.Vector3(.384,0,0)).project(camera);
   // Fit the complete chassis as a rigid object. The rise, switch travel and
   // key height must keep the same proportions at every viewport size.
   let lo=0,hi=Math.min(scale,.535/Math.abs(projected.x));
-  const limit=.843+.023*portrait;
+  const limit=row(.509375);
   for(let i=0;i<12;i++){
     const k=(lo+hi)/2;
     const top=p.set(0,.75+.075*k,front.z-.175*k).project(camera);
