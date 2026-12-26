@@ -316,7 +316,16 @@ function release(code,source){
  const key=byCode.get(code);
  if(key?.held.delete(source)&&!key.held.size)switchSound(key,true);
 }
+let highlighted;
+function highlight(code){
+ const next=byCode.get(code);
+ if(highlighted===next)return;
+ if(highlighted)moving.add(highlighted);
+ highlighted=next;
+ if(next)moving.add(next);
+}
 function resetKeys(){
+ highlight();
  for(const key of moving){key.held.clear();key.until=0}
  updateKeys(Infinity,true);updateBar(Infinity,true);
 }
@@ -336,7 +345,7 @@ function updateKeys(now,instant){
    }
    for(let i=key.first*3;i<key.end*3;i+=3){
      keyPosition.array[i+1]=positions[i+1]-.0082*key.travel;
-     for(let j=i;j<i+3;j++)keyColors.array[j]=tints[j]*(1-.31*key.travel);
+     for(let j=i;j<i+3;j++)keyColors.array[j]=tints[j]*(1-.31*key.travel)+(highlighted===key&&!down?[.02,.21,.64][j%3]:0);
    }
    for(const attr of [keyPosition,keyColors]){
      attr.addUpdateRange(3*key.first,3*(key.end-key.first));attr.needsUpdate=true;
@@ -344,7 +353,7 @@ function updateKeys(now,instant){
  }
  return changed;
 }
-keyboard.userData={press,release,resetKeys,updateKeys,updateBar,hit(ray){
+keyboard.userData={press,release,highlight,resetKeys,updateKeys,updateBar,hit(ray){
  const hit=ray.intersectObject(caps,false)[0];return hit&&owners[hit.faceIndex].code;
 }};
 // Small hand-thrown planter. Measurements below are in metres.

@@ -36,7 +36,7 @@ const deskSettings=(()=>{
    window.dispatchEvent(new Event('desk-location'));
   }
   for(const name of ['theme','accent','wall','solid','record','motion'])screen.dataset[name]=prefs[name];
-  for(const surface of [screen,document.querySelector('#city-view'),document.querySelector('#weather-panel'),document.querySelector('#sleep-view')]){
+  for(const surface of [screen,document.querySelector('#discovery'),document.querySelector('#city-view'),document.querySelector('#weather-panel'),document.querySelector('#sleep-view')]){
    surface.dataset.theme=prefs.theme;
    surface.dataset.solid=prefs.solid;
    surface.style.setProperty('--selection',accents[prefs.accent][1]);

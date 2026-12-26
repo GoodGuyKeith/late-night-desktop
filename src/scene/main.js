@@ -1,4 +1,4 @@
-import {outsideView} from './outside.js?v=ridge1';
+import {outsideView} from './outside.js?v=guide2';
 import {pause} from './construction.js';
 import {nextFrame} from './frame-pacing.js';
 import {makeCase,controlCase} from './watch-box.js?v=pickup1';
@@ -48,7 +48,7 @@ async function start(){
  if(!gl)throw new Error('WebGL 2 unavailable');
  renderer=new T.WebGLRenderer({canvas,context:gl,antialias:true,alpha:true});renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.04;
  renderer.shadowMap.enabled=!mobile;renderer.shadowMap.type=T.PCFSoftShadowMap;
- const [{buildRoom},{prepareDeskProps},{prepareCity}]=await Promise.all([import('./room.js?v=cream1'),import('./props.js?v=pickup3'),import('./city.js?v=ridge1')]);
+ const [{buildRoom},{prepareDeskProps},{prepareCity}]=await Promise.all([import('./room.js?v=guide1'),import('./props.js?v=pickup3'),import('./city.js?v=ridge1')]);
  if(boot.mode!=='loading')return;
  const backdrop=new T.WebGLRenderer({antialias:true,alpha:false});
  backdrop.domElement.className='city-view';
@@ -232,6 +232,27 @@ async function start(){
    const code=keys.hit(ray);
    if(code){pointers.set(e.pointerId,code);keys.press(code,e.pointerId,performance.now())}
  });
+ listen(window,'desk-demo-key',()=>{
+   keys.press('Space','guide',performance.now());
+   setTimeout(()=>keys.release('Space','guide'),130);
+ });
+ let hotKey;
+ function hoverKey(code){
+   if(hotKey===code)return;
+   keys.highlight(code);
+   if(!!hotKey!==!!code)window.dispatchEvent(new CustomEvent('desk-key-hover',{detail:!!code}));
+   hotKey=code;dirty=true;
+ }
+ listen(window,'pointermove',e=>{
+   if(e.pointerType==='touch'||!deskActive()||e.clientY<innerHeight*.72||
+      e.target.closest('button,.desktop-screen')||Math.abs(e.clientX/innerWidth-.5)>.3)return hoverKey();
+   const r=canvas.getBoundingClientRect();
+   cursor.set(2*(e.clientX-r.left)/r.width-1,1-2*(e.clientY-r.top)/r.height);
+   ray.setFromCamera(cursor,camera);
+   hoverKey(keys.hit(ray));
+ });
+ listen(window,'blur',()=>hoverKey());
+ document.addEventListener('pointerleave',()=>hoverKey(),{signal:listeners.signal});
  function endPointer(e){
    keys.release(pointers.get(e.pointerId),e.pointerId);pointers.delete(e.pointerId);
  }
@@ -395,7 +416,15 @@ async function start(){
     if((1-top.y)*.5<limit)hi=k;else lo=k;
   }
   kb.scale.setScalar(lo);kb.position.z=front.z-.0985*lo;
-  scene.updateMatrixWorld(true);fitModelRegions(W,H);updateHit(W,H);boxControl.align();refreshMirror();dirty=true;renderer.shadowMap.needsUpdate=true;
+  scene.updateMatrixWorld(true);fitModelRegions(W,H);updateHit(W,H);boxControl.align();
+  const watchTarget=document.querySelector('[data-desk-item=watch]');
+  const lid=document.querySelector('#box-lid');
+  if(watchTarget&&lid)watchTarget.style.setProperty('--pin-top',(parseFloat(lid.style.top)-parseFloat(watchTarget.style.top)-14)+'px');
+  const keyAnchor=p.set(0,.056,-.17).applyMatrix4(kb.matrixWorld).project(camera);
+  window.dispatchEvent(new CustomEvent('desk-guide-layout',{detail:{
+   x:(1+keyAnchor.x)*W/2,y:(1-keyAnchor.y)*H/2,edge:H-bottom
+  }}));
+  refreshMirror();dirty=true;renderer.shadowMap.needsUpdate=true;
  }
  // The city and the desk share camera, lighting and time. Keep the window
  // at CSS resolution while the foreground retains full supersampling.
@@ -455,7 +484,7 @@ async function start(){
  const mq=()=>{canvas.dataset.motion=reduce.matches?'reduced':'ambient';change();};reduce.addEventListener('change',mq);mq();let visible=!document.hidden;
  const vis=()=>{visible=!document.hidden;prev=-1;dirty=true};document.addEventListener('visibilitychange',vis);
  function markRendered(){
-  if(canvas.dataset.drawCalls===undefined)boot.ready();
+  if(canvas.dataset.drawCalls===undefined){boot.ready();window.dispatchEvent(new Event('desk-visible'))}
   const desk=renderer.info.render,view=backdrop.info.render;
   canvas.dataset.drawCalls=view.calls+(room.room.visible?desk.calls:0);
   canvas.dataset.triangles=view.triangles+(room.room.visible?desk.triangles:0);

@@ -139,6 +139,7 @@ function move(win,x,y,w=win.offsetWidth,h=win.offsetHeight){
   };
   layoutWindow(win);
 }
+function discovered(detail){window.dispatchEvent(new CustomEvent('desk-found',{detail}))}
 function drag(win,handle,resize){
   handle.onpointerdown=e=>{
     if(desktop.classList.contains('single-pane')||e.button!==0||win.state.maximized||e.target.closest('button,select'))return;
@@ -151,6 +152,7 @@ function drag(win,handle,resize){
       else move(win,clamp(x+dx,4,desktop.clientWidth-w-4),clamp(y+dy,menu.offsetHeight+2,desktop.clientHeight-h-3));
     };
     handle.onlostpointercapture=()=>{
+      if(resize&&(w!==win.offsetWidth||h!==win.offsetHeight))discovered('resize');
       handle.onpointermove=null;
       move(win,win.offsetLeft,win.offsetTop);
     };
@@ -170,6 +172,7 @@ function hideWindow(win,minimise=false){
   if(!win||win.hidden)return;
   const {index}=win.state;
   const file=index===12&&!$('#preferences').offsetWidth?$('#app-name'):launcher(index);
+  if(minimise)discovered('min');
   win.closing=true;win.minimised=minimise;
   const wasActive=win===active;syncWindows();
   win.getAnimations().forEach(a=>a.cancel());
@@ -208,6 +211,7 @@ function createWindow(index){
   win.classList.toggle('is-readme',index===4);
   win.querySelector('.status').textContent=index===4?'Ln 7, Col 35':type==='file'?'Plain text':'Folder';
   const close=win.querySelector('#close'),mini=win.querySelector('#minimise');
+  mini.title='Minimise window';close.title='Close window';
   close.removeAttribute('id');close.className='close-window';mini.removeAttribute('id');
   mini.onclick=()=>hideWindow(win,true);
   close.onclick=()=>hideWindow(win);
@@ -270,7 +274,7 @@ function createWindow(index){
       case 'hangout':portfolio('hang');break;case 'games':openFile(5);break;
       default:return false;
     }return true};
-    import('./terminal.js?v=glass2').then(({mount})=>{
+    import('./terminal.js?v=guide2').then(({mount})=>{
       if(!win.isConnected)return;win.terminal=mount(paper,{open,close:()=>hideWindow(win)});gameStates();
       if(active===win&&!win.hidden&&!win.closing&&!document.querySelector('dialog[open]'))win.terminal.focus();
     }).catch(()=>{if(win.isConnected)paper.textContent='The terminal could not load. Close this window and try again.'});
@@ -289,6 +293,8 @@ function openFile(index,focus=true){
   win.hidden=false;win.closing=false;
   win.minimised=false;
   layoutWindow(win);raise(win);gameStates();
+  if(focus)discovered('app:'+index);
+  if(index===6||index===7)discovered('game');
   if(focus){
     if(win.terminal)win.terminal.focus();else win.focus({preventScroll:true});
     animate(win,[{transform:'scale(.82) translateY(12px)',opacity:0},{transform:'none',opacity:1}]);
@@ -300,7 +306,7 @@ function openFile(index,focus=true){
     if(restore)openFile(restore.state.index);
     else if(i===0)portfolio('gallery');
     else openFile(i);
-  };$('#files').append(b);if(i===8){const link=document.createElement('button');link.textContent='Open desk terminal';link.onclick=()=>{plain(false);openFile(8)};$('#plain-content').append(link);return}if(i===5||i===1)return;const a=document.createElement('article');a.innerHTML=(i===4?'<h1>readme.txt</h1>':'')+content.replaceAll('<h1>','<h2>').replaceAll('</h1>','</h2>');$('#plain-content').append(a);if(i===0)casebook.plain(a);if(i===2)a.querySelector('[data-arcade]').onclick=()=>{plain(false);openFile(5)};if(i===4){const host=document.createElement('div'),foot=document.createElement('footer');a.querySelector('.readme-lines').replaceWith(host);a.append(foot);editor(host,foot)}});
+  };b.dataset.app=i;b.title=name+' · Drag to move';$('#files').append(b);if(i===8){const link=document.createElement('button');link.textContent='Open desk terminal';link.onclick=()=>{plain(false);openFile(8)};$('#plain-content').append(link);return}if(i===5||i===1)return;const a=document.createElement('article');a.innerHTML=(i===4?'<h1>readme.txt</h1>':'')+content.replaceAll('<h1>','<h2>').replaceAll('</h1>','</h2>');$('#plain-content').append(a);if(i===0)casebook.plain(a);if(i===2)a.querySelector('[data-arcade]').onclick=()=>{plain(false);openFile(5)};if(i===4){const host=document.createElement('div'),foot=document.createElement('footer');a.querySelector('.readme-lines').replaceWith(host);a.append(foot);editor(host,foot)}});
 // Keep DOM order stable. The window manager uses each launcher's original index.
 function arrangeDesktop(){
   const icons=[...files.children],layouts=new Map();
@@ -363,7 +369,7 @@ function arrangeDesktop(){
       const other=hits[0],dest=rect(other);
       place(other,start);place(button,dest);
     }
-    remember();
+    remember();discovered('move');
   }
   select(null);
   desktop.addEventListener('pointerdown',e=>{

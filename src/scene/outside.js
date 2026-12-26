@@ -10,9 +10,9 @@ export function outsideView(dialog,city,project,reduce,signal){
  const picker=dialog.querySelector('#neighbourhood'),landmark=tools.querySelector('[data-look=clock]');
  const originals=[eventButton,landmark,follow].map(b=>[b.innerHTML,b.title,b.getAttribute('aria-label')]);
  const places={
-  river:['Fireworks','Pagoda','Shinkansen','M2 8l10-5 10 5H2Zm2 6 8-5 8 5H4Zm2 6 6-5 6 5H6Z'],
-  harbour:['Signal','Lighthouse','ferry','M4 21h16M7 21l2-12h6l2 12M8 5l4-3 4 3v4H8V5ZM1 6h4m14 0h4'],
-  mountain:['Meteors','Observatory','cable car','M3 20h18V14H3Zm2-6a7 7 0 0 1 14 0M11 10l6-8']
+  river:['Launch fireworks','Pagoda','Shinkansen','M2 8l10-5 10 5H2Zm2 6 8-5 8 5H4Zm2 6 6-5 6 5H6Z'],
+  harbour:['Signal beacon','Lighthouse','ferry','M4 21h16M7 21l2-12h6l2 12M8 5l4-3 4 3v4H8V5ZM1 6h4m14 0h4'],
+  mountain:['Watch meteors','Observatory','cable car','M3 20h18V14H3Zm2-6a7 7 0 0 1 14 0M11 10l6-8']
  };
  let location='city',scene;
  const icon=d=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+d+'"/></svg>';
@@ -82,12 +82,18 @@ export function outsideView(dialog,city,project,reduce,signal){
    if(location==='mountain')follow.innerHTML=icon('M2 7l20-5M12 5v5M4 10h16v11H4ZM4 16h16')+'<b></b>';
    follow.querySelector('b').textContent=labels[2];
   }
+  hint.textContent=guidance();
   if(watching)resize(w,h);
+ }
+ function guidance(){
+  if(mode==='train')return 'Following · Select again to stop';
+  const place=places[location]?.[1]||'Station clock';
+  return innerWidth<=565?'✦ '+(places[location]?.[0]||'Find stars')+' · Visit '+place:'Drag to look around · Scroll or pinch to zoom · Visit '+place;
  }
  let notice,press;
  function say(message){
   clearTimeout(notice);hint.textContent=message;hint.classList.add('notice');
-  notice=setTimeout(()=>hint.classList.remove('notice'),4300);
+  notice=setTimeout(()=>{hint.classList.remove('notice');hint.textContent=guidance()},4300);
  }
  function playEvent(){
   select('');
@@ -109,10 +115,12 @@ export function outsideView(dialog,city,project,reduce,signal){
  }
  function select(value){
   mode=value;tween=null;
+  if(!hint.classList.contains('notice'))hint.textContent=guidance();
   follow.setAttribute('aria-pressed',String(mode==='train'));
   dialog.classList.add('explored');
  }
  function resize(width,height){
+  if(!hint.classList.contains('notice'))hint.textContent=guidance();
   w=width;h=height;base=Math.max(w/2050,h/740);
   home=scene?836+clamp((1370-w/base)/970,0,1)*(scene.landmark.x-836):836+Math.max(0,1-w/(base*1570))*730;
   if(!active||(!mode&&!tween&&z===1&&!dialog.classList.contains('explored'))){

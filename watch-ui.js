@@ -46,6 +46,48 @@ function updateHeading(){
 dlg.addEventListener('pointerdown',e=>{if(!panel.contains(e.target))panel.open=false});
 const tag=document.createElement('span');tag.className='wi-tag';tag.hidden=true;
 stage.append(tag);
+const cue=document.createElement('div');cue.className='part-cue';stage.append(cue);
+const pins=Array.from({length:3},()=>{
+  const pin=document.createElement('button');
+  pin.className='part-pin';pin.hidden=true;
+  pin.onpointerdown=e=>e.stopPropagation();
+  pin.onclick=()=>{if(!busy)focusPart(Number(pin.dataset.index))};
+  stage.append(pin);return pin;
+});
+const inspected=new Set();
+try{
+  const saved=JSON.parse(localStorage.getItem('desk-parts-v1'));
+  if(Array.isArray(saved))for(const id of saved)inspected.add(id);
+}catch{}
+function guideParts(parts,w,h,moving){
+  const isolated=focusGoal||focusAmount>.01;
+  const show=!moving&&!isolated&&spread>=.6;
+  const note=isolated?'Drag to rotate · All parts to return':show?'Select a part to inspect':'Drag to rotate · Pinch or use + / − to zoom';
+  if(cue.textContent!==note)cue.textContent=note;
+  const placed=[];
+  const projection=show&&new T3.Matrix4().multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);
+  const order=kind==='watch'?[1,4,6]:kind==='pen'?[2,0,parts.length-1]:[0,parts.length-1,Math.floor(parts.length/2)];
+  for(const i of new Set([...order,...parts.keys()])){
+    if(!show||placed.length===pins.length)break;
+    const part=parts[i];if(!part)continue;
+    const point=model.userData.centers?.[i]?.clone()||new T3.Vector3(.46,0,[.255,.17,.22,.16,0,-.14,-.30,-.34][i]);
+    point.applyMatrix4(part.matrixWorld).project(cam);
+    // Project the top of the component so the pin clears the surface as it turns.
+    const bounds=new T3.Box3().setFromObject(part);
+    bounds.applyMatrix4(projection);
+    const x=(1+point.x)*w/2,y=(1-bounds.max.y)*h/2-16;
+    if(x<19||y<19||x>w-19||y>h-48||placed.some(p=>Math.hypot(p.x-x,p.y-y)<58))continue;
+    const pin=pins[placed.length];
+    pin.hidden=inspected.has(kind+':'+i);
+    if(pin.dataset.index!==String(i)||pin.title!==part.name){
+      pin.dataset.index=i;pin.title=part.name;pin.setAttribute('aria-label','Inspect '+part.name);
+    }
+    pin.style.left=x.toFixed(1)+'px';pin.style.top=y.toFixed(1)+'px';
+    placed.push({x,y});
+  }
+  pins.forEach((pin,i)=>{if(i>=placed.length)pin.hidden=true});
+}
+
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const progress=t=>t*t*(3-2*t);
 const detail=dlg.querySelector('.wi-id small');
@@ -68,8 +110,11 @@ function focusPart(i){
     if(model.userData.parts[i].name==='Steering wheel'){
       driverYaw=spin;driverPitch=tilt;turnTarget=spin;
     }
+    inspected.add(kind+':'+i);
+    try{localStorage.setItem('desk-parts-v1',JSON.stringify([...inspected]))}catch{}
     chosen=i;
     focusGoal=1;
+    window.dispatchEvent(new CustomEvent('desk-found',{detail:'part'}));
     slider.disabled=true;
     detail.textContent=kind==='watch'?captions[i]:model.userData.parts[i].name;
     zoom=zoomTarget=1;
@@ -216,6 +261,7 @@ function paint(){
   }else renderer.domElement.style.opacity='1';
   renderer.toneMappingExposure=.97;
   renderer.render(scene,cam);
+  guideParts(parts,w,h,moving);
   if(!prop)shadeDesk(parts,w,h,height);
 }
 function loop(now){
@@ -250,7 +296,9 @@ function loop(now){
 }
 function animate(){if(!frame)frame=requestAnimationFrame(loop)}
 function separate(value,manual=false){
-  tag.hidden=true;goal=clamp(value,0,1);
+  tag.hidden=true;
+  if(value>=.6&&goal<.6)window.dispatchEvent(new CustomEvent('desk-found',{detail:'split'}));
+  goal=clamp(value,0,1);
   if(goal>0)zoomTarget=Math.min(zoomTarget,1);
   updateHeading();
   transition=null;

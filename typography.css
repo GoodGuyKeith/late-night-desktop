@@ -1,7 +1,7 @@
 /* Desk 01 type register. System-installed faces only: the first paint works offline.
    Scope by object, not by tag: an app running on the desk keeps its own identity. */
 :root {
-  --desk-chrome-face: "Lucida Grande", "Lucida Sans Unicode", Tahoma, system-ui, sans-serif;
+  --desk-chrome-face: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
   --desk-print-face: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
   --desk-record-face: Menlo, Consolas, "Liberation Mono", monospace;
 }
@@ -27,21 +27,39 @@ html:is(.scene-await,.scene-opening) #scene-loading {
   letter-spacing: .015em;
 }
 
-/* A printed exhibition catalogue: book type for the work and the author's voice,
-   short typewritten accession labels, familiar OS lettering only on actions. */
-.casebook .work-gallery h2, .casebook .work-gallery .exhibit-copy strong,
-.casebook .work-gallery .exhibit-copy em, .casebook .case-sheet,
-.casebook .case-sheet h2, .casebook .case-lead,
-#plain-page > h1, #plain-content :is(.work-gallery,.case-sheet) h2 {
-  font-family: var(--desk-print-face);
+/* Use the same system face for project pages, personal files and controls. */
+body, #plain-page, .desktop-screen, .profile-record {
+  --profile-type: var(--desk-chrome-face);
+  font-family: var(--desk-chrome-face);
+  font-kerning: normal;
 }
-.casebook .work-gallery h2, .casebook .work-gallery .exhibit-copy strong,
-.casebook .case-sheet h2 {
-  letter-spacing: -.022em;
-  font-weight: 600;
+.desktop-screen .file-view:is(.casebook,.build-note),
+.casebook :is(.case-sheet,.case-about,.case-lead),
+.casebook .work-gallery .exhibit-copy :is(strong,em),
+#plain-page :is(h1,h2,.case-sheet,.case-lead) {
+  font-family: var(--desk-chrome-face);
+  letter-spacing: normal;
+  font-style: normal;
 }
-.casebook .case-lead, .casebook .work-gallery .exhibit-copy em {
-  letter-spacing: 0;
+.casebook :is(.case-sheet,.case-about,.work-gallery) h2,
+#plain-page :is(h1,h2), .casebook .work-gallery .exhibit-copy strong {
+  font-family: var(--desk-chrome-face);
+  letter-spacing: -.028em;
+  font-weight: 650;
+  line-height: 1.14;
+  text-wrap: balance;
+}
+.casebook .case-sheet, #plain-content .case-sheet {
+  font-size: clamp(15px,1.55cqw,17px);
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+.casebook .case-sheet p { margin-block: .35em .95em; }
+.casebook .case-sheet h3 { font-size: 1em; margin-top: 1.35em; }
+.casebook .case-sheet .case-lead {
+  font-size: 1.08em;
+  line-height: 1.45;
+  color: #43566d;
 }
 .casebook .case-sheet h3, .casebook .case-meta dd, .casebook .case-ledger dd,
 .casebook :is(.demo-link,.desk-credit,.back-gallery,.open-case),
@@ -52,7 +70,7 @@ html:is(.scene-await,.scene-opening) #scene-loading {
 }
 .casebook .work-gallery header small, .casebook .exhibit-copy small,
 .casebook .case-sheet > small, .casebook .case-sheet dt {
-  font-family: var(--desk-record-face);
+  font-family: var(--desk-chrome-face);
   font-size: 11px;
   letter-spacing: .045em;
 }
@@ -68,8 +86,10 @@ html:is(.scene-await,.scene-opening) #scene-loading {
   line-height: 1.4;
 }
 
-/* About is a personnel file, not another exhibit. Keep its Avenir family;
-   dates align like a register even when the rest is set proportionally. */
+.profile-record .profile-cover p, .profile-record .profile-milestone p {
+  line-height: 1.55;
+  text-wrap: pretty;
+}
 .profile-record .profile-milestone .mile-caption {
   font-variant-numeric: lining-nums tabular-nums;
   font-size: 11px;

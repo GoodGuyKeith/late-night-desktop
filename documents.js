@@ -2,7 +2,7 @@
 const documents=(()=>{
  const github='https://github.com/GoodGuyKeith';
  const linkedin='https://www.linkedin.com/in/keith-goh-profile/';
- const pdf='./output/pdf/Keith-Goh-Resume.pdf';
+ const pdf='./output/pdf/Keith-Goh-Resume.pdf?v=2';
  const card='./desktop-assets/Keith-Goh.vcf';
  function profile(host,open){
   const links=document.createElement('nav');
@@ -36,7 +36,7 @@ const documents=(()=>{
    <div class="preview-scroll" tabindex="0"><img draggable="false"></div>`;
   const img=host.querySelector('img'),[minus,fit,plus]=host.querySelectorAll('button');
   img.alt=resume?'Keith Goh résumé, page 1. Open the PDF for selectable text.':source.querySelector('img').alt;
-  img.src=resume?'./desktop-assets/resume.png':source.href;
+  img.src=resume?'./desktop-assets/resume.png?v=2':source.href;
   let scale=1;
   function zoom(n){
    scale=Math.min(3,Math.max(.5,n));

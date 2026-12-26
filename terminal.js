@@ -50,10 +50,13 @@ export function mount(root,{open,close}={}){
     const split=text.indexOf(' '),command=(split<0?text:text.slice(0,split)).toLowerCase(),args=(split<0?'':text.slice(split+1)).trim(),arg=escapeQuotes(args);
     switch(command){
       case 'help':line('BROWSE   ls [-a] [dir] · cd [dir] · pwd · cat <file>\nDESK     open projects | about | games\nCASES    open alveo | map | hangout\nTOOLS    whoami · skills · date · history · clear · exit');line('↑/↓ recall commands. Tab completes a unique command, file or project.','info');break;
-      case 'ls':{let name=args,hidden=false;if(/^-a(?:\s|$)/.test(name)){hidden=true;name=name.slice(2).trim()}const p=resolvePath(name,cwd);if(files.has(p))line(p.split('/').at(-1));else if(dirs.has(p))line(listDir(p,hidden).join('   ')||'(empty)');else error('No such virtual path: '+name);break}
+      case 'ls':{let name=args,hidden=false;if(/^-a(?:\s|$)/.test(name)){hidden=true;name=name.slice(2).trim()}const p=resolvePath(name,cwd);if(files.has(p))line(p.split('/').at(-1));else if(dirs.has(p)){
+        if(hidden&&p==='/')window.dispatchEvent(new CustomEvent('desk-found',{detail:'secret'}));
+        line(listDir(p,hidden).join('   ')||'(empty)');
+      }else error('No such virtual path: '+name);break}
       case 'pwd':line(cwd);break;
       case 'cd':{const p=arg?resolvePath(arg,cwd):'/';if(dirs.has(p)){cwd=p;marker();line(cwd,'info')}else error(files.has(p)?'That is a file. Try cat '+arg:'No such folder: '+arg);break}
-      case 'cat':{if(!arg){line('Usage: cat <file>. Try cat ~/readme.txt.','info');break}const p=resolvePath(arg,cwd);if(files.has(p))line(files.get(p).join('\n'));else error(dirs.has(p)?'That is a folder. Try ls '+arg:'No such file: '+arg);break}
+      case 'cat':{if(resolvePath(arg,cwd)==='/.nightshift')window.dispatchEvent(new CustomEvent('desk-found',{detail:'secret'}));if(!arg){line('Usage: cat <file>. Try cat ~/readme.txt.','info');break}const p=resolvePath(arg,cwd);if(files.has(p))line(files.get(p).join('\n'));else error(dirs.has(p)?'That is a folder. Try ls '+arg:'No such file: '+arg);break}
       case 'open':{const key=arg.toLowerCase();if(!key){line('Open: projects · about · alveo · map · hangout · games','info');break}const p=resolvePath(key,cwd);const indirect=files.has(p)?p.split('/').at(-1).replace(/\.txt$/,''):dirs.has(p)?p.split('/').at(-1):null;const route=routes.get(key)||routes.get(indirect);if(route)visit(route);else error('No desk target named '+arg+'. Type open for choices.');break}
       case 'projects':case 'about':visit(command);break;
       case 'skills':line('Alveo           SwiftUI / PencilKit\nSMU Map         Next.js / MapLibre / Three.js\nHangOut w Me    React / TypeScript / Workers / D1');break;
