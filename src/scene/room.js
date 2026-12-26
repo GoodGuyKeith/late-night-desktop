@@ -299,7 +299,7 @@ keyG.setAttribute('color',keyColors);keyG.setIndex(faces);keyG.computeVertexNorm
 const caps=mesh(keyG,mat(0xffffff,.42,.01,{map:atlas,vertexColors:true}),keyboard,0,0,0,'Sculpted PBT caps');
 const moving=new Set();
 function switchSound(key,up){
- const size=key.w>.18?2:key.w>.069?1:0;
+ const size=key.code==='Space'?2:key.code==='ShiftLeft'?3:key.code==='ShiftRight'?4:key.w>.069?1:0;
  window.dispatchEvent(new CustomEvent('desk-switch',{detail:{size,up,pan:key.x*.52}}));
 }
 function press(code,source,now){

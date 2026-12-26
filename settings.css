@@ -1,0 +1,111 @@
+/* System colours stay inside the display. Paper, artwork and demos keep their own colours. */
+.desktop-screen,[data-theme=midnight]{--surface:#202735;--tint:#374459;--details:#b7c6de;--sample:linear-gradient(145deg,#254074,#151b39 55%,#7485bc)}
+[data-theme=graphite]{--surface:#252528;--tint:#49494d;--details:#cacacf;--sample:linear-gradient(145deg,#888892,#1c1c21 56%,#73737b)}
+[data-theme=plum]{--surface:#302334;--tint:#553e59;--details:#dac0db;--sample:linear-gradient(145deg,#8b477a,#341735 58%,#ef916b)}
+[data-wall=starry]{--picture:url("./desktop-assets/starry-night.jpg")}
+[data-wall=viaduct]{--picture:url("./desktop-assets/midnight-viaduct.webp")}
+[data-wall=local]{--picture:url("./desktop-assets/midnight-local.webp")}
+[data-wall=aurora]{--picture:radial-gradient(ellipse 100% 130% at 100% -40%,#071531 50%,#167e91 65%,transparent 75%),radial-gradient(ellipse 145% 135% at -30% 145%,#100f2c 54%,#523283 68%,#ce6889 75%,#173768 86%)}
+.desktop-screen #landscape{background-image:linear-gradient(#080f1e75,#0c14253b 65%,#0a101d19),var(--picture)}
+#landscape:after{content:"";position:absolute;inset:0;background:rgb(0 0 0 / var(--shade,0));pointer-events:none}
+.desktop-screen[data-record=false] .player{visibility:hidden!important}
+.desktop-screen[data-motion=true] :is(#files button svg,.file-window,.bar button,#landscape){transition:none}
+.desktop-screen:not([data-theme=midnight]) .night-files{--pane:var(--surface);--rail:color-mix(in srgb,var(--tint) 75%,transparent)}
+.desktop-screen:not([data-theme=midnight]) :is(.menu,.night-menu,.search-panel){background:color-mix(in srgb,var(--surface) 91%,transparent)}
+.desktop-screen:not([data-theme=midnight]) .file-window:not(.night-files) :is(.bar,.status){background:var(--surface)}
+.desktop-screen[data-solid=true] :is(.menu,.night-menu,.search-panel,.night-files,.settings-window){background:var(--surface);backdrop-filter:none}
+.desktop-screen[data-solid=true] .night-files{--rail:var(--tint)}
+.desktop-screen .night-menu button:hover,.desktop-screen .night-menu:not(:has(button:hover)) button:focus-visible,
+.desktop-screen .spotlight [aria-selected=true],.desktop-screen .file-grid button.selected span{background:var(--selection)}
+.desktop-screen .file-grid button.selected span,.desktop-screen #files button.chosen>span{background:var(--selection);box-shadow:0 0 0 2px var(--selection)}
+.desktop-screen .file-grid button.selected{background:color-mix(in srgb,var(--selection) 30%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--selection),white 25%)}
+.desktop-screen:not([data-accent=blue]) .night-files .file-browser aside button[aria-current]{background:var(--selection)}
+.desktop-screen:not([data-accent=blue]) .night-files .file-browser aside button[aria-current] svg{color:#fff}
+@container(max-width:620px){.desktop-screen .menu #menu-tools #preferences{display:none}}
+@container(min-width:621px) and (max-width:930px){.desktop-screen .menu #outside span{display:none}}
+.desktop-screen .file-window.settings-window{
+ --side:clamp(166px,29%,210px);
+ color:#f4f6fd;background:color-mix(in srgb,var(--tint) 72%,#10142170);
+ backdrop-filter:blur(25px) saturate(140%);color-scheme:dark
+}
+.desktop-screen[data-solid=true] .file-window.settings-window{background:var(--tint);backdrop-filter:none}
+.desktop-screen .file-window.settings-window .bar{
+ background:linear-gradient(90deg,transparent var(--side),var(--surface) 0);border:0;box-shadow:none
+}
+.desktop-screen .file-window.settings-window .status{display:none}
+.desktop-screen .file-window.settings-window .paper{
+ display:grid;grid-template-columns:var(--side) minmax(0,1fr);grid-template-rows:minmax(0,1fr);flex:1;min-height:0;
+ overflow:hidden;padding:0;background:none;color:inherit;container:settings / inline-size;
+ font:13px/1.35 var(--desk-chrome-face);letter-spacing:0;text-align:left
+}
+.settings-window :is(button,input,select){font:inherit;color:inherit}
+.settings-window .paper button{border:none;background:none;cursor:pointer;min-width:0;padding:0;text-align:inherit}
+.settings-window .paper button[hidden]{display:none}
+.settings-window .paper button:disabled{opacity:.45;cursor:default}
+.settings-window .paper :focus-visible{outline:2px solid #aedcff;outline-offset:-2px}
+.settings-window .paper svg{fill:none;stroke:currentColor;stroke-width:1.85;stroke-linejoin:round;stroke-linecap:round;width:17px;height:17px;flex:none}
+.settings-window nav,.pref-content{overflow:auto;scrollbar-width:thin;overscroll-behavior:contain}
+.settings-window nav{padding:2px 8px 12px;display:flex;flex-direction:column;gap:2px;border-right:1px solid #0003}
+.pref-search,.settings-window .paper nav button{display:flex;width:100%;align-items:center;gap:7px;flex:none;border-radius:8px;font-size:12px;padding:5px 6px}
+.pref-search{background:#10131b50;box-shadow:inset 0 0 0 1px #ffffff22;color:var(--details)}
+.pref-search input{flex:1;min-width:0;background:none;padding:1px;border:none;color:white}
+.pref-search input::placeholder{color:var(--details)}
+.settings-window nav button:hover{background:#ffffff15}
+.settings-window nav button[aria-current=true]{background:var(--selection)}
+.settings-window nav i,.settings-window .pref-profile b{width:22px;height:22px;display:grid;place-items:center;flex:none;border-radius:6px;box-shadow:inset 0 1px #fff5,0 1px 2px #0003}
+.settings-window nav i{background-image:linear-gradient(#fff2,transparent)}
+.settings-window .pref-profile b{background:linear-gradient(#82c9ce,#376290);width:32px;height:32px;border-radius:50%;font-size:13px}
+.settings-window nav .pref-profile{margin:4px 0;font-weight:600}
+.settings-window nav .pref-reset{margin-top:auto;color:var(--details);padding:9px}
+.settings-window .paper small{display:block;font:400 11px/1.4 var(--desk-chrome-face);color:var(--details);margin-top:2px}
+.pref-detail{display:flex;min-width:0;min-height:0;flex-direction:column;background:var(--surface)}
+.pref-detail header{display:flex;align-items:center;gap:6px;padding:3px 15px 10px}
+.settings-window .pref-detail h2{font:650 17px/1.3 var(--desk-chrome-face);color:inherit;margin:0;letter-spacing:-.025em}
+.pref-back{display:none}
+.pref-content{padding:0 14px 14px;flex:1}
+.pref-group{border-radius:12px;background:#ffffff09;box-shadow:inset 0 0 0 1px #ffffff17;margin:0 0 12px;padding:0 11px}
+.pref-row{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:44px;padding:10px 0;font-size:12px;flex-wrap:wrap}
+.pref-row>div:first-child{flex:1 1 95px}
+.pref-row[data-forecast]{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.pref-group>*+*{border-top:1px solid #ffffff15}
+.pref-choices{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:14px 2px 10px}
+.pref-choices.wall,.pref-choices.sky{grid-template-columns:repeat(2,minmax(0,1fr))}
+.settings-window .pref-choices button{font-size:11px;text-align:center;border-radius:7px}
+.pref-choices button>div{position:relative;overflow:hidden;border-radius:7px;box-shadow:inset 0 0 0 1px #fff2;margin-bottom:6px}
+.pref-choices button:hover>div{filter:brightness(1.15)}
+.pref-choices button[aria-pressed=true]>div{outline:3px solid var(--selection);outline-offset:2px}
+.style-sample{height:clamp(45px,11cqw,92px);background:var(--sample)}
+.style-sample i,.style-sample b{position:absolute;inset:16% 23% 17% 9%;background:var(--tint);border-radius:5px;border:1px solid #fff4;box-shadow:0 3px 9px #0006}
+.style-sample b{inset:29% 9% 9% 26%;background:linear-gradient(90deg,var(--tint) 30%,var(--surface) 30%)}
+.style-sample b:before{content:"";position:absolute;top:15%;left:7%;width:4px;height:4px;border-radius:50%;background:#ff605c;box-shadow:6px 0 #ffbd44,12px 0 #29c840}
+.style-sample b:after{content:"";position:absolute;background:var(--selection);width:25%;height:15%;left:36%;bottom:19%;border-radius:3px}
+.pref-swatches{display:flex;gap:7px;flex-wrap:wrap}
+.settings-window .paper .pref-swatches button{width:21px;height:21px;background:var(--swatch);border-radius:50%;box-shadow:inset 0 1px 4px #fff4}
+.pref-swatches button[aria-pressed=true]{outline:2px solid #fff;outline-offset:2px}
+.settings-window .paper [role=switch]{background:#ffffff38;flex:none;border-radius:30px;width:34px;height:20px;padding:2px}
+.settings-window .paper [role=switch][aria-checked=true]{background:var(--selection)}
+.settings-window [role=switch]:before{content:"";display:block;width:16px;height:16px;border-radius:50%;background:white;box-shadow:0 1px 3px #0005}
+.settings-window [role=switch][aria-checked=true]:before{margin-left:auto}
+.wall-sample{background:var(--picture) center / cover;height:clamp(58px,14cqw,112px)}
+.sky-sample{display:flex;align-items:center;justify-content:center;gap:10px;height:clamp(50px,12cqw,98px);background:linear-gradient(155deg,#183455,#6686a0)}
+.sky-sample.dusk{background:linear-gradient(155deg,#463979,#cc795a)}
+.sky-sample.mist{background:linear-gradient(155deg,#546777,#9ba6ac)}
+.sky-sample.storm{background:linear-gradient(155deg,#101729,#483f63)}
+.settings-window .sky-sample svg{width:27px;height:27px}.sky-sample strong{font-size:20px;font-weight:500}
+.pref-range{display:flex;align-items:center;gap:6px}
+.pref-range input{width:clamp(100px,21cqw,210px);accent-color:var(--selection)}
+.pref-range output{min-width:35px;text-align:right}
+.settings-window .paper .pref-row>:is(select,button:not([role])){border:0;border-radius:7px;padding:6px 10px;background:var(--tint)}
+.settings-window nav .pref-storage{padding:0 6px;margin:0}
+.settings-window .paper .pref-row button[data-confirm]{background:var(--selection)}
+.settings-window .pref-content p,.settings-window nav p{font:12px/1.45 var(--desk-chrome-face);color:var(--details)}
+@container settings (max-width:475px){
+ .settings-window .paper nav,.pref-detail{grid-column:1/-1;grid-row:1}
+ .settings-window .paper:not(.pref-list) nav,.settings-window .pref-list .pref-detail{display:none}
+ .settings-window .paper .pref-back{display:grid;place-items:center;background:#ffffff12;border-radius:50%;width:29px;height:29px}
+ .settings-window .paper nav button{padding:8px 10px;font-size:14px}
+ .pref-detail header{padding:4px 9px 9px}
+ .pref-content{padding:0 9px 9px}
+ .pref-choices{gap:9px}
+ .settings-window .paper .pref-swatches button{width:25px;height:25px}
+}

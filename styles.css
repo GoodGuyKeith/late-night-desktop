@@ -270,13 +270,11 @@ body.looking-out #study-scene{visibility:visible!important}
 body.looking-out:not(.physical-room-on) #study-scene{transform-origin:50% 0;transform:scale(1.43)}
 #city-view,#sleep-view{width:100%;height:100%;max-width:none;max-height:none;inset:0;margin:0;padding:0;border:0;background:transparent;color:#fff;overflow:hidden}
 #city-view::backdrop,#sleep-view::backdrop{background:transparent}
-#city-view button,#wake{min-height:44px;border-radius:24px;padding:0 18px;border:1px solid #f0ecd744;background:#101823c9;color:#fff8ee;backdrop-filter:blur(12px);font:500 14px system-ui;cursor:pointer}
-#city-view button{position:absolute;top:max(20px,env(safe-area-inset-top));left:max(20px,env(safe-area-inset-left))}
-#city-view button span{font-size:20px}
+#wake{min-height:44px;border-radius:12px;padding:0 18px;border:1px solid #f0ecd744;background:#101823c9;color:#fff8ee;backdrop-filter:blur(12px);font:500 14px system-ui;cursor:pointer}
 #sleep-view[open]{display:grid;place-items:center;background:radial-gradient(ellipse at center,#111825,#040609 69%)}
 #wake svg{width:21px;height:21px;color:#ffdbab}
-#city-view button:hover,#wake:hover{background:#263343}
-#city-view button:focus-visible,#wake:focus-visible{outline:2px solid #ffdea4;outline-offset:4px}
+#wake:hover{background:#263343}
+#wake:focus-visible{outline:2px solid #ffdea4;outline-offset:4px}
 @media(prefers-reduced-motion:no-preference){
  body.looking-out #study-scene,#sleep-view[open]{animation:window-light .42s ease-out}
  @keyframes window-light{from{filter:brightness(.4)}to{filter:brightness(1)}}
@@ -443,7 +441,6 @@ body.looking-out #desk{opacity:0;pointer-events:none}
 }
 #weather,#city-weather{gap:.38em;font-variant-numeric:tabular-nums}
 #weather svg,#weather-panel svg,#city-weather svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linejoin:round;stroke-linecap:round}
-#city-view #city-weather{display:flex;align-items:center;left:auto;right:max(20px,env(safe-area-inset-right))}
 #city-weather span{font-size:14px}
 #weather-panel{
  position:fixed;inset:auto;margin:0;width:min(304px,100vw - 16px);max-height:calc(100dvh - 12px);overflow:auto;
@@ -474,3 +471,100 @@ html[data-weather=dusk] body:not(.physical-room-on) #study-scene{filter:sepia(.3
 html[data-weather=mist] body:not(.physical-room-on) #study-scene{filter:contrast(.65) saturate(.62)}
 html[data-weather=storm] body:not(.physical-room-on) #study-scene{filter:brightness(.68)}
 @media(prefers-reduced-motion:reduce){#landscape{transition:none}}
+
+/* Carry the desktop menu and window materials into the full-screen views. */
+#city-view,#weather-panel,#sleep-view{
+ --panel:linear-gradient(135deg,color-mix(in srgb,var(--tint) 88%,transparent),color-mix(in srgb,var(--surface) 92%,transparent));
+ --panel-shadow:0 14px 32px #02061755,0 2px 6px #0004,inset 0 1px #fff1;
+ font:500 14px/1.35 var(--desk-chrome-face);color:#fafbff
+}
+:is(#city-view,#weather-panel,#sleep-view)[data-solid=true]{--panel:var(--surface)}
+#city-view{--bar:calc(48px + env(safe-area-inset-top))}
+#city-view button{
+ min-height:38px;padding:0 11px;border:0;border-radius:8px;font:inherit;color:inherit;background:none;white-space:nowrap
+}
+#city-view button:is(:hover,:active,[aria-expanded=true]),#city-view:has(#weather-panel:popover-open) #city-weather{background:#ffffff21}
+#city-view button:focus-visible,#weather-panel button:focus-visible{outline:2px solid #a1ccff;outline-offset:-2px}
+#city-view svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.75}
+.outside-bar{
+ position:absolute;inset:0 0 auto;height:var(--bar);cursor:default;
+ display:grid;grid-template-columns:1fr auto 1fr;align-items:center;
+ padding:env(safe-area-inset-top) max(9px,env(safe-area-inset-right)) 0 max(9px,env(safe-area-inset-left));
+ border-bottom:1px solid #ffffff30;background:color-mix(in srgb,var(--surface) 77%,transparent);
+ backdrop-filter:blur(24px) saturate(155%);box-shadow:0 2px 8px #07102325
+}
+[data-solid=true] .outside-bar{background:var(--surface)}
+#back-inside{justify-self:start}
+#city-weather{grid-column:3;justify-self:end}
+#city-view #place-trigger,.look-tools{display:none}
+.physical-room-on #city-view #place-trigger{display:flex;gap:8px;font-weight:600}
+#place-trigger svg:last-child{width:16px;opacity:.8}
+#place-trigger[aria-expanded=true] svg:last-child{transform:rotate(180deg)}
+#place-menu,#weather-panel,.look-tools,#sleep-view #wake{
+ background:var(--panel);backdrop-filter:blur(26px) saturate(155%);
+ border:1px solid #ffffff40;border-radius:14px;box-shadow:var(--panel-shadow);color:inherit
+}
+#place-menu{
+ position:fixed;inset:calc(var(--bar) + 5px) 0 auto;margin:0 auto;cursor:default;
+ width:min(262px,100vw - 16px);max-height:calc(100dvh - var(--bar) - 12px);overflow:auto;
+ padding:5px;touch-action:pan-y
+}
+#city-view #place-menu button{display:grid;grid-template-columns:23px 1fr 18px;width:100%;text-align:left;gap:8px;padding:0 10px}
+#place-menu button[aria-checked=false] svg:last-child{visibility:hidden}
+#place-menu button svg:first-child{color:var(--details)}
+#city-view #place-menu button:hover,#city-view #place-menu:not(:has(button:hover)) button:focus-visible,
+#city-view .look-tools button[aria-pressed=true],#weather-panel .weather-choices button[aria-pressed=true]{background:var(--selection);color:white;outline:none}
+#place-menu button:is(:focus-visible,:hover) svg:first-child{color:inherit}
+#weather-panel{color:#fafbff;font-size:13px;cursor:default}
+#weather-panel .weather-choices button{font-family:inherit;gap:6px;padding:10px 0}
+#weather-panel .weather-choices button:hover{background:#fff2}
+.weather-title small,.weather-now span{color:var(--details)}
+#sleep-view #wake:hover{background:var(--tint)}
+.physical-room-on #city-view{cursor:grab;touch-action:none;user-select:none}
+.physical-room-on #city-view.dragging{cursor:grabbing}
+.physical-room-on .look-tools{
+ position:absolute;left:50%;transform:translateX(-50%);bottom:max(18px,env(safe-area-inset-bottom));
+ display:flex;align-items:center;cursor:default;padding:5px;font-size:13px
+}
+#city-view .look-tools button{min-width:40px;font-size:20px;padding:0 11px;position:relative}
+.look-tools b{font:500 13px var(--desk-chrome-face)}
+.look-tools output{text-align:center;font-variant-numeric:tabular-nums;width:35px}
+.look-tools [data-look=event]{margin-right:10px}
+.look-tools [data-look=reset]{margin-right:10px}
+.look-tools :is([data-look=event],[data-look=reset]):after{
+ content:"";position:absolute;right:-6px;top:21%;height:58%;width:1px;background:#ffffff38
+}
+.look-tools small{
+ position:absolute;bottom:calc(100% + 9px);left:50%;transform:translateX(-50%);white-space:nowrap;
+ font-size:12px;border-radius:8px;background:var(--panel);padding:6px 11px;border:1px solid #fff2;box-shadow:0 2px 8px #0002
+}
+.explored .look-tools small{display:none}
+.look-tools small.notice{display:block;font-size:13px}
+.settings-window [data-outside-place]{max-width:100%;color-scheme:dark}
+@media(pointer:coarse){
+ #city-view button{min-height:44px}
+ #city-view .look-tools button{min-width:44px}
+}
+@media(max-width:565px){
+ #back-inside span,.look-tools [data-look=train] b{display:none}
+ #city-view #back-inside{padding:0;width:44px}
+ .outside-bar{font-size:13px;padding-inline:4px}
+ #city-view #city-weather{gap:4px;padding:0 5px}
+ #city-weather span{font-size:13px}
+ #city-view #place-trigger{padding:0 5px;gap:4px}
+ #city-view .look-tools button{padding:0 7px}
+ .look-tools output{width:30px}
+}
+@media(max-width:395px){
+ .look-tools b{display:none}
+ .look-tools [data-look=event],.look-tools [data-look=reset]{margin-right:6px}
+ .look-tools :is([data-look=event],[data-look=reset]):after{right:-4px}
+}
+@media(max-width:358px){
+ #city-view #place-trigger .place-icon{display:none}
+ #city-view .look-tools button{min-width:39px}
+}
+@media(max-height:450px){
+ .look-tools small{display:none}
+ .physical-room-on .look-tools{bottom:max(6px,env(safe-area-inset-bottom))}
+}

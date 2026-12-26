@@ -2,6 +2,7 @@
 // The explorer only exposes the curated portfolio catalogue.
 const nightFiles=(()=>{
  const paths={
+  preferences:'M6 3h12a3.5 3.5 0 0 1 0 7H6a3.5 3.5 0 0 1 0-7ZM6 14h12a3.5 3.5 0 0 1 0 7H6a3.5 3.5 0 0 1 0-7ZM7 6.5h.2M17 17.5h.2',
   minimise:'M5 12h14',zoom:'M4 10V4h6m4 16h6v-6M4 4l6 6m4 4 6 6',close:'m6 6 12 12M6 18 18 6',
   folder:'M2 6q0-2 2-2h6l2 3h8q2 0 2 2v9q0 2-2 2H4q-2 0-2-2ZM3 10h18',
   home:'M3 4h18v13H3zM8 21h8m-4-4v4',recent:'M3 12a9 9 0 1 0 3-6L3 9m0-5v5h5m4-2v6l4 2',
@@ -56,9 +57,9 @@ const nightFiles=(()=>{
     <path d="M31 31h37M31 38h37M31 45h26M31 57h32M31 64h18" stroke="#8491a5" stroke-width="2.1"/>
    </svg>`;
   }
-  const k={1:'person',5:'games',8:'shell'}[i];
+  const k={12:'preferences',1:'person',5:'games',8:'shell'}[i];
   if(!k)return fallback;
-  const [top,bottom,ink]={person:['#85e6e1','#1e8397','#edfffa'],games:['#ddacff','#7445ca','#fffaff'],shell:['#434852','#090c10','#eaf5ff']}[k];
+  const [top,bottom,ink]={preferences:['#adb5c6','#4c5668','#fff'],person:['#85e6e1','#1e8397','#edfffa'],games:['#ddacff','#7445ca','#fffaff'],shell:['#434852','#090c10','#eaf5ff']}[k];
   return `<svg viewBox="0 0 100 82" aria-hidden="true">
    <defs><linearGradient id="${n}" x2="0" y2="1"><stop stop-color="${top}"/><stop offset="1" stop-color="${bottom}"/></linearGradient></defs>
    <rect x="14" y="5" width="72" height="72" rx="18" fill="url(#${n})" stroke="#ffffff90" stroke-width="1.6"/>
@@ -232,7 +233,7 @@ const nightFiles=(()=>{
     }
     return;
    }
-   const desktopEntries=[0,1,2,3,4,5,8,9,10].map(i=>({name:items[i][0],kind:items[i][1],info:i===9?'PDF · Keith Goh':i===10?'Contact · LinkedIn · GitHub':'',index:i}));
+   const desktopEntries=[0,1,2,3,4,5,8,9,10,12].map(i=>({name:items[i][0],kind:items[i][1],info:i===9?'PDF · Keith Goh':i===10?'Contact · LinkedIn · GitHub':'',index:i}));
    const pool=key==='home'?desktopEntries:key==='recent'?recent.map(lookup):key==='gallery'?projects:entry?contents.filter(f=>f.parent===key):[...all,...desktopEntries.slice(1)];
    const grid=document.createElement('div');grid.className='file-grid';
    grid.classList.toggle('mixed',key==='search'||key==='recent');
@@ -312,7 +313,7 @@ const nightFiles=(()=>{
   };
  }
  // Share menu rows and keyboard behaviour across the desktop and Finder.
- const menuArt={'Clean Up Desktop':'grid',Minimise:'minimise',Zoom:'zoom','Expand Desktop':'zoom','Back to Desk':'home','Close Window':'close',Open:'folder','About Keith':'person',Desktop:'home',Projects:'folder',Gallery:'showcase',Recents:'recent',
+ const menuArt={'System Settings…':'preferences','Change Wallpaper…':'photo','Clean Up Desktop':'grid',Minimise:'minimise',Zoom:'zoom','Expand Desktop':'zoom','Back to Desk':'home','Close Window':'close',Open:'folder','About Keith':'person',Desktop:'home',Projects:'folder',Gallery:'showcase',Recents:'recent',
   'Open Projects':'folder','Open readme.txt':'doc','Find…':'search','as Icons':'grid','as List':'list',
   'as Gallery':'showcase',Games:'games',Terminal:'shell','Welcome note':'notes','Making the desk':'doc',
   'Quick Look':'search','Read case study':'doc','Try demo':'play','Recent files':'recent','Search files':'search'};
@@ -370,7 +371,7 @@ const nightFiles=(()=>{
      actions.push(['Read case study',()=>portfolio(key)]);
      if(casebook.demos[key])actions.push(['Try demo',()=>portfolio(key+'/play')]);
     }
-   }else actions.push(['Projects',()=>portfolio('gallery')],['About Keith',()=>openFile(1)],['Terminal',()=>openFile(8)]);
+   }else actions.push(['Change Wallpaper…',()=>openSettings('wallpaper')],['System Settings…',()=>openSettings()],['Projects',()=>portfolio('gallery')],['About Keith',()=>openFile(1)],['Terminal',()=>openFile(8)]);
    actions.push(['Recent files',()=>portfolio('recent')],['Search files',()=>portfolio('search')]);
    populate(popup,actions,close,origin);
    const box=desktop.getBoundingClientRect(),rect=origin.getBoundingClientRect();

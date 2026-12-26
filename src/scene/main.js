@@ -1,3 +1,4 @@
+import {outsideView} from './outside.js?v=ridge1';
 import {pause} from './construction.js';
 import {nextFrame} from './frame-pacing.js';
 import {makeCase,controlCase} from './watch-box.js?v=pickup1';
@@ -47,7 +48,7 @@ async function start(){
  if(!gl)throw new Error('WebGL 2 unavailable');
  renderer=new T.WebGLRenderer({canvas,context:gl,antialias:true,alpha:true});renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.04;
  renderer.shadowMap.enabled=!mobile;renderer.shadowMap.type=T.PCFSoftShadowMap;
- const [{buildRoom},{prepareDeskProps},{prepareCity}]=await Promise.all([import('./room.js?v=sixty1'),import('./props.js?v=pickup3'),import('./city.js?v=pickup3')]);
+ const [{buildRoom},{prepareDeskProps},{prepareCity}]=await Promise.all([import('./room.js?v=cream1'),import('./props.js?v=pickup3'),import('./city.js?v=ridge1')]);
  if(boot.mode!=='loading')return;
  const backdrop=new T.WebGLRenderer({antialias:true,alpha:false});
  backdrop.domElement.className='city-view';
@@ -304,6 +305,13 @@ async function start(){
   const w=Math.max(44,bmax.x-bmin.x+5),h=Math.max(44,bmax.y-bmin.y+5);Object.assign(btn.style,{left:(bmin.x+bmax.x-w)/2+'px',top:(bmin.y+bmax.y-h)/2+'px',width:w+'px',height:h+'px'});
   }
  }
+ const eyeTarget=new T.Vector3();
+ const look=outsideView(document.querySelector('#city-view'),city,(w,h,x,y,scale)=>{
+   // A small lateral lean supplies parallax between foreground and skyline.
+   eyeTarget.set((x-836)*.000115,1.074+(300-y)*.00012,0);
+   calibrate(camera,w,h,{left:w/2+(324-x)*scale,top:h/2+(111-y)*scale,width:1024*scale,height:540*scale},eyeTarget);
+   city.rebuildLight();
+ },reduce,listeners.signal);
  function layout(){
   const outside=document.body.classList.contains('looking-out');
   room.room.visible=props.group.visible=!outside;
@@ -314,12 +322,10 @@ async function start(){
   if(outside){
     const w=host.clientWidth,h=host.clientHeight;
     renderer.setPixelRatio(Math.min(devicePixelRatio||1,mobile?1.2:1.5));renderer.setSize(w,h,false);
-    // Frame the railway on portrait displays and show both streets on wide screens.
-    const scale=Math.max(w/2050,h/740);
-    const centre=836+Math.max(0,1-w/(scale*1570))*730;
-    calibrate(camera,w,h,{left:w/2+(324-centre)*scale,top:h/2+(111-300)*scale,width:1024*scale,height:540*scale},new T.Vector3(0,1.074,0));
-    city.fitWeather();resetKeyboard();dirty=true;return;
+    look.resize(w,h);look.step(performance.now(),elapsed);
+    city.fitWeather(true);resetKeyboard();dirty=true;return;
   }
+  look.leave();
   if(document.body.classList.contains('expanded')||document.body.classList.contains('plain-mode'))return;
   // The desktop scales during Back to desk. Only its stationary frame defines the camera.
   const W=host.clientWidth,H=host.clientHeight,R=monitorFrame.getBoundingClientRect();if(R.width<1||R.height<1)return;
@@ -436,6 +442,7 @@ async function start(){
    camera.layers.set(0);renderer.setScissorTest(false);
  }
  const change=()=>{layoutPending=true;dirty=true};
+ window.addEventListener('desk-location',change,{signal:listeners.signal});
  // ResizeObserver runs before paint. Commit the physical and DOM projections
  // in this same frame instead of displaying a stretched canvas for one frame.
  const observer=new ResizeObserver(()=>{
@@ -468,6 +475,8 @@ async function start(){
   const deadline=nextFrame(ms,prev<0||dirty?ms:due);
   if(deadline===null)return;
   due=deadline;
+  const frameDelta=prev<0?0:Math.min(.125,(ms-prev)/1000);
+  if(!room.room.visible&&look.step(ms,elapsed,reduce.matches?0:frameDelta))dirty=true;
   const caseMotion=room.room.visible&&boxControl.step(ms);
   if(caseMotion){
     if(boxControl.settled||boxControl.lidChanged)dirty=true;
@@ -492,7 +501,7 @@ async function start(){
     watchSecond=second;
   }
 
-  const dt=prev<0?0:Math.min(.125,(ms-prev)/1000);prev=ms;if(!reduce.matches)elapsed+=dt;
+  const dt=frameDelta;prev=ms;if(!reduce.matches)elapsed+=dt;
   if(!weather.equals(target)){
     dirty=true;weather.lerp(target,reduce.matches?1:1-Math.exp(-dt*6));
     if(weather.distanceToSquared(target)<.00005)weather.copy(target);

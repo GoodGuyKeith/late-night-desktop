@@ -9,6 +9,7 @@ const items=[
 ];
 items.push(['Games','folder',''],['Star Post','game',''],['Night Parcel','game',''],['Terminal','terminal','']);
 items.push(['Résumé.pdf','PDF',''],['Keith Goh.vcf','Contact',''],['Screenshot','Image','']);
+items.push(['System Settings','Application','']);
 const noteDefault='hey, welcome to my desk.\n\nopen the Projects folder for Alveo, the SMU map, and more.\n\nyou can write here, too.';
 let note=noteDefault;
 const priorWelcome='hey, welcome to my desk.\n\nopen Selected work for Alveo, HangOut w Me, and the story behind this room.\n\nyou can write here, too.';
@@ -34,9 +35,9 @@ let active,level=1;
 const template=$('#win');
 template.remove();
 function animate(el,frames,ms=230){
-  if(!motion.matches) return el.animate(frames,{duration:ms,easing:'cubic-bezier(.2,.8,.2,1)'});
+  if(!motion.matches&&!deskSettings.prefs.motion) return el.animate(frames,{duration:ms,easing:'cubic-bezier(.2,.8,.2,1)'});
 }
-const launcher=i=>i===11?files.children[0]:i>=9?files.children[1]:i===8?files.children[6]:i===6||i===7?files.children[5]:files.children[i];
+const launcher=i=>i===12?$("#preferences"):i===11?files.children[0]:i>=9?files.children[1]:i===8?files.children[6]:i===6||i===7?files.children[5]:files.children[i];
 function gameStates(){for(const win of windows.values()){const on=win===active&&!win.hidden&&!win.closing&&!document.hidden&&!document.body.classList.contains('plain-mode')&&!document.querySelector('dialog[open]');win.game?.setActive(on);win.terminal?.setActive(on)}}
 document.addEventListener('visibilitychange',gameStates);
 new MutationObserver(gameStates).observe(document.body,{attributes:true,subtree:true,attributeFilter:['open']});
@@ -54,9 +55,9 @@ function syncWindows(){
     win.classList.toggle('front',win===active&&!win.hidden);
   }
   const index=active?.state.index;
-  const apps={0:'Finder',3:'TextEdit',4:'TextEdit',9:'Preview',10:'Contacts',11:'Preview'};
+  const apps={12:'Settings',0:'Finder',3:'TextEdit',4:'TextEdit',9:'Preview',10:'Contacts',11:'Preview'};
   $('#app-name').textContent=active?.dataset.app||apps[index]||items[index]?.[0]||'Finder';
-  for(const b of files.children)b.classList.remove('running','minimised');
+  for(const b of [...files.children,$('#preferences')])b.classList.remove('running','minimised');
   for(const [i,win] of windows)if(win.minimised)launcher(i).classList.add('minimised');
   for(const [i,win] of windows)if(!win.hidden&&!win.closing)launcher(i).classList.add('running');
   gameStates();
@@ -68,7 +69,7 @@ function raise(win){
 }
 function windowMinimum(win){
   const {index}=win.state,W=desktop.clientWidth,H=desktop.clientHeight,available=Math.max(1,H-menu.offsetHeight-6);
-  return [Math.min(index===8?280:index===6||index===7?(available<300?390:350):245,W-8),Math.min(index===0?190:index===8?245:index===6||index===7?300:122,available)];
+  return [Math.min(index===8?280:index===6||index===7?(available<300?390:350):245,W-8),Math.min(index===12?260:index===0?190:index===8?245:index===6||index===7?300:122,available)];
 }
 function layoutWindow(win){
   const w=desktop.clientWidth,h=desktop.clientHeight,top=menu.offsetHeight;
@@ -168,7 +169,8 @@ function hideWindow(win,minimise=false){
   welcomeUntouched=false;
   if(!win||win.hidden)return;
   const {index}=win.state;
-  const file=launcher(index);win.closing=true;win.minimised=minimise;
+  const file=index===12&&!$('#preferences').offsetWidth?$('#app-name'):launcher(index);
+  win.closing=true;win.minimised=minimise;
   const wasActive=win===active;syncWindows();
   win.getAnimations().forEach(a=>a.cancel());
   const a=file.getBoundingClientRect(),b=win.getBoundingClientRect();
@@ -234,6 +236,11 @@ function createWindow(index){
   windows.set(index,win);desktop.append(win);
   if(index===0)win.showCase=nightFiles.mount(win,openFile,on=>caseDemoSizing(win,on),()=>{layoutWindow(win);syncWindows()});
   if(index===1){casebook.owner(paper,portfolio);documents.profile(paper,openFile);win.querySelector('.status').textContent='Education & experience'}
+  if(index===12)deskSettings.mount(win,paper,{
+    about:()=>openFile(1),conditions,weather:selectWeather,sound:soundToggle,audible:()=>!muted,
+    test:()=>window.dispatchEvent(new CustomEvent('desk-switch',{detail:{size:0,up:false,pan:0}})),
+    clean:cleanUpDesktop,changed:()=>{time();if(!deskSettings.prefs.record&&playing)$('#record').click()}
+  });
   if(index===9){documents.preview(paper);win.querySelector('.status').textContent='Preview · Page 1 of 1'}
   if(index===10){documents.contact(paper,openFile);win.querySelector('.status').textContent='Contacts · 1 card'}
   if(index===11)win.displayImage=source=>{
@@ -408,11 +415,17 @@ desktop.addEventListener('click',e=>{
 });
 function portfolio(page){openFile(0);windows.get(0).showCase(page,true)}
 nightFiles.contextMenu(desktop,portfolio,openFile);
+function openSettings(page){
+  openFile(12);
+  if(page)windows.get(12).settingsPage(page);
+}
+$('#preferences').onclick=()=>openSettings();
 $('#find-file').innerHTML=nightFiles.icon('search');
-$('#find-file').onclick=()=>portfolio('search');
+const spotlight=systemSearch(desktop,openFile,portfolio);
+$('#find-file').onclick=spotlight;
 nightFiles.menuBar(desktop,menu,{
-  Finder:()=>[['About Keith',()=>openFile(1)],['Desktop',()=>portfolio('home')],['Projects',()=>portfolio('gallery')],['Clean Up Desktop',cleanUpDesktop],['Résumé.pdf',()=>openFile(9),{divide:true}],['Contact Keith',()=>openFile(10)]],
-  File:()=>[['Open Projects',()=>portfolio('gallery')],['Open readme.txt',()=>openFile(4)],['Find…',()=>portfolio('search')],...(active?[['Close Window',()=>hideWindow(active)]]:[])],
+  Finder:()=>[['About Keith',()=>openFile(1)],['Desktop',()=>portfolio('home')],['Projects',()=>portfolio('gallery')],['Clean Up Desktop',cleanUpDesktop],['Résumé.pdf',()=>openFile(9),{divide:true}],['Contact Keith',()=>openFile(10)],['System Settings…',()=>openSettings(),{divide:true}]],
+  File:()=>[['Open Projects',()=>portfolio('gallery')],['Open readme.txt',()=>openFile(4)],['Find…',spotlight],...(active?[['Close Window',()=>hideWindow(active)]]:[])],
   View:()=>[['as Icons',()=>folderMode('grid')],['as List',()=>folderMode('list')],['as Gallery',()=>portfolio('showcase')],['Clean Up Desktop',cleanUpDesktop,{divide:true}],[document.body.classList.contains('expanded')?'Back to Desk':'Expand Desktop',expand]],
   Go:()=>[['Desktop',()=>portfolio('home')],['Recents',()=>portfolio('recent')],['Projects',()=>portfolio('gallery')],['Games',()=>openFile(5)],['Terminal',()=>openFile(8)]],
   Window:()=>[...(!windows.size?[['Open Finder',()=>portfolio('gallery')]]:[]),...(active?[['Minimise',()=>hideWindow(active,true)],['Zoom',()=>active.querySelector('.maximise').click()]]:[]),...[...windows.keys()].map((i,n)=>[i===0?'Finder':windows.get(i).querySelector('.window-name').textContent,()=>openFile(i),{checked:active===windows.get(i),divide:n===0&&!!active}])],
@@ -425,7 +438,7 @@ function folderMode(mode){
 }
 document.addEventListener('keydown',e=>{
   if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'&&!document.querySelector('dialog[open]')&&!document.body.matches('.plain-mode,.asleep,.looking-out')&&!e.target.closest('input,textarea,.terminal-stage')){
-    e.preventDefault();portfolio('search');
+    e.preventDefault();spotlight();
   }
 });
 reflow();
@@ -487,6 +500,7 @@ function selectWeather(id){
   weatherPanel.querySelector('.weather-now').innerHTML=
     '<strong>'+temp+'°C</strong><b>'+label+'</b><span>Rain<br>'+rain+' mm/h</span><span>Wind<br>'+wind+' km/h</span><span>Humidity<br>'+humidity+'%</span>';
   for(const btn of weatherPanel.querySelectorAll('button'))btn.setAttribute('aria-pressed',String(btn.dataset.mode===id));
+  windows.get(12)?.refreshSettings();
   window.dispatchEvent(new Event('desk-weather'));
   try{localStorage.setItem('desk-weather',id)}catch{}
 }
@@ -531,51 +545,41 @@ $('#wake').onclick=()=>{
 function plain(on){document.body.classList.toggle('plain-mode',on);$('#desk').hidden=on;$('#plain-page').hidden=!on;gameStates();$(on?'#return':'#expand').focus()}
 $('#return').onclick=()=>plain(false);
 let muted=true,playing=false,synth;
-// Render the switch, plastic shell and plate as short damped resonances.
-// Cache a few strikes per cap size. No recordings or microphone are needed.
-const switchSounds=new Map();
-let switchBus;
-function switchBuffer(ctx,size,up,variant){
- const id=size*6+Number(up)*3+variant;
- if(switchSounds.has(id))return switchSounds.get(id);
- const rate=ctx.sampleRate,buffer=ctx.createBuffer(1,Math.ceil(rate*.128),rate);
- const samples=buffer.getChannelData(0);
- const pitch=[1,.894,.718][size]*(up?1.29:1)*(1+.018*(variant-1));
- function impact(delay,strength){
-   const offset=Math.round(delay*rate);
-   let low=0,body=0,deep=0;
-   for(let i=offset;i<samples.length;i++){
-     const t=(i-offset)/rate;
-     const noise=Math.random()*2-1;
-     low+=.49*(noise-low);body+=.145*(low-body);
-     deep+=.052*(body-deep);
-     const tick=(low-body)*.92*Math.exp(-t*390)+1.18*(body-deep)*Math.exp(-t*96)
-       +deep*.73*Math.exp(-t*64);
-
-     const p=t*pitch*Math.PI*2;
-     const shell=.15*Math.sin(p*827)*Math.exp(-t*230)+.17*Math.sin(p*1553)*Math.exp(-t*348)
-       +.09*Math.sin(p*2941)*Math.exp(-t*680);
-     const plate=.126*Math.sin(p*359)*Math.exp(-t*127)+.074*Math.sin(p*497)*Math.exp(-t*96)
-       +.052*Math.sin(2*Math.PI*189*t)*Math.exp(-t*75);
-     samples[i]+=strength*(tick+shell+(up?.44:1)*plate)*(1-Math.exp(-t*12000));
-   }
- }
- impact(0,.26);
- impact(up?.0028:.0054,1);
- impact(.008+variant*.0007,.24);
- impact(.014+variant*.0006,.13);
- if(size)impact(.0107+.00065*variant,size===2?.43:.25);
- switchSounds.set(id,buffer);
- return buffer;
+// Original resonant impacts in 90 ms slots. No third-party audio.
+// Each row gives the first slot, variation count and playback speed.
+const switchProfiles=[
+ [0,12,1], [12,5,.97], [17,3,.92], [20,4,.945], [24,4,.98],
+ [28,10,1], [38,4,.96] // ordinary and stabilised releases
+];
+const lastStrike=new Map();
+let switchBus,switchBank;
+async function loadSwitches(ctx){
+ const response=await fetch('./desktop-assets/desk-switches.wav');
+ if(!response.ok)throw Error('Keyboard samples unavailable');
+ const bank=await ctx.decodeAudioData(await response.arrayBuffer());
+ const rate=bank.sampleRate,length=Math.round(rate*.09);
+ return Array.from({length:42},(_,i)=>{
+   const sound=ctx.createBuffer(1,length,rate);
+   bank.copyFromChannel(sound.getChannelData(0),0,Math.round(i*.09*rate));
+   return sound;
+ });
 }
-window.addEventListener('desk-switch',({detail:{size,up,pan}})=>{
+window.addEventListener('desk-switch',async ({detail:{size,up,pan}})=>{
  if(muted||!synth||!switchBus)return;
+ const bus=switchBus,at=synth.currentTime;
  try{
    if(synth.state==='suspended')void synth.resume().catch(()=>{});
+   const bank=await switchBank;
+   if(!bank||bus!==switchBus||synth.currentTime-at>.15)return;
    const source=synth.createBufferSource(),gain=synth.createGain();
-   source.buffer=switchBuffer(synth,size,up,Math.floor(Math.random()*3));
-   source.playbackRate.value=.98+Math.random()*.04;
-   gain.gain.value=(up?.082:.18)*(.93+Math.random()*.14);
+   const group=up?(size>=2?6:5):size;
+   const [first,count,speed]=switchProfiles[group],previous=lastStrike.get(group);
+   let take=Math.floor(Math.random()*(previous===undefined?count:count-1));
+   if(previous!==undefined&&take>=previous)take++;
+   lastStrike.set(group,take);
+   source.buffer=bank[first+take];
+   source.playbackRate.value=speed*(.99+Math.random()*.02);
+   gain.gain.value=deskSettings.prefs.volume/100*(up?.088:.26)*(.93+Math.random()*.14);
    source.connect(gain);
    if(synth.createStereoPanner){
      const stereo=synth.createStereoPanner();stereo.pan.value=pan;gain.connect(stereo);stereo.connect(switchBus);
@@ -590,6 +594,7 @@ function soundToggle(){
  button.title=muted?'Sound muted':'Interface sounds on';
  button.setAttribute('aria-label','Interface sound');
  button.setAttribute('aria-pressed',String(!muted));
+ windows.get(12)?.refreshSettings();
  document.dispatchEvent(new Event('desk-sound-change'));
  if(muted){
    // Disconnect any strikes still ringing. Re-enabling uses a fresh bus.
@@ -598,6 +603,7 @@ function soundToggle(){
  }
  try{
    synth??=new AudioContext();
+   switchBank??=loadSwitches(synth).catch(()=>{switchBank=null;return null});
    void synth.resume().catch(()=>{});
    switchBus=synth.createGain();switchBus.connect(synth.destination);
    const o=synth.createOscillator(),g=synth.createGain();
@@ -608,5 +614,5 @@ function soundToggle(){
 }
 $('#sound').setAttribute('aria-label','Interface sound');$('#sound').setAttribute('aria-pressed','false');$('#sound').onclick=soundToggle;
 $('#record').onclick=()=>{playing=!playing;$('#record').classList.toggle('playing',playing);$('#record').setAttribute('aria-pressed',String(playing));$('#record').setAttribute('aria-label',playing?'Stop record':'Turn record on');$('#record-label').textContent=playing?'Record turning. No track loaded.':'Record stopped. No track loaded.';};
-function time(){let d=new Date();$('#clock').textContent=d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});$('#clock').dateTime=d.toISOString()}time();setInterval(time,30000);
+function time(){let d=new Date();$('#clock').textContent=d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',hourCycle:deskSettings.prefs.clock==='auto'?undefined:deskSettings.prefs.clock});$('#clock').dateTime=d.toISOString()}time();setInterval(time,30000);
 document.addEventListener('keydown',e=>{if(e.defaultPrevented||weatherPanel.matches(':popover-open')||e.isComposing||(e.target.closest('.terminal-stage')&&e.composedPath()[0]?.matches?.('input'))||e.target.closest('textarea,.game-stage')||document.querySelector('dialog[open]')||e.key!=='Escape')return;if(document.body.classList.contains('plain-mode'))plain(false);else if(active)hideWindow(active);else if(document.body.classList.contains('expanded'))expand()});

@@ -1,3 +1,4 @@
+import {landscape} from './landscape.js?v=ridge1';
 // After Hours / exterior. Coordinates in the building sketches below are measured
 // against the two supplied compositions, then back-projected ONCE onto real
 // depth planes. All subsequent motion, shading, and parallax are in world space.
@@ -128,6 +129,19 @@ function* citySteps(T, scene, {camera, referenceCamera = camera, glassZ = -.65, 
   // Opaque buildings and the desk fill depth first. Shade clouds only in
   // visible sky pixels, before the transparent rain and glass pass.
   sky.renderOrder=20; group.add(sky);
+  const district=new T.Group();group.add(district);
+  let alternate=null;
+  function setPlace(id){
+    alternate?.dispose();alternate=null;
+    district.visible=id==='city';
+    if(!district.visible){
+      alternate=landscape(T,id,{p,px,referenceCamera,frame,mood,mobile,mass,wet,lit,foliage,enamel,trim});
+      alternate.group.traverse(o=>o.layers.mask=group.layers.mask);
+      group.add(alternate.group);
+    }
+    rebuildLight();
+    return alternate;
+  }
   // Solid low ridgelines with real depth slopes. Distant low-rise silhouettes
   // interrupt an otherwise calm horizon; nearer houses have pitched roof pairs.
   function ridge(z,base,amplitude,c1,c2){
@@ -141,7 +155,7 @@ function* citySteps(T, scene, {camera, referenceCamera = camera, glassZ = -.65, 
     }
     const g=geo(new T.BufferGeometry());g.setAttribute('position',new T.Float32BufferAttribute(verts,3));
     g.setAttribute('color',new T.Float32BufferAttribute(cols,3));g.setIndex(idx);
-    group.add(new T.Mesh(g,mat(new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}))));
+    district.add(new T.Mesh(g,mat(new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}))));
   }
   ridge(-43,385,106,0x64738b,0x47576b);ridge(-34,450,95,0x4a5a70,0x38495d);
   for(let i=0;i<(mobile?44:72);i++){
@@ -322,6 +336,61 @@ function* citySteps(T, scene, {camera, referenceCamera = camera, glassZ = -.65, 
   // Restore the random sequence so the existing train and traffic stay in phase.
   for(const args of [[517,568,-11.4,209,6,38,70,-.12,3],[796,519,-10.8,231,8,36,75,.13,1],
     [963,594,-11.7,151,7,35,71,-.1,2],[1276,574,-10.7,153,7,39,64,.11,3]])building(...args);
+  // Overlap the old street, station and foreground roofs at different depths.
+  // Keep the rail sightline between the two rows.
+  for(const args of [[435,367,-12,153,6,32,69,.1,1],[813,313,-12.4,190,7,33,66,-.1,0],
+    [1172,383,-10.4,138,6,33,68,-.1,1],[664,584,-6.1,224,5,40,76,.1,1],
+    [915,636,-5.7,160,5,40,74,-.1,4]]){
+    yield;building(...args);
+  }
+  const tower=frame(779,313,-12.3,-.065);
+  const stone=0x745955,band=0xa29583,slate=0x293446;
+  const trimTower=(y,w,h,c)=>add(box,mass,0,y,-28,w,h,58,c,tower);
+  add(box,mass,0,48,-28,62,101,55,stone,tower);
+  for(const y of [4,38,44,97,102])trimTower(y,70,4,band);
+  for(const x of [-27,27])add(box,mass,x,51,2,5,94,5,band,tower);
+  for(let i=-2;i<=2;i++)add(box,lit,i*9,22,2,5,23,2,i%2?0x654637:0xffbe76,tower);
+  add(geo(new T.ConeGeometry(.5,1,4)),wet,0,123,-28,100,42,100,slate,tower,0,Math.PI/4);
+  for(let rib=-3;rib<=3;rib++){
+    const dx=rib*11.7;
+    add(cyl,wet,dx/2,123,-10,1,Math.hypot(dx,42,35),1,0x60575c,tower,-.695,0,Math.atan2(dx,55));
+  }
+  add(leaf,wet,0,145,-28,6,6,6,band,tower);
+  add(cyl,wet,0,150,-28,2,25,2,band,tower);
+  const dial=geo(new T.CylinderGeometry(.5,.5,1,48));
+  add(dial,wet,0,70,3,48,3,48,slate,tower,Math.PI/2);
+  add(dial,lit,0,70,5,42,2,42,0xffd18a,tower,Math.PI/2);
+  for(let i=0;i<12;i++){
+    const a=i*Math.PI/6;
+    add(box,mass,18*Math.sin(a),70+18*Math.cos(a),6.5,1.6,i%3?3:5,1,slate,tower,0,0,-a);
+  }
+  const hands=[12,16].map((length,i)=>{
+    const pivot=new T.Group(),hand=new T.Mesh(box,mat(new T.MeshBasicMaterial({color:0x272334})));
+    tower.decompose(pivot.position,pivot.quaternion,pivot.scale);
+    pivot.position.set(0,70,7+i).applyMatrix4(tower);
+    hand.scale.set(i?1.6:2.6,length+3,1);hand.position.y=(length-3)/2;
+    pivot.add(hand);district.add(pivot);return pivot;
+  });
+  let minute=-1;
+  function setClock(){
+    const now=Date.now(),tick=Math.floor(now/60000);
+    if(tick===minute)return;
+    minute=tick;
+    const date=new Date(now),m=date.getMinutes();
+    hands[0].rotation.z=-(date.getHours()+m/60)*Math.PI/6;
+    hands[1].rotation.z=-m*Math.PI/30;
+  }
+  setClock();
+  add(box,wet,0,102,7,74,4,16,band,tower);
+  const stars=new T.Group();stars.visible=false;stars.name='Station stars';district.add(stars);
+  const outlineStars=[[-62,26],[-40,28],[-19,16],[1,12],[51,21],[41,-11],[8,-14],[1,12]];
+  const skyPoint=([x,y])=>p(835+x,-62-y,-46);
+  const thread=geo(new T.BufferGeometry().setFromPoints(outlineStars.map(skyPoint)));
+  stars.add(new T.Line(thread,mat(new T.LineBasicMaterial({color:0xffdfae,transparent:true,opacity:.65,fog:false}))));
+  const starMat=mat(new T.MeshBasicMaterial({color:0xffefcb,fog:false,toneMapped:false}));
+  for(const pt of outlineStars.slice(0,-1)){
+    const star=new T.Mesh(leaf,starMat);star.position.copy(skyPoint(pt));star.scale.setScalar(px(-46,-62)*4);stars.add(star);
+  }
   seed=outerSeed;
   yield;
   const railZ=-8.25, railOrigin=p(W/2,469,railZ);
@@ -341,6 +410,24 @@ function* citySteps(T, scene, {camera, referenceCamera = camera, glassZ = -.65, 
   // The lower carriageway passes behind the viaduct supports and foreground roofs.
   rr(0,-48,-45,2670,6,44,0x343e50,wet);
   rr(0,-44,-23,2670,2,2,0x657087,wet);
+  // Masonry springers meet the piers below the roadway. The lamps and
+  // recessed retaining wall keep the carriageway legible between the arches.
+  const arch=new T.Shape();
+  arch.moveTo(-66,-14);arch.lineTo(66,-14);arch.lineTo(66,-78);
+  arch.lineTo(54,-78);arch.bezierCurveTo(54,-12,-54,-12,-54,-78);
+  arch.lineTo(-66,-78);arch.closePath();
+  const vault=geo(new T.ExtrudeGeometry(arch,{depth:22,curveSegments:18,bevelEnabled:false}));
+  rr(0,-231,-46,2680,365,45,0x3c414c);
+  rr(0,-48,-70,2680,70,5,0x292f3f);
+  for(let i=-10;i<10;i++){
+    const x=i*132-23;
+    add(vault,mass,x+66,0,-10,1,1,1,i%2?0x665465:0x705961,rp);
+    rr(x,-192,0,25,277,24,0x554b54);
+    rr(x,-78,0,29,7,29,0x83727a);
+    rr(x,-27,13,16,5,3,0x99848a);
+    rr(x+66,-34,-66,28,2,1,0xffbd77,lit);
+    for(const side of [-1,1])rr(x+side*9,-55,12.5,2,36,1,0x90767a);
+  }
   const traffic=new T.Group();traffic.name='Late traffic';rail.add(traffic);
   const carPaint=mat(new T.MeshBasicMaterial({color:0x242d40}));
   const headlamp=mat(new T.MeshBasicMaterial({color:0xffdda7,toneMapped:false}));
@@ -373,7 +460,7 @@ function* citySteps(T, scene, {camera, referenceCamera = camera, glassZ = -.65, 
     car.visible=false;
   }
   // Traversable physical carriages; the driving cab has a sloping, glazed nose.
-  const train=new T.Group();train.name='Three-car commuter train';rail.add(train);group.add(rail);
+  const train=new T.Group();train.name='Three-car commuter train';rail.add(train);district.add(rail);
   // A pale blue enamel exterior and faded red waistline distinguish the
   // moving train from warm windows in the stationary buildings behind it.
   const enamel=mat(new T.MeshStandardMaterial({color:white,roughness:.44,metalness:.17,emissive:0x171b23}));
@@ -416,7 +503,11 @@ function* citySteps(T, scene, {camera, referenceCamera = camera, glassZ = -.65, 
     }
   }
   bake(trainParts,train);train.position.x=572;
-  const plane=new T.Group();plane.name='Distant airliner';const loc=p(301,60,-26);plane.position.copy(loc);plane.scale.setScalar(px(-26,60));group.add(plane);
+  // Offset the second service by half a circuit so there is always a
+  // train on the open span east of the foreground apartments.
+  const nextTrain=train.clone();nextTrain.name='Second commuter service';
+  nextTrain.position.x=-768;rail.add(nextTrain);
+  const plane=new T.Group();plane.name='Distant airliner';const loc=p(301,60,-26);plane.position.copy(loc);plane.scale.setScalar(px(-26,60));district.add(plane);
   const airGrey=mat(new T.MeshStandardMaterial({color:0x8796a4,roughness:.61,metalness:.21}));
   const body=new T.Mesh(geo(new T.SphereGeometry(1,12,7)),airGrey);body.scale.set(13,1.3,1.45);plane.add(body);
   const wing=new T.Shape();wing.moveTo(-7,-10);wing.lineTo(-4,-10);wing.lineTo(4,0);wing.lineTo(-4,10);wing.lineTo(-7,10);wing.lineTo(-1,0);wing.closePath();
@@ -434,7 +525,7 @@ function* citySteps(T, scene, {camera, referenceCamera = camera, glassZ = -.65, 
     for(let j=0;j<3;j++)tree((j-1)*28,-59,-20-rnd()*8,29+rnd()*16,pf);
   }
   yield;
-  bake(pass,group);
+  bake(pass,district);
   yield;
   // A small projected light field lets rain and glass pick up nearby amber
   // light without allocating hundreds of point lights or sampling the screen.
@@ -464,7 +555,7 @@ function* citySteps(T, scene, {camera, referenceCamera = camera, glassZ = -.65, 
         gl_FragColor=vec4(.105,.091,.123,gauze*max(max(coat,head),max(arm,shoulders)));
       }`
   })));
-  shade.name='Curtain silhouette';shade.visible=false;shade.matrixAutoUpdate=false;group.add(shade);
+  shade.name='Curtain silhouette';shade.visible=false;shade.matrixAutoUpdate=false;district.add(shade);
   let crossing=-1,roomInUse=null;
   function evening(time){
     // One diffuse pulse per storm interval, with a slower fall than rise.
@@ -472,6 +563,7 @@ function* citySteps(T, scene, {camera, referenceCamera = camera, glassZ = -.65, 
     const age=time%96-16-7*Math.sin(storm*4.2);
     stormSide.value=storm%2?-.76:.76;
     sheetLight.value=T.MathUtils.smoothstep(age,0,.38)*(1-T.MathUtils.smoothstep(age,.38,1.88));
+    if(alternate)return;
     traffic.children.forEach((car,i)=>{
       const period=i?27:21,pass=Math.floor(time/period);
       const t=time%period-(i?10:2)-2*Math.sin(pass*2.4);
@@ -512,7 +604,7 @@ function* citySteps(T, scene, {camera, referenceCamera = camera, glassZ = -.65, 
   switches.forEach((a,i)=>{a.next=1.4+66*(i+.25*Math.sin(i*71))/switches.length});
   function rebuildLight(){
     field.fill(0);
-    for(const a of apartmentWindows){
+    for(const a of alternate?.windows||apartmentWindows){
       if(!a.level)continue;
       v.copy(a.point).project(camera);
       const x=(v.x+1)*fieldW*.5-.5,y=(v.y+1)*fieldH*.5-.5;
@@ -685,20 +777,25 @@ function* citySteps(T, scene, {camera, referenceCamera = camera, glassZ = -.65, 
     viewRay.set(u*2-1,1-v*2,.12).unproject(camera).sub(camera.position);
     return viewRay.multiplyScalar((z-camera.position.z)/viewRay.z).add(camera.position);
   }
-  function fitWeather(){
+  function fitWeather(lookingOut=false){
+    outside=lookingOut;
     rebuildLight();
-    const top=atView(.5,-.07,glassZ).y;
-    const left=atView(-.12,-.07,glassZ).x,right=atView(1.12,-.07,glassZ).x;
+    // Outside, distribute precipitation over the entire sweep just once.
+    // Refitting during a pan would make the drops travel with the lens.
+    const top=outside?p(836,-300,glassZ).y:atView(.5,-.07,glassZ).y;
+    const left=outside?p(-650,-300,glassZ).x:atView(-.12,-.07,glassZ).x;
+    const right=outside?p(2322,-300,glassZ).x:atView(1.12,-.07,glassZ).x;
     for(const a of ds){
       a.y=lo+(a.y-lo)*(top-lo)/(hi-lo);
       a.x=left+(a.x-l)*(right-left)/(r-l);
     }
     l=left;r=right;hi=top;
     for(const d of rainData){
-      const high=atView(.5,-.09,d.z).y,low=atView(.5,.96,d.z).y;
+      const high=outside?p(836,-300,d.z).y:atView(.5,-.09,d.z).y;
+      const low=outside?p(836,760,d.z).y:atView(.5,.96,d.z).y;
       const phase=(d.y-d.lo)/(d.hi-d.lo);
       d.y=low+phase*(high-low);d.hi=high;d.lo=low;
-      d.x=atView(d.u,-.1,d.z).x;
+      d.x=outside?p(-300+d.u*2260,-300,d.z).x:atView(d.u,-.1,d.z).x;
     }
   }
   // A short taper beyond the skyline, seen through the rain.
@@ -718,19 +815,22 @@ function* citySteps(T, scene, {camera, referenceCamera = camera, glassZ = -.65, 
     if(!rain.visible)sheetLight.value=0;
   }
   function update(dt=0,elapsed=0){
+    setClock();
     if(reducedMotion)return;
-    dt=Math.max(0,Math.min(.15,dt));fogTime.value=elapsed;if(dt>0){windowsAt(elapsed);evening(elapsed)}
+    dt=Math.max(0,Math.min(.15,dt));fogTime.value=elapsed;if(dt>0){if(!alternate)windowsAt(elapsed);evening(elapsed)}
+    alternate?.update(elapsed);
     sheetLight.value*=wetness.value;
     if(rain.visible){beadUpdate(dt,elapsed);airRain(dt*(1+.73*mood.value.z))}
 
-    train.position.x=((572+elapsed*13.5+1340)%2680)-1340;
+    train.position.x=trainX(elapsed);
+    nextTrain.position.x=trainX(elapsed,1340);
     const pass=Math.floor(elapsed/39),flight=elapsed%39;
     const [depth,duration,alt]=[[-26,32,57],[-10,17,32],[-37,35,86],[-16,24,48]][pass%4];
     const direction=pass%2?-1:1;
     plane.visible=flight<duration&&mood.value.y<.85;
     if(plane.visible){
       const x=direction>0?-110+flight*1920/duration:1782-flight*1920/duration;
-      plane.position.copy(atView(x/W,(alt-19*flight/duration)/H,depth));
+      plane.position.copy(outside?p(x,alt-19*flight/duration,depth):atView(x/W,(alt-19*flight/duration)/H,depth));
       plane.scale.setScalar(px(-26,60));plane.rotation.y=direction<0?Math.PI:0;
       const pulse=.72+.68*Math.exp(-Math.pow((flight%2.7)-.3,2)/.014);
       nav.forEach(n=>n.scale.setScalar(1.9*pulse));
@@ -739,11 +839,22 @@ function* citySteps(T, scene, {camera, referenceCamera = camera, glassZ = -.65, 
     meteor.visible=t<1.18&&mood.value.z+mood.value.y<.35;
     if(meteor.visible){
       const x=310+((Math.floor((elapsed+25)/33)*431)%770)+t*321;
-      meteor.position.copy(atView(x/W,(-15+t*80)/H,-39));
+      meteor.position.copy(outside?p(x,-15+t*80,-39):atView(x/W,(-15+t*80)/H,-39));
       meteor.scale.setScalar(px(-39,30));meteor.material.opacity=.83*Math.sin(Math.PI*t/1.18);
     }
   }
   beadUpdate(0,0);airRain(0);group.updateMatrixWorld(true);
-  return {group,update,fitWeather,setWeather,dispose(){lightMap.dispose();scene.remove(group);group.traverse(o=>{if(o.isInstancedMesh)o.dispose();});
+  let outside=false;
+  const trainX=(time,offset=0)=>((572+time*13.5+1340+offset)%2680)-1340;
+  function trainFocus(time,service){
+    if(service===undefined){
+      const first=trainX(time);
+      service=first>=-360&&first<980?0:1340;
+    }
+    const x=trainX(time,service);
+    v.set(x,14,0).applyMatrix4(rp).project(referenceCamera);
+    return {x:(1+v.x)*W/2,y:(1-v.y)*H/2,service};
+  }
+  return {group,update,fitWeather,setWeather,setPlace,trainFocus,stars,rebuildLight,dispose(){alternate?.dispose();lightMap.dispose();scene.remove(group);group.traverse(o=>{if(o.isInstancedMesh)o.dispose();});
     for(const g of geometries)g.dispose();for(const m of materials)m.dispose();}};
 }

@@ -3,7 +3,7 @@
 <style>
 *{box-sizing:border-box}html{color-scheme:light}body{margin:0;background:#f6f2e8;color:#182644;font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}main{max-width:780px;margin:auto}header,.console,.controls{padding:12px clamp(12px,3vw,25px)}header{border-bottom:1px solid #bec1bd;display:flex;align-items:baseline;gap:6px 16px;flex-wrap:wrap}.tag,.axis,.key,.counter{font:650 10px/1.5 ui-monospace,monospace;letter-spacing:.09em;text-transform:uppercase}.tag{color:#6d5d3b}h1{margin:0;font-size:clamp(19px,4vw,28px);line-height:1.15;letter-spacing:-.035em}.controls{display:grid;grid-template-columns:1.4fr 1fr;gap:8px 14px}.opts{width:100%;display:block;margin-top:3px;min-height:40px;padding:5px 7px;background:#fefff8;color:#182644;border:1px solid #84928d;border-radius:3px;font-weight:600;line-height:1.3;font-family:inherit;font-size:14px}.viewer{background:#152244;color:#f5f1dd}.tabs{display:flex;align-items:center;gap:4px;padding:4px 12px;border-bottom:1px solid #51627d}.tabs button,.step{min-height:40px;padding:6px 12px;border:1px solid transparent;border-radius:3px;font-weight:600;line-height:1.3;font-family:inherit;font-size:13px;cursor:pointer}.tabs button{color:#e2e9ee;background:none}.tabs button[aria-pressed=true]{color:#17264b;background:#e4c994}.tabs .axis{margin-left:auto;color:#b8c7d7;white-space:nowrap}svg{display:block;width:100%;height:auto;max-height:315px;background:#152244}.key{display:flex;flex-wrap:wrap;gap:6px 16px;margin:0;padding:4px 14px 8px;color:#d2dce5;letter-spacing:.035em}.key span:before{display:inline-block;content:"";width:.75em;height:.75em;background:#e7ba70;vertical-align:-.02em;margin-right:5px;border-radius:50%}.key span:last-child:before{border-radius:0;background:#fff1bd;transform:rotate(45deg)}.console{display:grid;grid-template-columns:1fr auto;align-items:center;gap:9px 12px;border-bottom:1px solid #c3c5bb}.console strong{display:block;font-size:16px}.console p{margin:2px 0 0;font-size:14px}.counter{color:#596e61}.step{background:#214c52;color:white;min-width:85px}.step:active{background:#173b40}.hint{margin:0;padding:8px 14px 11px;color:#4c5c62;font:12px/1.45 system-ui,sans-serif}button:focus-visible,select:focus-visible{outline:3px solid #e49a31;outline-offset:2px}.maptext{font:600 14px system-ui,sans-serif;fill:#e4e9e7;paint-order:stroke;stroke:#182541;stroke-width:3px;stroke-linejoin:round}.legend{font:550 12px ui-monospace,monospace;fill:#becedb}.micro{font:11px system-ui,sans-serif;fill:#cbd6de}@media(max-width:385px){.controls{grid-template-columns:minmax(0,1fr);gap:8px;padding:8px 12px}.controls label{min-width:0}.opts{font-size:14px;min-height:44px}.console{padding:9px}.tabs button{min-height:38px;padding:4px 9px}.tabs .axis{font-size:8px}.tag{font-size:9px}.hint{font-size:11px}.console p{font-size:13px}}@media(max-width:265px){.console{grid-template-columns:1fr}.step{justify-self:start}.tabs .axis{display:none}}
 @media(max-height:350px) and (min-width:480px){header,.controls{padding-top:7px;padding-bottom:7px}.controls{gap:6px 14px}.tabs{padding-top:2px;padding-bottom:2px}.console{padding-top:8px;padding-bottom:8px}}
-@media(max-height:350px) and (min-width:560px){
+@media(max-height:515px) and (min-width:560px){
  main{max-width:980px;display:grid;grid-template-columns:minmax(0,1.48fr) minmax(245px,1fr);grid-template-areas:"map head" "map controls" "map console" "hint hint";grid-template-rows:auto auto 1fr auto;align-items:start}
  header{grid-area:head;display:block;padding:5px 10px}header h1{font-size:19px}.tag{font-size:9px}
  .viewer{grid-area:map}.viewer svg{max-height:max(110px,calc(100dvh - 68px))}
@@ -11,10 +11,34 @@
  .console{grid-area:console;padding:5px 10px;gap:5px 8px}.console strong{font-size:14px}.console p{font-size:12px}
  .hint{grid-area:hint}.key{padding:4px 10px 6px}
 }
-</style><main><header><span class="tag">SMU Map / portfolio demo</span><h1>From room to room</h1></header>
+body{background:#111946;color:#faf6ec}
+header{border-color:#cbae72;align-items:center;justify-content:space-between}
+header h1{font-size:17px;letter-spacing:-.02em}
+#browse,dialog button{border:1px solid #ffffff45;border-radius:8px;background:#ffffff0d;color:inherit;cursor:pointer;padding:9px 11px;font:600 13px system-ui}
+dialog{background:#182154;border:1px solid #ffe8af66;color:#fff;border-radius:15px;width:min(92%,405px);padding:14px}
+dialog::backdrop{background:#060e2da8}
+dialog input{background:#fff9ec;color:#131939;border:0;border-radius:7px;padding:10px;width:100%;font:14px system-ui;margin:10px 0}
+dialog div{display:flex;align-items:center;justify-content:space-between}
+#results{display:grid;grid-template-columns:100%;gap:6px}
+#results button{text-align:left;display:flex;flex-direction:column;gap:3px}
+#results button:hover,#browse:hover{background:#ffffff25}
+#results small,.counter,.axis,.hint{color:#dfc692}
+.step,.tabs button[aria-pressed=true]{background:#f5e7c7;color:#141d47;border-radius:8px}
+.console{border-color:#ffffff35}
+.opts{border-radius:8px;color:white;background:#232d5d;border-color:#ffffff45;color-scheme:dark}
+.viewer,svg{background:#151e51}
+#drawing [data-key]{cursor:pointer}
+#drawing [data-key]:is(:hover,:focus-visible) polygon{fill:#dec482}
+@media(max-width:420px){.controls{grid-template-columns:1.2fr 1fr}.controls label{min-width:0}.opts{font-size:12px}.tabs .axis{display:none}}
+header small{display:block;color:#e3ca99;font-size:11px;letter-spacing:.03em;font-weight:500;margin-top:2px}
+@media(min-height:516px){.viewer svg{max-height:min(315px,calc(100dvh - 380px))}}
+@media(max-height:515px) and (min-width:560px){header{display:flex;gap:6px;align-items:center}header h1{font-size:14px}#browse{padding:6px}.viewer{align-self:center}}
+@media(max-width:559px){.controls,header,.console{padding-block:8px}.viewer svg{max-height:max(100px,calc(100dvh - 355px))}}
+</style><main><header><h1>SMU Interactive Map <small>Fictional campus</small></h1><button id="browse">Find a room</button></header>
 <section class="controls" aria-label="Route and building"><label><span class="axis">Destination</span><select id="to" class="opts"><option value="fern">Fern · Reading room</option><option value="iris">Iris · Design lab</option></select></label><label><span class="axis">Inspect building</span><select id="site" class="opts"><option value="atlas">Atlas Hall</option><option value="fern">Fern Library</option><option value="iris">Iris Centre</option></select></label></section>
-<section class="viewer" aria-label="Schematic"><div class="tabs" role="group" aria-label="Map scale and floor"><button type="button" data-mode="campus">Campus</button><button type="button" data-mode="1">L1</button><button type="button" data-mode="2">L2</button><span class="axis" id="plate"></span></div><svg id="drawing" role="img" viewBox="0 0 480 206" aria-label="Fictional campus route"></svg><p class="key"><span>Start</span><span>Destination</span></p></section>
-<section class="console"><div role="status" aria-live="polite" aria-atomic="true"><span class="counter" id="count"></span><strong id="caption"></strong><p id="detail"></p></div><button type="button" class="step" id="next"></button></section><p class="hint">Illustrative demo with fictional buildings and rooms. Not an official map or navigation service.</p></main>
+<section class="viewer" aria-label="Schematic"><div class="tabs" role="group" aria-label="Map scale and floor"><button type="button" data-mode="campus">Campus</button><button type="button" data-mode="1">L1</button><button type="button" data-mode="2">L2</button><span class="axis" id="plate"></span></div><svg id="drawing" role="group" viewBox="0 0 480 206" aria-label="Fictional campus route"></svg><p class="key"><span>Start</span><span>Destination</span></p></section>
+<section class="console"><div role="status" aria-live="polite" aria-atomic="true"><span class="counter" id="count"></span><strong id="caption"></strong><p id="detail"></p></div><button type="button" class="step" id="next"></button></section><p class="hint">Illustrative demo with fictional buildings and rooms. Not an official map or navigation service.</p></main><dialog id="directory" aria-label="Building directory"><div><strong>Buildings &amp; rooms</strong><button id="dismiss">Close</button></div>
+<input type="search" id="query" placeholder="Search sample buildings and rooms" aria-label="Search buildings and rooms"><div id="results"></div></dialog>
 <script>
 'use strict';
 const $=s=>document.querySelector(s),nodes={a:[91,122],j:[168,122],k:[212,89],t:[287,89],f:[359,61],i:[356,151],s:[234,165]},edges=[['a','j'],['j','k'],['k','t'],['t','f'],['t','i'],['j','s'],['s','i']],buildings={atlas:{name:'Atlas Hall',x:81,y:86,w:68,h:41},fern:{name:'Fern Library',x:352,y:37,w:76,h:38},iris:{name:'Iris Centre',x:355,y:126,w:74,h:39}};
@@ -26,8 +50,8 @@ const line=(p,color='#e9bd74',w=4,dash='')=>'<polyline points="'+p.map(q=>q.join
 const mark=(p,end)=>end?'<path d="M'+p[0]+' '+(p[1]-6)+'l6 6-6 6-6-6z" fill="#fff1bd" stroke="#24334b" stroke-width="2"/>':'<circle cx="'+p[0]+'" cy="'+p[1]+'" r="5.5" fill="#e7ba70" stroke="#273851" stroke-width="2"/>';
 // Shortest paths across an intentionally invented network, independent of the campus dataset.
 function path(to){const dist={a:0},prev={},left=new Set(Object.keys(nodes));while(left.size){const u=[...left].sort((x,y)=>(dist[x]??Infinity)-(dist[y]??Infinity))[0];left.delete(u);if(u===to)break;for(const [x,y] of edges){const v=x===u?y:y===u?x:null;if(!v||!left.has(v))continue;const a=nodes[u],b=nodes[v],cost=dist[u]+Math.hypot(a[0]-b[0],a[1]-b[1]);if(cost<(dist[v]??Infinity)){dist[v]=cost;prev[v]=u}}}const out=[to];while(out[0]!=='a')out.unshift(prev[out[0]]);return out.map(n=>nodes[n])}
-function building(key,b){const {x,y,w,h}=b,skew=17,depth=12,top=[[x-w/2,y],[x-w/2+skew,y-h/2],[x+w/2,y-h/2+3],[x+w/2-skew,y+3]];return '<g fill="#567483" stroke="#a6bdc3" stroke-width="1.5"><polygon points="'+top.map(p=>p.join(',')).join(' ')+'"/><path d="M'+top[0].join(' ')+'v'+depth+'l'+(w-skew)+' 3v-'+depth+'M'+top[3].join(' ')+'v'+depth+'l'+skew+' '+(-h/2)+'v-'+depth+'" fill="#3e5a72"/></g>'+text(x,y-24,b.name,'maptext','middle')}
-function campus(dest){const p=path(dest.node);return defs+edges.map(([a,b])=>line([nodes[a],nodes[b]],'#60788d',2,'3 5')).join('')+Object.entries(buildings).map(([k,b])=>building(k,b)).join('')+line(p)+mark(p[0],false)+mark(p.at(-1),true)+text(16,190,'STUDY CAMPUS   /   3 BUILDINGS','legend')+text(463,22,'N ↑','legend','end')}
+function building(key,b){const {x,y,w,h}=b,skew=17,depth=12,top=[[x-w/2,y],[x-w/2+skew,y-h/2],[x+w/2,y-h/2+3],[x+w/2-skew,y+3]];return '<g fill="#ae925b" stroke="#f2d596" stroke-width="1.5"><polygon points="'+top.map(p=>p.join(',')).join(' ')+'"/><path d="M'+top[0].join(' ')+'v'+depth+'l'+(w-skew)+' 3v-'+depth+'M'+top[3].join(' ')+'v'+depth+'l'+skew+' '+(-h/2)+'v-'+depth+'" fill="#6c583c"/></g>'+text(x,y-24,b.name,'maptext','middle')}
+function campus(dest){const p=path(dest.node);return defs+edges.map(([a,b])=>line([nodes[a],nodes[b]],'#60788d',2,'3 5')).join('')+Object.entries(buildings).map(([k,b])=>'<g data-key="'+k+'" tabindex="0" role="button" aria-label="Inspect '+b.name+'">'+building(k,b)+'</g>').join('')+line(p)+mark(p[0],false)+mark(p.at(-1),true)+text(16,190,'STUDY CAMPUS   /   3 BUILDINGS','legend')+text(463,22,'N ↑','legend','end')}
 function floorView(id,f,dest){const b=buildings[id];const isStart=id==='atlas'&&f===2,isGoal=id===$('#to').value&&f===dest.floor;const x=id==='iris'?310:id==='fern'?250:121;let d=defs+'<path d="M60 39h356v110h-65v16H60z" fill="#263f57" stroke="#91afbc" stroke-width="2"/>';for(let j=0;j<5;j++){const xx=70+j*66;d+='<path d="M'+xx+' 48h53v37h-16m-18 0h-19z" fill="#446076" stroke="#a0b4bf"/>';}d+='<path d="M70 124h208v29H70zm273 0h55v14h-55z" fill="#344f65" stroke="#8aa5b5"/>'+text(78,144,'SHARED SPACE','micro')+text(365,103,'LIFT','micro','middle');
 if(isStart){const p=[[121,67],[121,105],[365,105]];d+=line(p)+mark(p[0],false)+text(105,29,'Start · Studio 2','maptext');}
 else if(isGoal){const p=[[f===1?64:365,105],[x,105],[x,67]];d+=line(p)+mark(p.at(-1),true)+text(x,29,dest.room,'maptext','middle');}
@@ -38,4 +62,34 @@ function repaint(){const key=$('#to').value,z=journey[key],b=buildings[scene],en
 const captions=['Leave Atlas Hall','Cross the campus','Find the room'],copy=['From Studio 2, take the lift down to the campus level.','Follow the highlighted path from Atlas Hall to '+end.name+'.','Arrive at '+end.name+' on level '+z.floor+' for the '+z.room.toLowerCase()+'.'];
 $('#count').textContent=progress<0?(mode==='campus'?'Route preview':'Floor explorer'):'Leg '+(progress+1)+' of 3';$('#caption').textContent=progress<0?(mode==='campus'?'Atlas Hall → '+end.name:b.name+' · Level '+mode):captions[progress];$('#detail').textContent=progress<0?(mode==='campus'?'Start in Studio 2. Follow the trip across three views.':'Inspect either floor, or follow the route from the start.'):copy[progress];$('#next').textContent=['Follow route','Next leg →','Next leg →','Start over'][progress+1];}
 $('#to').onchange=()=>{mode='campus';scene='atlas';progress=-1;repaint()};$('#site').onchange=()=>{scene=$('#site').value;progress=-1;mode=String(scene==='atlas'?2:scene===$('#to').value?journey[scene].floor:1);repaint()};document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;progress=-1;repaint()});$('#next').onclick=()=>{progress=progress===2?-1:progress+1;scene=progress===2?$('#to').value:'atlas';mode=progress===0?'2':progress===2?String(journey[$('#to').value].floor):'campus';repaint()};repaint();
+function inspect(key){
+ if(journey[key])$('#to').value=key;
+ $('#site').value=key;$('#site').onchange();
+}
+$('#drawing').onclick=e=>{
+ const b=e.target.closest('[data-key]');if(b)inspect(b.dataset.key);
+};
+$('#drawing').onkeydown=e=>{
+ if((e.key==='Enter'||e.key===' ')&&e.target.dataset.key){
+  e.preventDefault();inspect(e.target.dataset.key);document.querySelector('[data-mode][aria-pressed=true]').focus();
+ }
+};
+function directory(){
+ const results=$('#results'),q=$('#query').value.trim().toLowerCase();
+ results.replaceChildren();
+ for(const [key,building] of Object.entries(buildings)){
+  const room=journey[key]||{room:'Studio 2',floor:2};
+  const label=building.name+' · L'+room.floor;
+  if(!(label+' '+room.room).toLowerCase().includes(q))continue;
+  const b=document.createElement('button');
+  b.innerHTML=room.room+'<small>'+label+(key==='atlas'?' · Start':' · Set destination')+'</small>';
+  b.onclick=()=>{$('#directory').close();inspect(key)};
+  results.append(b);
+ }
+ if(!results.children.length)results.textContent='No matching sample rooms';
+}
+$('#browse').onclick=()=>{$('#query').value='';directory();$('#directory').showModal();$('#query').focus()};
+$('#dismiss').onclick=()=>$('#directory').close();
+$('#query').oninput=directory;
+$('#query').onkeydown=e=>{if(e.key==='Enter')$('#results button')?.click()};
 </script></html>
