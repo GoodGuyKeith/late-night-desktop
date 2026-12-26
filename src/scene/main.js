@@ -1,4 +1,4 @@
-import {outsideView} from './outside.js?v=guide2';
+import {outsideView} from './outside.js?v=outside4';
 import {pause} from './construction.js';
 import {nextFrame} from './frame-pacing.js';
 import {makeCase,controlCase} from './watch-box.js?v=pickup1';

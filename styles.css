@@ -319,7 +319,7 @@ body.looking-out #desk{opacity:0;pointer-events:none}
 /* The seventh desktop launcher sits beneath, not in place of, the original six. */
 .desktop-screen:not(.two-rows):not(.one-row):not(.single-pane) #files button:nth-child(7){position:absolute;top:103%;left:0;width:50%}
 .desktop-screen:is(.two-rows,.single-pane) #files{grid-template-columns:repeat(4,minmax(0,1fr))}
-.desktop-screen.one-row #files{grid-template-columns:repeat(7,minmax(0,1fr))}
+.desktop-screen.one-row #files{grid-template-columns:repeat(8,minmax(0,1fr))}
 .desktop-screen .file-window:not(.is-readme) .paper.terminal-stage{padding:0;min-height:0;overflow:auto;background:#14211e}
 
 :is(.casebook,.profile-record) :is(a,button,summary):focus-visible{outline:2px solid #345d93;outline-offset:2px}
@@ -392,7 +392,7 @@ body.looking-out #desk{opacity:0;pointer-events:none}
  grid-template:repeat(2,minmax(45px,auto))/repeat(4,minmax(0,1fr));
 }
 .desktop-screen.one-row #files{
- left:1%;width:82%;grid-template: minmax(44px,auto)/repeat(7,minmax(0,1fr));
+ left:1%;width:82%;grid-template: minmax(44px,auto)/repeat(8,minmax(0,1fr));
 }
 .desktop-screen.one-row #files button:nth-child(n){
  font-size:clamp(9px,1.65cqw,11px);
@@ -479,40 +479,47 @@ html[data-weather=storm] body:not(.physical-room-on) #study-scene{filter:brightn
  font:500 14px/1.35 var(--desk-chrome-face);color:#fafbff
 }
 :is(#city-view,#weather-panel,#sleep-view)[data-solid=true]{--panel:var(--surface)}
-#city-view{--bar:calc(48px + env(safe-area-inset-top))}
+#city-view{--bar:calc(42px + env(safe-area-inset-top))}
 #city-view button{
- min-height:38px;padding:0 11px;border:0;border-radius:8px;font:inherit;color:inherit;background:none;white-space:nowrap
+ min-height:32px;padding:0 9px;border:0;border-radius:6px;font:inherit;color:inherit;background:none;white-space:nowrap
 }
 #city-view button:is(:hover,:active,[aria-expanded=true]),#city-view:has(#weather-panel:popover-open) #city-weather{background:#ffffff21}
 #city-view button:focus-visible,#weather-panel button:focus-visible{outline:2px solid #a1ccff;outline-offset:-2px}
 #city-view svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.75}
 .outside-bar{
- position:absolute;inset:0 0 auto;height:var(--bar);cursor:default;
- display:grid;grid-template-columns:1fr auto 1fr;align-items:center;
+ position:absolute;inset:0 0 auto;min-height:var(--bar);cursor:default;
+ display:flex;align-items:center;gap:4px;
  padding:env(safe-area-inset-top) max(9px,env(safe-area-inset-right)) 0 max(9px,env(safe-area-inset-left));
- border-bottom:1px solid #ffffff30;background:color-mix(in srgb,var(--surface) 77%,transparent);
- backdrop-filter:blur(24px) saturate(155%);box-shadow:0 2px 8px #07102325
+ background:linear-gradient(color-mix(in srgb,var(--tint) 87%,transparent),color-mix(in srgb,var(--surface) 93%,transparent));
+ box-shadow:0 1px 0 #acccff30,0 3px 14px #03091544;backdrop-filter:blur(22px) saturate(150%)
 }
 [data-solid=true] .outside-bar{background:var(--surface)}
-#back-inside{justify-self:start}
-#city-weather{grid-column:3;justify-self:end}
+#city-view #back-inside{font-weight:650}
+#city-weather{margin-left:auto}
+#city-view .outside-bar svg{width:17px;height:17px;flex:none}
+#city-view .outside-bar button:not(#place-trigger){display:inline-flex;align-items:center;justify-content:center;gap:6px}
+#city-view .outside-bar #place-trigger{margin-left:6px;padding-inline:10px;align-items:center}
+#city-view #back-inside{position:relative}
+#back-inside:after,.look-tools [data-look=in]:after,.look-tools [data-look=train]:after{
+ content:"";position:absolute;right:-6px;top:22%;height:56%;width:1px;background:#ffffff35
+}
 #city-view #place-trigger,.look-tools{display:none}
 .physical-room-on #city-view #place-trigger{display:flex;gap:8px;font-weight:600}
 #place-trigger svg:last-child{width:16px;opacity:.8}
 #place-trigger[aria-expanded=true] svg:last-child{transform:rotate(180deg)}
-#place-menu,#weather-panel,.look-tools,#sleep-view #wake{
+#place-menu,#weather-panel,#sleep-view #wake{
  background:var(--panel);backdrop-filter:blur(26px) saturate(155%);
  border:1px solid #ffffff40;border-radius:14px;box-shadow:var(--panel-shadow);color:inherit
 }
 #place-menu{
- position:fixed;inset:calc(var(--bar) + 5px) 0 auto;margin:0 auto;cursor:default;
+ position:fixed;inset:calc(var(--bar) + 4px) auto auto max(145px,env(safe-area-inset-left));margin:0;cursor:default;
  width:min(262px,100vw - 16px);max-height:calc(100dvh - var(--bar) - 12px);overflow:auto;
  padding:5px;touch-action:pan-y
 }
 #city-view #place-menu button{display:grid;grid-template-columns:23px 1fr 18px;width:100%;text-align:left;gap:8px;padding:0 10px}
 #place-menu button[aria-checked=false] svg:last-child{visibility:hidden}
 #place-menu button svg:first-child{color:var(--details)}
-#city-view #place-menu button:hover,#city-view #place-menu:not(:has(button:hover)) button:focus-visible,
+#city-view #place-menu:not(:has(button:focus-visible)) button:hover,#city-view #place-menu button:focus-visible,
 #city-view .look-tools button[aria-pressed=true],#weather-panel .weather-choices button[aria-pressed=true]{background:var(--selection);color:white;outline:none}
 #place-menu button:is(:focus-visible,:hover) svg:first-child{color:inherit}
 #weather-panel{color:#fafbff;font-size:13px;cursor:default}
@@ -522,49 +529,48 @@ html[data-weather=storm] body:not(.physical-room-on) #study-scene{filter:brightn
 #sleep-view #wake:hover{background:var(--tint)}
 .physical-room-on #city-view{cursor:grab;touch-action:none;user-select:none}
 .physical-room-on #city-view.dragging{cursor:grabbing}
-.physical-room-on .look-tools{
- position:absolute;left:50%;transform:translateX(-50%);bottom:max(18px,env(safe-area-inset-bottom));
- display:flex;align-items:center;cursor:default;padding:5px;font-size:13px
-}
-#city-view .look-tools button{min-width:40px;font-size:20px;padding:0 11px;position:relative}
-.look-tools b{font:500 13px var(--desk-chrome-face)}
-.look-tools output{text-align:center;font-variant-numeric:tabular-nums;width:35px}
-.look-tools [data-look=event]{margin-right:10px}
-.look-tools [data-look=reset]{margin-right:10px}
-.look-tools :is([data-look=event],[data-look=reset]):after{
- content:"";position:absolute;right:-6px;top:21%;height:58%;width:1px;background:#ffffff38
-}
+.physical-room-on .look-tools{display:flex;align-items:center;gap:2px;margin-left:auto}
+#city-view .look-tools button{min-width:32px;position:relative;font-size:18px}
+#city-view .look-tools b{font:500 13px/1.25 var(--desk-chrome-face)}
+.look-tools output{text-align:center;font-size:13px;font-variant-numeric:tabular-nums;min-width:36px}
+.look-tools [data-look=train]{margin-right:10px}
+.look-tools [data-look=in]{margin-right:6px}
+.physical-room-on .outside-bar #city-weather{margin-left:2px}
 .look-tools small{
- position:absolute;bottom:calc(100% + 9px);left:50%;transform:translateX(-50%);white-space:nowrap;
- font-size:12px;border-radius:8px;background:var(--panel);padding:6px 11px;border:1px solid #fff2;box-shadow:0 2px 8px #0002
+ position:absolute;top:calc(100% + 9px);left:50%;transform:translateX(-50%);width:max-content;max-width:95vw;
+ font:500 12px/1.4 var(--desk-chrome-face);color:white;text-shadow:0 1px 3px #000,0 0 6px #000c;
+ pointer-events:none;display:none
 }
-.explored .look-tools small{display:none}
-.look-tools small.notice{display:block;font-size:13px}
+.look-tools small.notice{display:block;background:var(--panel);padding:5px 12px;border-radius:7px}
 .settings-window [data-outside-place]{max-width:100%;color-scheme:dark}
 @media(pointer:coarse){
- #city-view button{min-height:44px}
+ #city-view{--bar:calc(48px + env(safe-area-inset-top))}
+ #city-view .outside-bar button,#city-view #place-menu button{min-height:44px}
  #city-view .look-tools button{min-width:44px}
 }
-@media(max-width:565px){
- #back-inside span,.look-tools [data-look=train] b{display:none}
- #city-view #back-inside{padding:0;width:44px}
- .outside-bar{font-size:13px;padding-inline:4px}
- #city-view #city-weather{gap:4px;padding:0 5px}
- #city-weather span{font-size:13px}
- #city-view #place-trigger{padding:0 5px;gap:4px}
- #city-view .look-tools button{padding:0 7px}
- .look-tools output{width:30px}
+@media(max-width:1040px){
+ #city-view .look-tools [data-look=clock] b,#back-inside span{display:none}
+ #city-view #back-inside{width:44px;padding:0}
+ #place-menu{left:62px}
 }
-@media(max-width:395px){
- .look-tools b{display:none}
- .look-tools [data-look=event],.look-tools [data-look=reset]{margin-right:6px}
- .look-tools :is([data-look=event],[data-look=reset]):after{right:-4px}
+@media(max-width:860px){
+ #city-view .look-tools b{display:none}
+}
+@media(max-width:690px){
+ .outside-bar{flex-wrap:wrap;justify-content:space-between;gap:0;padding-inline:4px;font-size:13px}
+ #city-view .outside-bar #place-trigger{margin:0;padding:0 4px;gap:4px}
+ #city-view #city-weather{padding:0 5px;gap:4px}
+ #city-weather span{font-size:13px}
+ #back-inside:after,.look-tools [data-look=in]:after{display:none}
+ #place-menu{left:50%;transform:translateX(-50%);top:var(--bar)}
+ .physical-room-on .look-tools{order:5;width:100%;border-top:1px solid #ffffff20;justify-content:center;padding-block:2px}
+ #city-view .look-tools button{min-width:40px;padding-inline:7px}
+ .look-tools [data-look=in]{margin-right:0}
+ .look-tools output{min-width:32px}
 }
 @media(max-width:358px){
  #city-view #place-trigger .place-icon{display:none}
- #city-view .look-tools button{min-width:39px}
 }
 @media(max-height:450px){
- .look-tools small{display:none}
- .physical-room-on .look-tools{bottom:max(6px,env(safe-area-inset-bottom))}
+ .desk-hints #city-view .look-tools small:not(.notice){visibility:hidden}
 }

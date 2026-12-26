@@ -2,10 +2,46 @@
 // Local editorial material. The embedded studies illustrate a decision, not a shipped screen.
 const casebook=(()=>{
  const profiles=[
-  {id:'notes',title:'Alveo',category:'Interface design',status:'Local-first iPad app',role:'Solo build with Codex · SwiftUI / PencilKit',lead:'Find a page without moving the page you’re writing on.',problem:'A second sidebar makes a deep folder easier to browse, but takes space away from the note. I wanted to keep the writing surface still.',choice:'Opening the library covers the left edge of the paper, but the page stays still. Pinning the library gives the folders their own space without changing the writing zoom. Both modes keep the navigation inside one sidebar.',result:'Alveo supports nested folders, a pinnable library and side-by-side PDF annotation. Each pane keeps its own scroll and zoom. Compare the two iPad views to see what stays fixed when the library opens.'},
-  {id:'map',title:'SMU Interactive Map',category:'Campus wayfinding',status:'Independent campus map project',role:'Solo build with Codex · Next.js / MapLibre / Three.js',lead:'The building is only half the trip.',problem:'Knowing which building to go to doesn’t tell you which floor to look on or how to find the room. Switching maps midway breaks the directions just when you need them most.',choice:'I connected a 3D campus map with searchable floor maps, so a route can begin in one room, cross campus and continue inside the next building.',result:'The source includes nine campus buildings and eight indoor maps. The browser demo uses a fictional route to show how indoor and outdoor segments fit together; it is not an official route or a surveyed floor plan.'},
-  {id:'hang',title:'HangOut w Me',category:'Coordination tools',status:'Scheduling prototype',role:'React / TypeScript, Workers / D1',lead:'Find a time without counting chat replies.',problem:'A group chat collects everyone’s replies, but deciding on a time still means comparing them by hand. A simple yes or no also hides the difference between a good slot and a fallback.',choice:'The prototype gives each block three states: Free, If needed and Busy. A shared heatmap shows where those preferences overlap, without making the host read every reply.',result:'The host can choose an overlapping time and export a calendar invitation. The demo uses sample responses so you can change one person’s availability and see the group’s options change.'},
-  {id:'desk',title:'Desk 01',category:'Creative development',status:'Working prototype',role:'Portfolio prototype with Codex and Astra',lead:'An explorable room that still works as a portfolio.',problem:'A portfolio hidden inside a 3D scene can be fun to discover and slow to read. The work needs to stay reachable either way.',choice:'The room uses one perspective camera. The monitor uses real HTML for its windows and text. Expanding the desk gives the same HTML case files more room.',result:'This page is the working prototype. Open Projects to read the cases, expand the monitor for a closer look, or stay at the desk to type in TextEdit and play the arcade cartridges.'}
+  {
+   id:'notes',title:'Alveo',category:'Interface design',status:'iPad app',role:'Solo build with Codex · SwiftUI / PencilKit',
+   lead:'I built Alveo so I could keep a PDF open beside my handwritten notes and zoom in on either page independently.',
+   heading:'Where the pencil lands',
+   story:'In the Wave Mechanics note, the library covers the start of the line about de Broglie. I left the text where it was. Shrinking the page to fit the sidebar would move every word, including the one under my pencil.',
+   detail:'Hide the library and the missing words come back into view. The end of the line stays in exactly the same place.',
+   follow:'When I need the folders to stay open',
+   tradeoff:'Covering the margin is fine for a quick look. It gets in the way when I’m switching between notes. Pinning the library gives it a column of its own and keeps the page at the same zoom.',
+   action:'Compare the two iPad screenshots'
+  },
+  {
+   id:'map',title:'SMU Interactive Map',category:'Campus wayfinding',status:'Independent project',role:'Solo build with Codex · Next.js / MapLibre / Three.js',
+   lead:'I connected eight indoor maps to the SMU campus map so you can look up a classroom before you reach the building.',
+   heading:'Choosing an entrance',
+   story:'The closest door can leave you at the wrong end of a long corridor. I rank entrances by the total walking time, including the stretch from the door to the classroom.',
+   detail:'If you ask for a step-free route, the map rules out inaccessible entrances before it compares times.',
+   follow:'Where the estimate can be wrong',
+   tradeoff:'The outdoor leg uses straight-line distance. If a fence forces a detour, the walk can take longer than the estimate. Inside, the router has a floor plan to work with and can trace a path around walls and rooms.',
+   action:'View the illustrative route example'
+  },
+  {
+   id:'hang',title:'HangOut w Me',category:'Coordination tools',status:'Scheduling prototype',role:'React / TypeScript · Cloudflare Workers / D1',
+   lead:'In HangOut, friends can mark a dinner time as free, busy or “if needed”. I wanted the host to see who would have to change plans.',
+   heading:'Why Wednesday came first',
+   story:'In this sample poll, three people were free on Tuesday. Only two were free on Wednesday, but the other two could make it if needed.',
+   detail:'I gave a small bonus to times when everyone could come. The host can still see that two people would have to change plans.',
+   follow:'How the poll ranks dinner times',
+   tradeoff:'I count a firm yes as 2 points and “if needed” as 1.1. Tuesday gets 6 points. Wednesday gets 4 for the two yeses, 2.2 for the two maybes and 0.8 for including everyone. That makes 7. Both get the same dinner bonus.',
+   action:'Change a reply in the sample poll'
+  },
+  {
+   id:'desk',title:'Desk 01',category:'Creative development',status:'Working portfolio',role:'HTML / WebGL · Built with Codex and Astra',
+   lead:'The monitor in this room is a web page. You can select text, resize a window or type in a file while the scene keeps running.',
+   heading:'Fitting a web page inside a 3D monitor',
+   story:'I draw the desk in WebGL and position the HTML desktop over the screen. Both use the same rectangle. When the browser changes size, I adjust the camera so the monitor frame still lines up with the page.',
+   detail:'Expand the monitor with a file open. The window gets more space, and the same document stays open.',
+   follow:'Why the dots moved',
+   tradeoff:'The blue dots beside the filenames slipped into the next column when a name wrapped. Reserving space for them made “readme.txt” break across two lines. I moved each dot into the icon drawing so it travels with the icon and leaves the whole label free.',
+   action:'Open making-of.txt'
+  }
  ];
  const milestones=[
   ['Education','Aug 2026 – present','Singapore Management University','BSc in Information Systems · FinTech track','Bachelor of Science in Information Systems, with a focus on FinTech.'],
@@ -22,17 +58,26 @@ const casebook=(()=>{
  map:'<path fill="#213d49" d="M0 0h280v130H0z"/><g stroke="#46616b" fill="none"><path d="M-20 100L151 0m-94 140L263 18M-1 52l168 93m-91-155l203 110M159-10l125 68"/></g><g stroke="#b4cfc2" fill="#426971"><path d="M20 63l37-19 38 17-38 20zm0 0v15l37 19V81m0 16l38-21V61"/><path d="M115 33l34-17 32 14-33 18zm0 0v18l33 16V48m0 19l33-19V30"/><path d="M183 80l42-22 36 17-43 22zm0 0v13l35 18V97m0 14l43-23V75"/></g><path d="M58 62l39 22 48-26 29 15 25-14 25 15" fill="none" stroke="#f0b775" stroke-width="4"/><circle cx="58" cy="62" r="5" fill="#ffe5ad"/><rect x="220" y="70" width="9" height="9" fill="#ffe5ad"/>',
  hang:'<path fill="#eadac2" d="M0 0h280v130H0z"/><g transform="translate(31 15) rotate(2 100 50)"><rect x="4" y="5" width="209" height="98" fill="#bfa78b"/><rect width="209" height="98" fill="#fbf1de"/><path d="M13 12h62m-62 4h36" stroke="#876c52"/><g transform="translate(18 25)">'+Array.from({length:24},(_,i)=>'<rect x="'+((i%8)*22)+'" y="'+(Math.floor(i/8)*19)+'" width="19" height="16" fill="'+(i%8===5?'#477362':['#e3c299','#aec2a3','#e0dbbf','#73957b'][(i*7+Math.floor(i/8))%4])+'"/>').join('')+'</g><path d="M123 20q14-6 29 0l-1 61q-14 8-28-1z" stroke="#a75742" stroke-width="3" fill="none"/><path d="M155 82q16 5 26-2" stroke="#a75742" fill="none"/></g>'};
  // Register only verified local demos and captures; navigation is never derived from user input.
+ const captures=[
+  ['PDF selection','alveo-05.png','Selecting a region of a physics PDF with the selection tool.'],
+  ['Writing','project-alveo-editor.webp','Wave Mechanics with the writing tools visible.'],
+  ['Library','project-alveo-library.webp','Library overlay on the left of the same page.'],
+  ['Selection tools','alveo-03.png','Selection tool settings over a handwritten note workspace.'],
+  ['Dark mode','alveo-06.png','Wave Mechanics in the dark workspace.'],
+  ['Paper settings','alveo-01.png','Dotted paper with note and input settings open.'],
+  ['Folders','alveo-04.png','Browsing a notebook folder.'],
+  ['Continuous canvas','alveo-07.png','Light continuous canvas with the toolbar.']
+ ].map(([label,file,alt])=>({label,image:'./desktop-assets/'+file,alt}));
  const demos=Object.freeze({
-  hang:{name:'HangOut w Me',url:'./demos/hangout.html?v=study4',image:'./desktop-assets/project-hangout-heatmap.webp',alt:'HangOut’s original heatmap showing four sample responses across four December dates.',short:'Original app capture',caption:'Original React app rendered locally with four fictional participants.',hint:'Sample poll with the original ranking rules. Choose My Times, mark Tuesday dinner Free for Maya, then compare the top three.'},
-  map:{name:'SMU Interactive Map',url:'./demos/map.html?v=study4',image:'./desktop-assets/project-map-campus.webp',alt:'Original SMU Interactive Map homepage showing a campus overview and building outlines.',short:'Original map homepage',caption:'Original homepage rendered locally from the project source.',attribution:true,hint:'Fictional route study. Use Find a room, then follow the route from the upstairs studio.'},
-  notes:{name:'Alveo',url:'./demos/alveo.html?v=study4',image:'./desktop-assets/project-alveo-library.webp',second:'./desktop-assets/project-alveo-editor.webp',alt:'Native Alveo on iPad with the library open over a Wave Mechanics note.',secondAlt:'The same native iPad editor with its library closed.',short:'Native iPad capture',caption:'iPad Simulator · native app with sample study notes.',hint:'Browser study, not the native app. Open Library to search or create a note. On wide screens, pin it while you draw.'},
+  hang:{name:'HangOut w Me',url:'./demos/hangout.html?v=pages1',image:'./desktop-assets/project-hangout-heatmap.webp',alt:'HangOut’s original heatmap showing four sample responses across four December dates.',short:'Original app capture',caption:'Dinner poll with four sample replies.',hint:'Sample poll with the original ranking rules. Choose My Times, mark Tuesday dinner Free for Maya, then compare the top three.'},
+  map:{illustrative:true,name:'SMU Interactive Map',url:'./demos/map.html?v=study4',image:'./desktop-assets/project-map-campus.webp',alt:'Original SMU Interactive Map homepage showing a campus overview and building outlines.',short:'Original map homepage',caption:'Original homepage rendered locally from the project source.',attribution:true,hint:'Fictional route study. Use Find a room, then follow the route from the upstairs studio.'},
+  notes:{name:'Alveo',url:'./demos/alveo.html?v=pages1',image:captures[0].image,second:captures[1].image,alt:captures[0].alt,secondAlt:captures[1].alt,short:'Native iPad capture',caption:'Alveo on iPad. Select a view to inspect the original capture.',hint:'Browser study, not the native app. Open Library to search or create a note. On wide screens, pin it while you draw.'},
  });
- const lenses={notes:'Designing the writing surface',map:'Joining two scales of navigation',hang:'Making group availability legible'};
- function cta(id){const d=demos[id];return d?'<a class="demo-link" data-demo="'+id+'" href="'+d.url+'" target="_blank" rel="noopener noreferrer">Try demo <span aria-hidden="true">↗</span><span class="sr-only">: '+d.name+'</span></a>':''}
+ function cta(id){const d=demos[id];return d?'<a class="demo-link" data-demo="'+id+'" href="'+d.url+'" target="_blank" rel="noopener noreferrer">Open browser example <span aria-hidden="true">↗</span><span class="sr-only">: '+d.name+'</span></a>':''}
  function credit(d){return d.attribution?' · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a>':''}
  function productShot(id){
   const d=demos[id];if(!d||!d.image)return '';
-  return '<figure class="product-shot" data-product="'+id+'"><a href="'+d.image+'" target="_blank" rel="noopener noreferrer" aria-label="View full-size '+d.name+' capture"><img loading="lazy" src="'+d.image+'" alt="'+d.alt+'"></a><figcaption>'+d.caption+credit(d)+'</figcaption>'+(d.second?'<div class="shot-options" role="group" aria-label="Compare native app views"><button type="button" data-shot="first" aria-pressed="true">Library open</button><button type="button" data-shot="second" aria-pressed="false">Writing view</button></div>':'')+'</figure>';
+  return '<figure class="product-shot" data-product="'+id+'"><a href="'+d.image+'" target="_blank" rel="noopener noreferrer" aria-label="View full-size '+d.name+' capture"><img loading="lazy" src="'+d.image+'" alt="'+d.alt+'"></a><figcaption>'+d.caption+credit(d)+'</figcaption>'+(d.second?'<div class="shot-options" role="group" aria-label="Alveo views">'+captures.map((c,i)=>'<button type="button" data-shot="'+(i===0?'first':i===1?'second':i)+'" aria-pressed="'+(!i)+'">'+c.label+'</button>').join('')+'</div>':'')+'</figure>';
  }
  const exhibitLabel={notes:'Interface study',map:'Illustrative map',hang:'Sample heatmap'};
  function exhibit(id){const d=demos[id];if(d?.image)return '<span class="gallery-art product-art"><img loading="lazy" src="'+d.image+'" alt="'+d.alt+'"><span>'+d.short+'</span></span>';return '<span class="gallery-art art-'+id+'"><svg aria-hidden="true" focusable="false" viewBox="0 0 280 130">'+marks[id]+'</svg><span>'+exhibitLabel[id]+'</span></span>'}
@@ -40,36 +85,35 @@ const casebook=(()=>{
   return '<section class="work-gallery"><header><small>PORTFOLIO / 01–03</small><h2>Selected projects</h2></header><div class="work-spread">'+profiles.slice(0,3).map((p,i)=>'<article class="gallery-entry entry-'+p.id+'"><button class="exhibit exhibit-'+p.id+'" data-case="'+p.id+'" aria-label="Open '+p.title+' case file">'+exhibit(p.id)+'<span class="exhibit-copy"><small>0'+(i+1)+' / '+p.category+'</small><strong>'+p.title+'</strong><em>'+p.lead+'</em><span class="exhibit-credit">'+({notes:'Solo · iPad app',map:'Solo · campus map',hang:'Group scheduling prototype'})[p.id]+'</span><span class="open-case">Open case →</span></span></button><div class="gallery-actions">'+cta(p.id)+(demos[p.id]?.attribution?'<span class="gallery-credit">'+credit(demos[p.id]).slice(3)+'</span>':'')+'</div></article>').join('')+'</div><button class="desk-credit" data-case="desk">Behind this desk <span>Design &amp; development notes ↗</span></button></section>'
 
  }
- const routeStudy='<figure class="route-study"><figcaption>Route study · illustrative, not a floor plan</figcaption><svg aria-hidden="true" viewBox="0 0 300 84" fill="none"><path d="M7 14h87v54H7zm200 6h85v52h-85z" fill="#e0e8de" stroke="#879b8e"/><path d="M19 25h28v29H19zm37 0h25v17H56zm164 8h24v25h-24zm33 0h25v25h-25z" stroke="#9dab9f"/><path d="M30 43h39v13h33l40-22h53l25 14h45" stroke="#35645e" stroke-width="3" stroke-dasharray="5 3"/><circle cx="30" cy="43" r="5" fill="#35645e"/><rect x="260" y="43" width="10" height="10" fill="#9a593c"/></svg><p>Room A → building exit → campus crossing → Room B</p></figure>';
- const observations={
-  notes:['Watch the first line','Compare Library open with Writing view. Use the title of the note as a reference point. It stays in place while the folders appear over the left margin.','Compare the iPad captures'],
-  map:['Follow the handoff','An indoor route needs a floor and an exit. In the demo, start upstairs and follow the route outside. Notice where the building name gives way to a room number.','Walk the sample route'],
-  hang:['Change one vote','A fallback time can look just as popular as a first choice when both count as yes. Change Maya’s Tuesday dinner response and compare the ranking with the heatmap.','Edit the sample poll'],
-  desk:['Try the same task at two scales','Open a project from the room, then expand the monitor. The same window and reading position carry over because the desktop lives in the browser alongside the 3D scene.','Read the build notes']
- };
- function observation(id){
-  const [heading,body,action]=observations[id];
-  return '<div class="case-observation"><strong>'+heading+'</strong><p>'+body+'</p><button data-examine="'+id+'">'+action+' →</button></div>';
+ function sheet(p,reader){
+  const shot=productShot(p.id);
+  const action=reader?'<button data-examine="'+p.id+'">'+p.action+'</button>':cta(p.id);
+  return `<article class="case-sheet">
+   <div class="case-intro${shot?'':' text-only'}">
+    <div><h2>${p.title}</h2><p class="case-lead">${p.lead}</p><p class="case-byline">${p.role}</p></div>
+    ${shot}
+   </div>
+   <section><h3>${p.heading}</h3><p>${p.story}</p><p>${p.detail}</p></section>
+   <section><h3>${p.follow}</h3><p>${p.tradeoff}</p></section>
+   <div class="case-observation">${action}</div>
+  </article>`;
  }
- function sheet(p,i,reader){
-  const sample=p.id==='notes'?'<figure class="case-sample"><figcaption>Interaction study · sample note</figcaption><div class="case-page"><div class="case-library"><button type="button" data-library aria-expanded="false">Physics →</button><div data-folder hidden><b>Physics</b><span>Wave mechanics</span></div></div><div class="case-writing"><small>PHYSICS / 04</small><strong>Wave mechanics</strong><em>v = fλ</em><span>Speed = frequency × wavelength</span></div></div></figure>':p.id==='map'?routeStudy:p.id==='hang'?'<figure class="case-ledger"><figcaption>Availability study · sample responses</figcaption><table class="slot-study"><thead><tr><th>Person</th><th>Thu · 6pm</th><th>Fri · 6pm</th></tr></thead><tbody><tr><th>A</th><td>● Free</td><td>● Free</td></tr><tr><th>B</th><td>● Free</td><td>△ If needed</td></tr><tr><th>C</th><td>× Busy</td><td>● Free</td></tr></tbody></table><dl><dt>Thu · 6pm</dt><dd>2 free · 1 busy</dd><dt>Fri · 6pm</dt><dd>2 free · 1 if needed</dd></dl></figure>':'<figure class="case-ledger"><figcaption>What you’re looking at</figcaption><dl><dt>Room &amp; objects</dt><dd>WebGL</dd><dt>Monitor &amp; windows</dt><dd>HTML</dd></dl></figure>';
-  return '<article class="case-sheet">'+(reader?'<div class="case-intro"><div>':'')+'<small>CASE FILE / 0'+(i+1)+' · '+p.category+'</small><h2>'+p.title+'</h2><p class="case-lead">'+p.lead+'</p>'+cta(p.id)+'<dl class="case-meta"><dt>'+(p.id==='hang'?'Stack':'Role')+'</dt><dd>'+p.role+'</dd><dt>Status</dt><dd>'+p.status+'</dd></dl>'+(reader?'</div>':'')+productShot(p.id)+(!demos[p.id]?.image?sample:'')+(reader?'</div>':'')+'<h3>Problem</h3><p>'+p.problem+'</p><h3>'+(lenses[p.id]||'Decision')+'</h3><p>'+p.choice+'</p>'+(reader?observation(p.id):'')+'<h3>Outcome</h3><p>'+p.result+'</p>'+'</article>';
+ function bind(el){
+  el.querySelectorAll('[data-product=notes]').forEach(fig=>{
+   const image=fig.querySelector('img'),full=fig.querySelector('a'),buttons=fig.querySelectorAll('[data-shot]');
+   buttons.forEach((button,i)=>button.onclick=()=>{
+    image.src=full.href=captures[i].image;image.alt=captures[i].alt;
+    buttons.forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
+   });
+  });
  }
- function bind(el){el.querySelectorAll('[data-product]').forEach(fig=>{const d=demos[fig.dataset.product];if(!d?.second)return;const image=fig.querySelector('img'),full=fig.querySelector('a'),buttons=[...fig.querySelectorAll('[data-shot]')];buttons.forEach(b=>b.onclick=()=>{const other=b.dataset.shot==='second';image.src=full.href=other?d.second:d.image;image.alt=other?d.secondAlt:d.alt;buttons.forEach(k=>k.setAttribute('aria-pressed',String(k===b)))})});el.querySelectorAll('[data-library]').forEach(b=>b.onclick=()=>{const folder=b.nextElementSibling;folder.hidden=!folder.hidden;b.setAttribute('aria-expanded',String(!folder.hidden));b.textContent=folder.hidden?'Physics →':'← Library'})}
  function mount(el,initial='gallery',archive=()=>{},onDemo=()=>{},onGallery,onNext){
   el.classList.add('casebook');
-  function launch(id){
-   const d=demos[id];if(!d)return;
-   el.classList.add('demo-open');el.innerHTML='<div class="demo-toolbar"><button type="button" data-return>← Back to case</button><h2>'+d.name+'</h2><a href="'+d.url+'" target="_blank" rel="noopener noreferrer" aria-label="Open '+d.name+' demo in a new tab">Full page ↗</a></div><div class="demo-context">'+d.hint+'</div>';
-   const back=el.querySelector('[data-return]');back.onclick=()=>show(id,true);
-   const frame=document.createElement('iframe');frame.className='demo-frame';frame.title=d.name+' interactive demo';frame.sandbox='allow-scripts';frame.referrerPolicy='no-referrer';frame.src=d.url;el.append(frame);el.scrollTop=0;onDemo(true);back.focus({preventScroll:true});
-  }
+  function launch(id){onDemo(id)}
   function show(id,focus=false){
-   const wasDemo=el.classList.contains('demo-open');el.classList.remove('demo-open');
-   if(wasDemo)onDemo(false);
    if(id==='gallery'&&onGallery){onGallery();return}
    const i=profiles.findIndex(p=>p.id===id);
-   el.innerHTML=id==='gallery'?gallery():'<button class="back-gallery" data-case="gallery">← Back to selected work</button>'+sheet(profiles[i],i,onNext)+'<div class="case-end"><button data-case="gallery">All projects →</button> · <button data-archive>Open Unfinished ↗</button></div>';
+   el.innerHTML=id==='gallery'?gallery():'<button class="back-gallery" data-case="gallery">← Projects</button>'+sheet(profiles[i],onNext)+'<div class="case-end"><button data-case="gallery">All projects</button> · <button data-archive>Unfinished</button></div>';
    if(onNext&&i>=0){
     const next=profiles[(i+1)%profiles.length],button=document.createElement('button');
     button.className='next-project';button.textContent='Next · '+next.title+' →';
@@ -80,10 +124,10 @@ const casebook=(()=>{
    if(focus){const h=el.querySelector('h2');h.tabIndex=-1;h.focus({preventScroll:true})}
   }show(initial);show.launch=launch;return show;
  }
- function plain(el){el.classList.add('casebook');el.innerHTML=gallery()+profiles.map((p,i)=>sheet(p,i,false)).join('')+about(true);el.insertAdjacentHTML('beforeend','<p><a href="'+documents.pdf+'" download>Download résumé</a> · <a href="'+documents.linkedin+'">LinkedIn</a> · <a href="'+documents.github+'">GitHub</a> · <a href="'+documents.card+'" download>Save contact</a></p>');bind(el);const jump=h=>{h.tabIndex=-1;h.focus();h.scrollIntoView({block:'start'})};el.querySelectorAll('[data-case],[data-proof]').forEach(b=>b.onclick=()=>jump(el.querySelectorAll('.case-sheet h2')[profiles.findIndex(p=>p.id===(b.dataset.case||b.dataset.proof))]));el.querySelector('[data-browse]').onclick=()=>jump(el.querySelector('.work-gallery h2'))}
+ function plain(el){el.classList.add('casebook');el.innerHTML=gallery()+profiles.map(p=>sheet(p,false)).join('')+about(true);el.insertAdjacentHTML('beforeend','<p><a href="'+documents.pdf+'" download>Download résumé</a> · <a href="'+documents.linkedin+'">LinkedIn</a> · <a href="'+documents.github+'">GitHub</a> · <a href="'+documents.card+'" download>Save contact</a></p>');bind(el);const jump=h=>{h.tabIndex=-1;h.focus();h.scrollIntoView({block:'start'})};el.querySelectorAll('[data-case],[data-proof]').forEach(b=>b.onclick=()=>jump(el.querySelectorAll('.case-sheet h2')[profiles.findIndex(p=>p.id===(b.dataset.case||b.dataset.proof))]));el.querySelector('[data-browse]').onclick=()=>jump(el.querySelector('.work-gallery h2'))}
  function owner(el,browse){el.classList.add('owner-paper');el.innerHTML=about();el.querySelector('[data-browse]').onclick=()=>browse('gallery');el.querySelectorAll('[data-proof]').forEach(b=>b.onclick=()=>browse(b.dataset.proof));
   const all=el.querySelector('[data-unfold]'),rows=[...el.querySelectorAll('.profile-milestone')];
   const sync=()=>all.textContent=rows.every(r=>r.open)?'Collapse all':'Expand all';
   all.onclick=()=>{const value=!rows.every(r=>r.open);rows.forEach(r=>r.open=value);sync()};rows.forEach(r=>r.addEventListener('toggle',sync));sync()}
- return {mount,plain,owner,profiles,demos,productShot,bind};
+ return {mount,plain,owner,profiles,demos,captures,productShot,bind};
 })();

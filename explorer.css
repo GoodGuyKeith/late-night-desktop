@@ -410,9 +410,14 @@
  .contact-line{gap:6px}.contact-line small{width:100%}
  .preview-tools :is(a,button){padding:5px;font-size:11px}
 }
-.case-observation{border-left:3px solid #4682ae;background:#e8edf0;margin:20px 0;padding:12px 16px;color:#203e5b}
-.case-observation p{margin:5px 0}
-.case-observation button,.case-observation a{font:600 13px var(--desk-chrome-face);color:#165fa9;border:0;background:none;padding:6px 0;text-decoration:none}
+.file-view.casebook:has(.case-sheet){background:#fafafa;color:#252528}
+.casebook .case-intro.text-only{display:block}
+.casebook .case-sheet .case-byline{font-size:13px;color:#60616a;margin:10px 0}
+.casebook .case-sheet .case-lead{color:#34343a;font-size:1em}
+.casebook .case-sheet section{max-width:62ch}
+.casebook .case-sheet section h3{font-size:1.12em;letter-spacing:-.015em}
+.casebook .case-sheet .case-observation{padding:5px 0 12px}
+.case-observation button{font:550 14px var(--desk-chrome-face);color:#245580;border:0;background:none;padding:8px 0;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .file-view .product-shot a:has(img){cursor:zoom-in}
 .file-grid .capture-tile{background:transparent;transform:rotate(-4deg)}
 .capture-tile img{width:96%;height:87%;min-height:0;object-fit:cover;border:2px solid white;border-radius:5px;box-shadow:0 2px 3px #0005}

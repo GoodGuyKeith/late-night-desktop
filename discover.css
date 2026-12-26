@@ -7,26 +7,11 @@ body.physical-room-on:not(.looking-out,.expanded,.plain-mode,.asleep):not(:has(d
  --gap:max(12px,env(safe-area-inset-top))
 }
 #discovery[data-solid=true]{--glass:var(--surface)}
-.guide-bar,#desk-label,#tour,#progress-panel{
+#desk-label{
  position:absolute;background:var(--glass);border:1px solid #fff3;border-radius:12px;
  box-shadow:0 4px 16px #07102344,inset 0 1px #ffffff0c;backdrop-filter:blur(18px) saturate(150%)
 }
-.guide-bar,#tour{pointer-events:auto;right:max(12px,env(safe-area-inset-right));top:var(--gap)}
-.guide-bar{display:flex;align-items:center;padding:3px}
-#discovery button{font:inherit;color:inherit;background:none;border:0;border-radius:8px;padding:0 9px;min-height:30px}
-#discovery button:not([hidden]){display:flex;align-items:center;justify-content:center;gap:6px}
-#discovery button:hover{background:#fff2}
-#discovery button:focus-visible{outline:2px solid #abd3ff}
-#discovery button[aria-pressed=true],#discovery #guide-next{background:var(--selection)}
-#discovery button:disabled{opacity:.45}
-.guide-bar svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7}
-#discovery #guide-close{font:18px system-ui;width:28px;color:var(--details)}
-#guide-start:before{content:"";height:15px;width:1px;background:#fff3;margin-left:-9px;margin-right:3px}
-#tour{top:calc(var(--gap) + 44px);padding:14px;width:min(245px,100vw - 24px)}
-#tour strong{font-size:14px}
-#tour p{margin:5px 0 12px;font-weight:400}
-#tour footer{display:flex;align-items:center;gap:5px}
-#tour small{color:var(--details);margin-right:auto}
+#discovery #try-key{border:0;padding:0}
 #desk-label{padding:5px 9px;font-size:12px;border-radius:8px;white-space:nowrap}
 .physical-room-on:not(.expanded,.plain-mode,.looking-out) #desk #window-view{
  display:block;position:absolute;inset:0 0 auto;width:100%;background:none;border:0;
@@ -56,37 +41,41 @@ body:has(#discovery[data-mode=tour]) [data-hint=focus]:after{box-shadow:0 0 0 5p
  }
  @keyframes desk-gleam{from{opacity:0;transform:translateX(-25%)}35%{opacity:.56}to{opacity:0;transform:translateX(25%)}}
 }
-@media(pointer:coarse){#discovery button{min-height:38px}#tour{top:calc(var(--gap) + 52px)}}
-@media(max-height:500px){#discovery{--gap:4px}#tour{padding:9px}#tour p{margin:3px 0 6px}}
-.guide-bar,#tour,#progress-panel{z-index:2}
-#discovery.tight .guide-bar{flex-direction:column;right:5px;top:5px}
-#discovery.tight #guide-start:before{display:none}
-#discovery.tight #tour{top:5px;right:106px}
-#discovery.tight #discover{padding:0 6px}
-#discovery.tight #guide-close{width:100%}
-@media(max-width:520px) and (max-height:470px){
- #discovery.tight #discover{font-size:0;gap:0;width:36px}
- #discovery.tight #guide-start{font-size:11px;padding:0 3px}
- #discovery.tight #tour{right:72px}
-}
 
-/* Checks stay in the list. Only small status marks live on the desk. */
-#progress-panel{
- pointer-events:auto;right:max(12px,env(safe-area-inset-right));top:calc(var(--gap) + 52px);
- width:min(308px,100vw - 24px);max-height:min(530px,100dvh - 84px - var(--gap));
- padding:14px 6px 11px;overflow:hidden
+/* Explore lives inside the OS window manager. */
+.desktop-screen .file-window.task-window .paper{
+ display:flex;flex-direction:column;min-height:0;overflow:hidden;padding:0;
+ font:400 14px/1.4 var(--desk-chrome-face);letter-spacing:normal;
+ background:var(--surface,#202534);color:#f8faff
 }
-#progress-panel:not([hidden]){display:flex;flex-direction:column}
+.task-window .status{display:none}
+#progress-panel{display:flex;flex-direction:column;min-height:0;flex:1;padding:12px 6px 0}
+#progress-panel [hidden]{display:none}
+#progress-panel button{
+ font:500 13px/1.25 var(--desk-chrome-face);color:inherit;background:#ffffff15;border:1px solid #ffffff16;
+ border-radius:7px;padding:6px 12px;min-height:30px;cursor:pointer
+}
+#progress-panel button:hover{background:#ffffff24}
+#progress-panel button:disabled{opacity:.45}
+#progress-panel #guide-next{background:var(--selection)}
+#progress-panel :is(button,summary):focus-visible{outline:2px solid #91c9ff;outline-offset:-2px}
+#progress-panel>footer{padding-block:8px;border-top:1px solid #ffffff20}
+#tour,.guide-list{flex:1;min-height:0;overflow:auto}
+#tour{padding:12px 10px}
+#tour strong{font-size:18px}
+#tour p{margin:6px 0 16px;line-height:1.5;color:var(--details)}
+#tour footer{gap:6px;padding:0}
+#tour small{margin-right:auto}
 #progress-panel header,#progress-panel footer{display:flex;align-items:center;justify-content:space-between;padding-inline:10px}
-#progress-panel header{font-size:15px}
+#progress-panel header{font-size:18px;letter-spacing:-.025em}
 #progress-panel output{font-size:12px;color:var(--details);font-variant-numeric:tabular-nums}
 #progress-panel progress{width:calc(100% - 20px);height:5px;margin:10px auto;appearance:none;border:none;border-radius:6px;overflow:hidden;background:#fff2;flex:none}
 #progress-panel progress::-webkit-progress-bar{background:transparent}
 #progress-panel progress::-webkit-progress-value{background:color-mix(in srgb,var(--selection),white 35%);border-radius:5px}
 .guide-list{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#ffffff38 transparent}
-.guide-list h3{font-size:11px;font-weight:600;color:var(--details);margin:10px 10px 4px}
+.guide-list h3{font-size:12px;font-weight:600;color:var(--details);margin:10px 10px 4px}
 .guide-list h3:first-child{margin-top:3px}
-.guide-list summary{display:flex;align-items:center;gap:10px;list-style:none;padding:7px 10px;border-radius:7px;cursor:pointer}
+.guide-list summary{display:flex;align-items:center;gap:10px;list-style:none;padding:8px 10px;border-radius:7px;cursor:pointer}
 .guide-list summary::-webkit-details-marker{display:none}
 .guide-list summary:hover,.guide-list details[open]{background:#ffffff12;border-radius:8px}
 .guide-list summary:after{content:'';margin-left:auto;border:solid var(--details);border-width:1.4px 1.4px 0 0;width:5px;height:5px;transform:rotate(45deg)}
@@ -95,21 +84,19 @@ body:has(#discovery[data-mode=tour]) [data-hint=focus]:after{box-shadow:0 0 0 5p
 .guide-list .found i{background:var(--selection);border-color:#ffffff38}
 .guide-list .found i:before{content:'';width:7px;height:4px;border:solid white;border-width:0 0 1.6px 1.6px;transform:translateY(-1px) rotate(-45deg)}
 .guide-list p{margin:0;padding:0 14px 10px 35px;font-size:12px;font-weight:400;color:#dae4f4}
-#progress-panel footer{padding-top:10px;border-top:1px solid #ffffff26;margin-top:8px}
-#progress-panel label{display:flex;align-items:center;gap:6px;cursor:pointer;font-size:12px}
+#progress-panel label{display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13px}
 #progress-panel input{accent-color:var(--selection);margin:0}
-#progress-panel small{color:var(--details);font-size:10px}
-#discovery.tight #progress-panel{top:5px;right:102px;width:min(295px,100vw - 110px);max-height:calc(100dvh - 10px)}
-#discovery.tight #progress-panel small{display:none}
-.desk-hints #files button[data-app] span{position:relative}
-.desk-hints #files button[data-app] span:before,.desk-hints #place-menu button span:after{
- content:"";display:inline-block;width:5px;height:5px;vertical-align:middle;border-radius:50%;background:#77beff;box-shadow:0 0 0 1px #14263c80
+#progress-panel small{color:var(--details);font-size:12px}
+#files .app-hint{display:none}
+.desk-hints #files [data-visited=false] .app-hint{
+ display:block;fill:#83caff;stroke:#132948;stroke-width:2.4;pointer-events:none
 }
-.desk-hints #files button[data-app] span:before{position:absolute;right:calc(100% + 2px);top:calc(50% - 2.5px)}
-.desk-hints #place-menu button span:after{margin-left:9px}
-.desk-hints #files button[data-visited=true] span:before,.desk-hints #place-menu button[data-visited=true] span:after{display:none}
+.desk-hints #place-menu button[data-visited=false] span:after{
+ content:"";display:inline-block;width:5px;height:5px;margin-left:9px;vertical-align:middle;
+ border-radius:50%;background:#77beff;box-shadow:0 0 0 1px #14263c80
+}
 .desk-hints .file-window .grip:after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(135deg,transparent 0 3px,#c2cee4aa 3px 4px);clip-path:polygon(100% 20%,100% 100%,20% 100%)}
-.desk-hints #city-view .look-tools small{display:block;max-width:95vw;text-align:center;white-space:normal;width:max-content}
+.desk-hints #city-view .look-tools small{display:block}
 .wi-stage .part-pin,.wi-stage .part-cue{display:none}
 .desk-hints .wi-inspect:not(.carrying,.wi-static) .part-cue{
  display:block;position:absolute;bottom:6px;left:50%;transform:translateX(-50%);width:max-content;max-width:96%;z-index:2;

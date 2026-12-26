@@ -1,6 +1,6 @@
 // The hit targets already follow the objects. Use them for both pointer
 // hints and the tour, so neither needs a second set of screen coordinates.
-(()=>{
+const deskTasks=(()=>{
  const $=s=>document.querySelector(s),desk=$('#desk'),body=document.body;
  const windowView=document.createElement('button');
  windowView.id='window-view';windowView.setAttribute('aria-label','Explore outside');
@@ -9,21 +9,6 @@
  const guide=document.createElement('aside');
  guide.id='discovery';guide.setAttribute('aria-label','Explore the desk');
  guide.innerHTML=`
-  <div class="guide-bar">
-   <button id="discover" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="m16.5 7.5-3 6-6 3 3-6Z"/></svg>Explore</button>
-   <button id="guide-start">Take tour</button>
-   <button id="guide-close" aria-label="Close Explore">×</button>
-  </div>
-  <section id="progress-panel" hidden aria-label="Discovery progress">
-   <header><strong>Discoveries</strong><output></output></header>
-   <progress aria-label="Discovery progress"></progress>
-   <div class="guide-list"></div>
-   <footer><label><input type="checkbox" checked> Show hints</label><small>Saved on this device</small></footer>
-  </section>
-  <section id="tour" hidden>
-   <div aria-live="polite"><strong></strong><p></p></div>
-   <footer><small></small><button id="guide-prev">Back</button><button id="guide-next">Next</button></footer>
-  </section>
   <div id="desk-label" hidden></div>
   <button id="try-key" aria-label="Try the keyboard"></button>`;
  body.append(guide);
@@ -35,9 +20,23 @@
   ['#record','Spin record','Select the record to start or stop the silent turntable.'],
   ['#window-view','Explore outside','Select the view beyond the monitor to change locations and follow a vehicle.']
  ];
- const trigger=$('#discover'),start=$('#guide-start'),close=$('#guide-close'),tour=$('#tour'),label=$('#desk-label');
- const next=$('#guide-next'),prev=$('#guide-prev'),key=$('#try-key');
- const progress=$('#progress-panel'),toggle=progress.querySelector('input');
+ const progress=document.createElement('section');
+ progress.id='progress-panel';
+ progress.setAttribute('aria-label','Explore tasks');
+ progress.innerHTML=`
+  <header><strong>Discoveries</strong><output></output></header>
+  <progress aria-label="Discovery progress"></progress>
+  <div class="guide-list"></div>
+  <section id="tour" hidden>
+   <div aria-live="polite"><strong></strong><p></p></div>
+   <footer><small></small><button id="guide-prev">Back</button><button id="guide-next">Next</button></footer>
+  </section>
+  <footer><label><input type="checkbox" checked> Show hints</label><button id="guide-start">Take tour</button></footer>`;
+ const find=s=>progress.querySelector(s);
+ const start=find('#guide-start'),tour=find('#tour'),label=$('#desk-label');
+ const next=find('#guide-next'),prev=find('#guide-prev'),key=$('#try-key');
+ const toggle=find('input'),list=find('.guide-list');
+ let showDesk;
  const discoveries=[
   ['Desk',...steps.map(([_,title,text],id)=>[id,title,text])],
   ['Up close',['split','Separate a model','Inspect the watch, pen or car and select Exploded.'],
@@ -66,13 +65,13 @@
  const rows=new Map();
  for(const [name,...entries] of discoveries){
   const header=document.createElement('h3');
-  header.textContent=name;$('.guide-list').append(header);
+  header.textContent=name;list.append(header);
   for(const [id,title,text] of entries){
    const row=document.createElement('details');
    row.name='discovery-tip';
    row.innerHTML='<summary><i aria-hidden="true"></i><span></span></summary><p></p>';
    row.querySelector('span').textContent=title;row.querySelector('p').textContent=text;
-   $('.guide-list').append(row);rows.set(id,row);
+   list.append(row);rows.set(id,row);
   }
  }
  function refresh(){
@@ -87,6 +86,14 @@
   const bar=progress.querySelector('progress');bar.max=rows.size;bar.value=count;
   for(const icon of document.querySelectorAll('#files button[data-app]')){
    icon.dataset.visited=String(visited.has('app:'+icon.dataset.app));
+   const art=icon.querySelector('svg');
+   if(art&&!art.querySelector('.app-hint')){
+    const dot=document.createElementNS('http://www.w3.org/2000/svg','circle');
+    dot.setAttribute('class','app-hint');
+    dot.setAttribute('cx',art.classList.contains('text-document')?'78':'86');
+    dot.setAttribute('cy','10');dot.setAttribute('r','6');
+    art.append(dot);
+   }
   }
   for(const row of document.querySelectorAll('#place-menu [data-place]')){
    row.dataset.visited=String(visited.has(row.dataset.place));
@@ -122,10 +129,10 @@
  function draw(){
   document.querySelectorAll('[data-hint]').forEach(el=>delete el.dataset.hint);
   guide.dataset.mode=mode;
-  trigger.setAttribute('aria-pressed',String(mode==='explore'));
-  tour.hidden=mode!=='tour';start.hidden=!mode||!tour.hidden;close.hidden=!mode;
+  const touring=mode==='tour';
+  tour.hidden=!touring;list.hidden=touring;
+  start.textContent=touring?'End tour':'Take tour';
   label.hidden=true;
-  progress.hidden=mode!=='explore';
   if(toggle.checked||mode==='tour')steps.forEach((_,i)=>mark(i));
   if(mode==='tour'){
    tour.querySelector('strong').textContent=target(index)?.id==='box-lid'?'Open watch box':steps[index][1];
@@ -135,14 +142,12 @@
    next.textContent=index===steps.length-1?'Done':'Next';
   }
  }
- function show(value){
-  mode=value;draw();
-  if(value==='explore')refresh();
- }
- trigger.onclick=()=>show(mode==='explore'?'':'explore');
- start.onclick=()=>{index=0;show('tour');next.focus()};
- const finish=()=>{show('');trigger.focus({preventScroll:true})};
- close.onclick=finish;
+ function endTour(){if(mode){mode='';draw()}}
+ function finish(){endTour();start.focus({preventScroll:true})}
+ start.onclick=()=>{
+  if(mode)return finish();
+  showDesk();index=0;mode='tour';draw();next.focus({preventScroll:true});
+ };
  next.onclick=()=>{if(index===steps.length-1)return finish();index++;draw()};
  prev.onclick=()=>{if(index)index--;draw();if(!index)next.focus()};
  key.onclick=()=>window.dispatchEvent(new Event('desk-demo-key'));
@@ -186,11 +191,10 @@
   if(action==='clock')used('landmark');
   if(action==='event')used('event:'+$('#neighbourhood').value);
   if(i>=0)used(i);
-  if(!guide.contains(e.target)&&mode==='explore')show('');
  },true);
  window.addEventListener('desk-switch',e=>{if(!e.detail.up)used(3)});
  document.addEventListener('keydown',e=>{
-  if(mode&&e.key==='Escape'&&!$('dialog[open],:popover-open')&&!body.matches('.expanded,.plain-mode')){
+  if(mode&&progress.closest('.front')&&e.key==='Escape'&&!$('dialog[open],:popover-open')&&!body.matches('.expanded,.plain-mode')){
    e.preventDefault();finish();
   }
  },true);
@@ -205,12 +209,11 @@
   windowView.dataset.x=wx;windowView.dataset.y=wy;
   windowView.style.setProperty('--wx',wx+'px');
   windowView.style.setProperty('--wy',wy+'px');
-  guide.classList.toggle('tight',screen.top<57&&screen.left<218);
-  guide.classList.toggle('compact',screen.left<215);
   key.style.left=x+'px';key.style.top=(y+6)+'px';
   if(ready){draw();return}
   ready=true;
   requestAnimationFrame(draw);
   draw();
  });
+ return {mount(paper,reveal){paper.append(progress);showDesk=reveal;refresh()},endTour};
 })();

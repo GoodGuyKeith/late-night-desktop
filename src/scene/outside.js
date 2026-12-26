@@ -76,8 +76,8 @@ export function outsideView(dialog,city,project,reduce,signal){
    b.innerHTML=html;b.title=labels?.[i]||title;b.setAttribute('aria-label',labels?.[i]||label);
   });
   if(scene){
-   eventButton.innerHTML='✦<b>'+config[0]+'</b>';
-   landmark.innerHTML=icon(config[3]);
+   eventButton.querySelector('b').textContent=config[0];
+   landmark.innerHTML=icon(config[3])+'<b>'+config[1]+'</b>';
    if(location==='harbour')follow.innerHTML=icon('M2 14l10-4 10 4-4 6H6ZM6 12V6h12v6M12 6V2')+'<b></b>';
    if(location==='mountain')follow.innerHTML=icon('M2 7l20-5M12 5v5M4 10h16v11H4ZM4 16h16')+'<b></b>';
    follow.querySelector('b').textContent=labels[2];
@@ -86,9 +86,8 @@ export function outsideView(dialog,city,project,reduce,signal){
   if(watching)resize(w,h);
  }
  function guidance(){
-  if(mode==='train')return 'Following · Select again to stop';
-  const place=places[location]?.[1]||'Station clock';
-  return innerWidth<=565?'✦ '+(places[location]?.[0]||'Find stars')+' · Visit '+place:'Drag to look around · Scroll or pinch to zoom · Visit '+place;
+  if(mode==='train')return 'Select Follow again to stop';
+  return innerWidth<740?'Drag to pan · Pinch to zoom':'Drag to look around · Scroll or pinch to zoom';
  }
  let notice,press;
  function say(message){

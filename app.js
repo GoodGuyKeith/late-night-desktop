@@ -9,7 +9,7 @@ const items=[
 ];
 items.push(['Games','folder',''],['Star Post','game',''],['Night Parcel','game',''],['Terminal','terminal','']);
 items.push(['Résumé.pdf','PDF',''],['Keith Goh.vcf','Contact',''],['Screenshot','Image','']);
-items.push(['System Settings','Application','']);
+items.push(['System Settings','Application',''],['Explore','Application','']);
 const noteDefault='hey, welcome to my desk.\n\nopen the Projects folder for Alveo, the SMU map, and more.\n\nyou can write here, too.';
 let note=noteDefault;
 const priorWelcome='hey, welcome to my desk.\n\nopen Selected work for Alveo, HangOut w Me, and the story behind this room.\n\nyou can write here, too.';
@@ -19,7 +19,7 @@ function editor(host,footer){
   const reset=document.createElement('button'),pos=document.createElement('span'),projects=document.createElement('button');
   reset.textContent='Reset note';reset.title='Restore the original welcome note';
   projects.className='note-projects';projects.textContent='Projects ↗';projects.title='Open the Projects folder';
-  projects.onclick=()=>{if(document.body.classList.contains('plain-mode'))plain(false);portfolio('gallery')};
+  projects.onclick=()=>{if(document.body.classList.contains('plain-mode'))plain(false);portfolio('showcase')};
   footer.replaceChildren(reset,projects,pos);
   function position(){const lines=field.value.slice(0,field.selectionDirection==='backward'?field.selectionStart:field.selectionEnd).split('\n');pos.textContent='Ln '+lines.length+', Col '+(Array.from(lines.at(-1)).length+1)}
   function save(){note=field.value;try{sessionStorage.setItem('desk01.notepad',note)}catch{}document.querySelectorAll('.note-field').forEach(f=>{if(f!==field){f.value=note;f.dispatchEvent(new Event('select'))}});position()}
@@ -37,7 +37,7 @@ template.remove();
 function animate(el,frames,ms=230){
   if(!motion.matches&&!deskSettings.prefs.motion) return el.animate(frames,{duration:ms,easing:'cubic-bezier(.2,.8,.2,1)'});
 }
-const launcher=i=>i===12?$("#preferences"):i===11?files.children[0]:i>=9?files.children[1]:i===8?files.children[6]:i===6||i===7?files.children[5]:files.children[i];
+const launcher=i=>i===13?files.children[7]:i===12?$("#preferences"):i===11?files.children[0]:i>=9?files.children[1]:i===8?files.children[6]:i===6||i===7?files.children[5]:files.children[i];
 function gameStates(){for(const win of windows.values()){const on=win===active&&!win.hidden&&!win.closing&&!document.hidden&&!document.body.classList.contains('plain-mode')&&!document.querySelector('dialog[open]');win.game?.setActive(on);win.terminal?.setActive(on)}}
 document.addEventListener('visibilitychange',gameStates);
 new MutationObserver(gameStates).observe(document.body,{attributes:true,subtree:true,attributeFilter:['open']});
@@ -47,7 +47,7 @@ function syncWindows(){
   const maxLayer=single?0:Math.max(0,...[...windows.values()].filter(win=>!win.hidden&&!win.closing&&win.state.maximized).map(win=>Number(win.style.zIndex)));
   const covered=maxLayer>0;
   desktop.classList.toggle('has-window',!!active&&!active.hidden);
-  desktop.classList.toggle('note-and-icons',(active?.state.index===4||active?.state.index===0&&!active.classList.contains('reading'))&&desktop.clientHeight>=410);
+  desktop.classList.toggle('note-and-icons',(active?.state.index===4||active?.state.index===0&&!active.matches('.reading,.viewer'))&&desktop.clientHeight>=410);
   desktop.classList.toggle('window-covered',covered);
   files.inert=covered;$('.player').inert=covered;
   for(const win of windows.values()){
@@ -69,14 +69,14 @@ function raise(win){
 }
 function windowMinimum(win){
   const {index}=win.state,W=desktop.clientWidth,H=desktop.clientHeight,available=Math.max(1,H-menu.offsetHeight-6);
-  return [Math.min(index===8?280:index===6||index===7?(available<300?390:350):245,W-8),Math.min(index===12?260:index===0?190:index===8?245:index===6||index===7?300:122,available)];
+  return [Math.min(index===8?280:index===6||index===7?(available<300?390:350):245,W-8),Math.min(index===13?280:index===12?260:index===0?190:index===8?245:index===6||index===7?300:122,available)];
 }
 function layoutWindow(win){
   const w=desktop.clientWidth,h=desktop.clientHeight,top=menu.offsetHeight;
   if(!w||!h)return;
   const browsing=win.state.index===0&&!win.classList.contains('reading');
   if(desktop.classList.contains('single-pane')){
-    if((win.state.index===4||browsing) && h>=410){
+    if((win.state.index===4||browsing&&!win.classList.contains('viewer')) && h>=410){
       const y=top+Math.min(145,Math.max(118,h*.247));
       Object.assign(win.style,{left:'4%',top:y+'px',width:'92%',height:Math.min(h-y-10,browsing?360:243)+'px'});
       return;
@@ -86,6 +86,11 @@ function layoutWindow(win){
   const {position,maximized,index}=win.state;
   const short=w>480&&h<375,compact=w<670||short;
 
+  if(win.classList.contains('viewer')&&!position&&!maximized){
+    const width=Math.min(1140,compact?w-14:w*.765),height=Math.min(h-top-12,h*.85);
+    Object.assign(win.style,{width:width+'px',height:height+'px',left:(compact?(w-width)/2:w*.025)+'px',top:(h+top-height)/2+'px'});
+    return;
+  }
   if(browsing&&!position&&!maximized){
     const width=Math.min(820,w*(compact?.94:.60));
     const y=compact?files.offsetTop+files.offsetHeight+6:Math.max(top+8,h*.16);
@@ -94,6 +99,11 @@ function layoutWindow(win){
       Object.assign(win.style,{width:width+'px',height:height+'px',top:y+'px',left:(compact?(w-width)/2:w*.195)+'px'});
       return;
     }
+  }
+  if(index===13&&!position&&!maximized){
+    const width=Math.min(390,w-12),height=Math.min(510,h-top-14);
+    Object.assign(win.style,{width:width+'px',height:height+'px',left:(w-width)/2+'px',top:top+(h-top-height)/2+'px'});
+    return;
   }
   const read=index===4,game=index===6||index===7,caseFile=index===0||index===1||index===8||index>=9;
   const [minW,minH]=windowMinimum(win);
@@ -160,7 +170,6 @@ function drag(win,handle,resize){
 }
 function maximise(win,manual=true){
   const before=win.getBoundingClientRect();
-  if(manual&&win.demoSizing)win.demoSizing.autoMax=false;
   win.state.maximized=!win.state.maximized;
   win.querySelector('.maximise').setAttribute('aria-label',win.state.maximized?'Restore window':'Maximise window');
   layoutWindow(win);syncWindows();
@@ -172,6 +181,7 @@ function hideWindow(win,minimise=false){
   if(!win||win.hidden)return;
   const {index}=win.state;
   const file=index===12&&!$('#preferences').offsetWidth?$('#app-name'):launcher(index);
+  if(index===13)deskTasks.endTour();
   if(minimise)discovered('min');
   win.closing=true;win.minimised=minimise;
   const wasActive=win===active;syncWindows();
@@ -181,7 +191,7 @@ function hideWindow(win,minimise=false){
   const fx=animate(win,[{opacity:1,transform:'none'},{opacity:0,transform:to}],175);
   const finish=()=>{
     win.hidden=true;win.classList.remove('front');
-    if(!minimise){caseDemoSizing(win,false);win.game?.destroy();win.terminal?.destroy();win.remove();windows.delete(index)}
+    if(!minimise){win.game?.destroy();win.terminal?.destroy();win.remove();windows.delete(index)}
     if(active===win){
       active=null;
       const next=[...windows.values()].filter(v=>!v.hidden&&!v.closing).sort((a,b)=>b.style.zIndex-a.style.zIndex)[0];
@@ -238,8 +248,13 @@ function createWindow(index){
     else move(win,clamp(win.offsetLeft+dx,4,desktop.clientWidth-win.offsetWidth-4),clamp(win.offsetTop+dy,menu.offsetHeight+2,desktop.clientHeight-win.offsetHeight-3));
   };
   windows.set(index,win);desktop.append(win);
-  if(index===0)win.showCase=nightFiles.mount(win,openFile,on=>caseDemoSizing(win,on),()=>{layoutWindow(win);syncWindows()});
+  if(index===0)win.showCase=nightFiles.mount(win,openFile,()=>{layoutWindow(win);syncWindows()});
   if(index===1){casebook.owner(paper,portfolio);documents.profile(paper,openFile);win.querySelector('.status').textContent='Education & experience'}
+  if(index===13){
+    win.classList.add('task-window');
+    deskTasks.mount(paper,()=>setExpanded(false));
+    win.querySelector('.status').hidden=true;
+  }
   if(index===12)deskSettings.mount(win,paper,{
     about:()=>openFile(1),conditions,weather:selectWeather,sound:soundToggle,audible:()=>!muted,
     test:()=>window.dispatchEvent(new CustomEvent('desk-switch',{detail:{size:0,up:false,pan:0}})),
@@ -269,7 +284,7 @@ function createWindow(index){
   if(index===8){
     paper.classList.add('terminal-stage');win.querySelector('.status').textContent='Desk terminal · local commands';
     const open=target=>{switch(target){
-      case 'projects':portfolio('gallery');break;case 'about':openFile(1);break;
+      case 'projects':portfolio('showcase');break;case 'about':openFile(1);break;
       case 'alveo':portfolio('notes');break;case 'map':portfolio('map');break;
       case 'hangout':portfolio('hang');break;case 'games':openFile(5);break;
       default:return false;
@@ -300,13 +315,13 @@ function openFile(index,focus=true){
     animate(win,[{transform:'scale(.82) translateY(12px)',opacity:0},{transform:'none',opacity:1}]);
   }
 }
-[0,1,2,3,4,5,8].forEach(i=>{const [name,type,content]=items[i];const b=document.createElement('button');b.innerHTML=nightFiles.desktopIcon(i,icons[type])+'<span>'+name+'</span>';b.onclick=()=>{
+[0,1,2,3,4,5,8,13].forEach(i=>{const [name,type,content]=items[i];const b=document.createElement('button');b.innerHTML=nightFiles.desktopIcon(i,icons[type])+'<span>'+name+'</span>';b.onclick=()=>{
     const hidden=[...windows.values()].filter(win=>win.minimised&&launcher(win.state.index)===b);
     const restore=hidden.sort((a,b)=>Number(b.style.zIndex)-Number(a.style.zIndex))[0];
     if(restore)openFile(restore.state.index);
-    else if(i===0)portfolio('gallery');
+    else if(i===0)portfolio('showcase');
     else openFile(i);
-  };b.dataset.app=i;b.title=name+' · Drag to move';$('#files').append(b);if(i===8){const link=document.createElement('button');link.textContent='Open desk terminal';link.onclick=()=>{plain(false);openFile(8)};$('#plain-content').append(link);return}if(i===5||i===1)return;const a=document.createElement('article');a.innerHTML=(i===4?'<h1>readme.txt</h1>':'')+content.replaceAll('<h1>','<h2>').replaceAll('</h1>','</h2>');$('#plain-content').append(a);if(i===0)casebook.plain(a);if(i===2)a.querySelector('[data-arcade]').onclick=()=>{plain(false);openFile(5)};if(i===4){const host=document.createElement('div'),foot=document.createElement('footer');a.querySelector('.readme-lines').replaceWith(host);a.append(foot);editor(host,foot)}});
+  };b.dataset.app=i;b.title=name+' · Drag to move';$('#files').append(b);if(i===13){b.id='discover';return}if(i===8){const link=document.createElement('button');link.textContent='Open desk terminal';link.onclick=()=>{plain(false);openFile(8)};$('#plain-content').append(link);return}if(i===5||i===1)return;const a=document.createElement('article');a.innerHTML=(i===4?'<h1>readme.txt</h1>':'')+content.replaceAll('<h1>','<h2>').replaceAll('</h1>','</h2>');$('#plain-content').append(a);if(i===0)casebook.plain(a);if(i===2)a.querySelector('[data-arcade]').onclick=()=>{plain(false);openFile(5)};if(i===4){const host=document.createElement('div'),foot=document.createElement('footer');a.querySelector('.readme-lines').replaceWith(host);a.append(foot);editor(host,foot)}});
 // Keep DOM order stable. The window manager uses each launcher's original index.
 function arrangeDesktop(){
   const icons=[...files.children],layouts=new Map();
@@ -430,16 +445,16 @@ $('#find-file').innerHTML=nightFiles.icon('search');
 const spotlight=systemSearch(desktop,openFile,portfolio);
 $('#find-file').onclick=spotlight;
 nightFiles.menuBar(desktop,menu,{
-  Finder:()=>[['About Keith',()=>openFile(1)],['Desktop',()=>portfolio('home')],['Projects',()=>portfolio('gallery')],['Clean Up Desktop',cleanUpDesktop],['Résumé.pdf',()=>openFile(9),{divide:true}],['Contact Keith',()=>openFile(10)],['System Settings…',()=>openSettings(),{divide:true}]],
-  File:()=>[['Open Projects',()=>portfolio('gallery')],['Open readme.txt',()=>openFile(4)],['Find…',spotlight],...(active?[['Close Window',()=>hideWindow(active)]]:[])],
+  Finder:()=>[['About Keith',()=>openFile(1)],['Desktop',()=>portfolio('home')],['Projects',()=>portfolio('showcase')],['Clean Up Desktop',cleanUpDesktop],['Résumé.pdf',()=>openFile(9),{divide:true}],['Contact Keith',()=>openFile(10)],['System Settings…',()=>openSettings(),{divide:true}]],
+  File:()=>[['Open Projects',()=>portfolio('showcase')],['Open readme.txt',()=>openFile(4)],['Find…',spotlight],...(active?[['Close Window',()=>hideWindow(active)]]:[])],
   View:()=>[['as Icons',()=>folderMode('grid')],['as List',()=>folderMode('list')],['as Gallery',()=>portfolio('showcase')],['Clean Up Desktop',cleanUpDesktop,{divide:true}],[document.body.classList.contains('expanded')?'Back to Desk':'Expand Desktop',expand]],
-  Go:()=>[['Desktop',()=>portfolio('home')],['Recents',()=>portfolio('recent')],['Projects',()=>portfolio('gallery')],['Games',()=>openFile(5)],['Terminal',()=>openFile(8)]],
-  Window:()=>[...(!windows.size?[['Open Finder',()=>portfolio('gallery')]]:[]),...(active?[['Minimise',()=>hideWindow(active,true)],['Zoom',()=>active.querySelector('.maximise').click()]]:[]),...[...windows.keys()].map((i,n)=>[i===0?'Finder':windows.get(i).querySelector('.window-name').textContent,()=>openFile(i),{checked:active===windows.get(i),divide:n===0&&!!active}])],
-  Help:()=>[['Welcome note',()=>openFile(4)],['Making the desk',()=>openFile(3)],['Text-only portfolio',()=>plain(true)]]
+  Go:()=>[['Desktop',()=>portfolio('home')],['Recents',()=>portfolio('recent')],['Projects',()=>portfolio('showcase')],['Games',()=>openFile(5)],['Terminal',()=>openFile(8)]],
+  Window:()=>[...(!windows.size?[['Open Finder',()=>portfolio('showcase')]]:[]),...(active?[['Minimise',()=>hideWindow(active,true)],['Zoom',()=>active.querySelector('.maximise').click()]]:[]),...[...windows.keys()].map((i,n)=>[i===0?'Finder':windows.get(i).querySelector('.window-name').textContent,()=>openFile(i),{checked:active===windows.get(i),divide:n===0&&!!active}])],
+  Help:()=>[['Explore the desk',()=>openFile(13)],['Welcome note',()=>openFile(4)],['Making the desk',()=>openFile(3)],['Text-only portfolio',()=>plain(true)]]
 });
 function folderMode(mode){
   const win=windows.get(0);
-  if(!win||win.classList.contains('reading'))portfolio('gallery');else openFile(0);
+  if(!win||win.classList.contains('reading')||win.classList.contains('viewer'))portfolio('gallery');else openFile(0);
   windows.get(0).querySelector('[data-action="'+mode+'"]').click();
 }
 document.addEventListener('keydown',e=>{
@@ -449,31 +464,13 @@ document.addEventListener('keydown',e=>{
 });
 reflow();
 function setExpanded(on,manual=true){
-  if(manual){const work=windows.get(0);if(work?.demoSizing)work.demoSizing.autoExpand=false}
   if(document.body.classList.contains('expanded')===on)return;
   document.body.classList.toggle('expanded',on);
+  const text=document.querySelector('.expand-project span');if(text)text.textContent=on?'Back to desk':'Expand';
   const label=on?'Back to desk':'Expand desktop';$('#expand').title=label;$('#expand').setAttribute('aria-label',label);$('#expand').setAttribute('aria-pressed',String(on));reflow();
   if(manual)animate(desktop,[{opacity:.35,transform:'scale(.96)'},{opacity:1,transform:'none'}],310);
 }
 function expand(){setExpanded(!document.body.classList.contains('expanded'))}
-function caseDemoSizing(win,open){
-  win.dataset.app=open?win.querySelector('.demo-toolbar h2')?.textContent||'Finder':'Finder';
-  syncWindows();
-  if(open){
-    if(win.demoSizing)return;
-    const frame=win.querySelector('.demo-frame');
-    if(!frame||frame.clientHeight>=390)return;
-    const sizing=win.demoSizing={autoExpand:false,autoMax:false};
-    if(!document.body.classList.contains('expanded')){sizing.autoExpand=true;setExpanded(true,false)}
-    if(!desktop.classList.contains('single-pane')&&!win.state.maximized){
-      sizing.autoMax=true;maximise(win,false);
-    }
-  }else if(win.demoSizing){
-    const {autoExpand,autoMax}=win.demoSizing;delete win.demoSizing;
-    if(autoMax&&win.state.maximized&&!win.closing)maximise(win,false);
-    if(autoExpand&&document.body.classList.contains('expanded'))setExpanded(false,false);
-  }
-}
 $('#expand').onclick=expand;
 const cityView=$('#city-view'),sleepView=$('#sleep-view');
 // A local scene selector. Readings describe the preset, independent of location.

@@ -35,6 +35,7 @@ function systemSearch(desktop,launch,visit){
   [6,'games','Game','Replay a sequence of stars.'],[7,'games','Game','Drive the night train.'],
   [8,'shell','Application','Explore the desk from a command line.']
  ])add(items[index][0],kind,art,()=>launch(index),detail);
+ add('Explore','Application','tasks',()=>launch(13),'Track discoveries and take the desk tour.','tasks checklist hints guide');
  add('System Settings','Application','preferences',()=>launch(12),'Customise the desktop, weather and sound.','preferences personalization personalisation');
  add('Wallpaper','Settings','photo',()=>openSettings('wallpaper'),'Choose a background and adjust its brightness.');
  add('Appearance','Settings','preferences',()=>openSettings('appearance'),'Choose a theme, accent colour and transparency.');

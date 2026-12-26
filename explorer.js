@@ -2,6 +2,7 @@
 // The explorer only exposes the curated portfolio catalogue.
 const nightFiles=(()=>{
  const paths={
+  tasks:'m2 5 2 2 4-4M11 5h10M2 12l2 2 4-4m3 2h10M3 19h3m5 0h10',
   preferences:'M6 3h12a3.5 3.5 0 0 1 0 7H6a3.5 3.5 0 0 1 0-7ZM6 14h12a3.5 3.5 0 0 1 0 7H6a3.5 3.5 0 0 1 0-7ZM7 6.5h.2M17 17.5h.2',
   minimise:'M5 12h14',zoom:'M4 10V4h6m4 16h6v-6M4 4l6 6m4 4 6 6',close:'m6 6 12 12M6 18 18 6',
   folder:'M2 6q0-2 2-2h6l2 3h8q2 0 2 2v9q0 2-2 2H4q-2 0-2-2ZM3 10h18',
@@ -57,9 +58,9 @@ const nightFiles=(()=>{
     <path d="M31 31h37M31 38h37M31 45h26M31 57h32M31 64h18" stroke="#8491a5" stroke-width="2.1"/>
    </svg>`;
   }
-  const k={12:'preferences',1:'person',5:'games',8:'shell'}[i];
+  const k={13:'tasks',12:'preferences',1:'person',5:'games',8:'shell'}[i];
   if(!k)return fallback;
-  const [top,bottom,ink]={preferences:['#adb5c6','#4c5668','#fff'],person:['#85e6e1','#1e8397','#edfffa'],games:['#ddacff','#7445ca','#fffaff'],shell:['#434852','#090c10','#eaf5ff']}[k];
+  const [top,bottom,ink]={tasks:['#ffba62','#ea632b','#fff'],preferences:['#adb5c6','#4c5668','#fff'],person:['#85e6e1','#1e8397','#edfffa'],games:['#ddacff','#7445ca','#fffaff'],shell:['#434852','#090c10','#eaf5ff']}[k];
   return `<svg viewBox="0 0 100 82" aria-hidden="true">
    <defs><linearGradient id="${n}" x2="0" y2="1"><stop stop-color="${top}"/><stop offset="1" stop-color="${bottom}"/></linearGradient></defs>
    <rect x="14" y="5" width="72" height="72" rx="18" fill="url(#${n})" stroke="#ffffff90" stroke-width="1.6"/>
@@ -75,7 +76,7 @@ const nightFiles=(()=>{
   return '<i class="file-type app-tile '+f.parent+'">'+icon(f.parent)+'</i>';
  }
  const recent=[];
- function mount(win,openFile,onDemo,relayout){
+ function mount(win,openFile,relayout){
   const paper=win.querySelector('.paper'),status=win.querySelector('.status'),title=win.querySelector('.window-name');
   win.classList.add('night-files');
   const bar=win.querySelector('.bar');
@@ -89,8 +90,8 @@ const nightFiles=(()=>{
   const lookup=key=>all.find(f=>f.key===key);
   const tools=(k,label)=>'<button data-action="'+k+'" aria-label="'+label+'" title="'+label+'">'+icon(k)+'</button>';
   const places=[['home','Desktop'],['folder','Projects'],['showcase','Gallery'],['recent','Recents']];
-  const history=['gallery'];
-  let at=0,list=false,current='gallery',view,search='';
+  const history=['showcase'];
+  let at=0,list=false,current='showcase',view,search='';
   function preview(file,source){
    const id=file.parent||file.key;
    const p=casebook.profiles.find(item=>item.id===id),demo=casebook.demos[id];
@@ -108,54 +109,26 @@ const nightFiles=(()=>{
    panel.onfocusout=e=>{if(!panel.contains(e.relatedTarget))panel.remove()};
    win.append(panel);close.focus({preventScroll:true});
   }
-  // Keep the selected project when returning from a document or demo.
-  let featured=0;
-  function gallery(){
-   view.className='file-view showcase';
-   const profiles=casebook.profiles;
-   view.innerHTML='<section aria-live="polite"></section><div class="filmstrip" role="group" aria-label="Choose a project"></div>';
-   const page=view.firstChild,strip=view.lastChild;
-   function choose(index,focus=false){
-    featured=(index+profiles.length)%profiles.length;
-    const p=profiles[featured],d=casebook.demos[p.id];
-    const art=d?'<img src="'+d.image+'" alt="'+d.alt+'">':folder('desk');
-    page.innerHTML='<button class="project-art" aria-label="Open '+p.title+' '+(d?'screenshots':'build notes')+'">'+art+'</button>'+
-     '<div class="project-info"><small>'+p.category+'</small><h2>'+p.title+'</h2><p>'+p.lead+'</p>'+
-     '<div><button data-read>Case study</button><button data-try>'+(d?'Try demo':'Build notes')+'</button></div>'+
-     (d?.attribution?'<a class="map-source" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a>':'')+'</div>';
-    page.querySelector('.project-art').onclick=()=>visit(p.id+(d?'/photo':'/notes'));
-    page.querySelector('[data-read]').onclick=()=>visit(p.id+'/doc');
-    page.querySelector('[data-try]').onclick=()=>visit(p.id+(d?'/play':'/notes'));
-    Array.from(strip.children).forEach((button,i)=>{
-     button.setAttribute('aria-pressed',String(i===featured));
-     button.tabIndex=i===featured?0:-1;
-    });
-    status.textContent=(featured+1)+' of '+profiles.length+'   ·   '+p.status;
-    if(focus)strip.children[featured].focus({preventScroll:true});
-   }
-   profiles.forEach((p,i)=>{
-    const b=document.createElement('button'),d=casebook.demos[p.id];
-    b.title=p.title;b.setAttribute('aria-label',p.title);
-    b.innerHTML=d?'<img src="'+d.image+'" alt="">':folder('desk');
-    b.onclick=()=>choose(i,true);strip.append(b);
-   });
-   view.onkeydown=e=>{
-    if(e.altKey||e.metaKey||!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
-    e.preventDefault();
-    choose(({ArrowLeft:featured-1,ArrowRight:featured+1,Home:0,End:profiles.length-1})[e.key],true);
-   };
-   choose(featured,true);
-  }
+  const viewer=projectViewer(win,visit);
+  let featured=null;
   function visit(key){
    if(key===current)return;
    history.splice(++at,Infinity,key);render(key);
   }
   function render(key){
-   if(win.demoSizing||win.querySelector('.demo-open'))onDemo(false);
+   viewer.dispose();
    current=key;
    const entry=lookup(key),parent=entry?.parent;
    const project=lookup(parent);
    const reading=!!parent;
+   if(key==='showcase'||entry?.art==='play'){
+    win.dataset.location=key;win.classList.remove('reading');
+    title.textContent='Projects';
+    if(entry?.art==='play')recent.splice(0,recent.length,key,...recent.filter(x=>x!==key).slice(0,9));
+    bar.querySelector('.file-tools')?.remove();paper.replaceChildren();
+    viewer.show(parent||featured,entry?.art==='play');featured=null;relayout();
+    return;
+   }
    win.dataset.location=key;
    win.classList.toggle('reading',reading);
    paper.className='paper file-browser';
@@ -199,7 +172,7 @@ const nightFiles=(()=>{
    tool('showcase').setAttribute('aria-pressed',String(key==='showcase'));
    tool('showcase').onclick=()=>{
     const item=view.querySelector('.selected')?.dataset.file;
-    if(item)featured=projects.findIndex(f=>f.key===item);
+    if(projects.some(f=>f.key===item))featured=item;
     visit('showcase');
    };
    function mode(value){
@@ -211,7 +184,6 @@ const nightFiles=(()=>{
    }
    mode(list);
    relayout();
-   if(key==='showcase'){gallery();return}
    if(reading){
     recent.splice(0,recent.length,key,...recent.filter(x=>x!==key).slice(0,9));
     status.textContent=project.name+'  /  '+entry.kind;
@@ -221,15 +193,14 @@ const nightFiles=(()=>{
      view.className='file-view build-note';view.innerHTML=items[3][2];
     }else{
      view.className='file-view casebook';
-     const show=casebook.mount(view,parent,()=>openFile(2),onDemo,()=>visit('gallery'),id=>visit(id+'/doc'));
+     const show=casebook.mount(view,parent,()=>openFile(2),id=>visit(id+'/play'),()=>visit('gallery'),id=>visit(id+'/doc'));
      view.onclick=e=>{
       const id=e.target.closest('[data-examine]')?.dataset.examine;
       if(id==='notes')visit(id+'/photo');
       else if(id==='desk')visit(id+'/notes');
       else if(id)show.launch(id);
      };
-     if(entry.art==='play')show.launch(parent);
-     else {const heading=view.querySelector('h2');heading.tabIndex=-1;heading.focus({preventScroll:true})}
+     const heading=view.querySelector('h2');heading.tabIndex=-1;heading.focus({preventScroll:true})
     }
     return;
    }
@@ -302,12 +273,13 @@ const nightFiles=(()=>{
     visit(lookup(current)?.parent||(current==='gallery'?'home':'gallery'));
     return;
    }
-   if(e.key==='Escape'&&at&&!view.classList.contains('demo-open')){e.preventDefault();render(history[--at])}
+   if(e.key==='Escape'&&viewer.leave()){e.preventDefault();return}
+   if(e.key==='Escape'&&at){e.preventDefault();render(history[--at])}
   });
-  render('gallery');
+  render('showcase');
   return key=>{
    const dest=lookup(key)&&!lookup(key).parent?key+'/doc':key;
-   if(current===dest&&view.classList.contains('demo-open'))render(dest);
+   if(current===dest&&dest.endsWith('/play'))render(dest);
    else visit(dest);
    if(key==='search')view.querySelector('input').select();
   };
