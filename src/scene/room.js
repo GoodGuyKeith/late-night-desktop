@@ -44,13 +44,16 @@ grain.anisotropy=4;
 const walnut=mat(0xc5b69e,.49,0,{map:grain,bumpMap:grain,bumpScale:.00037});
 // Project the glow of the live display and the window into the satin finish.
 // The near field uses a blurred reflection of only the objects on the wood.
-const deskMirror={map:{value:null},projection:{value:new T.Matrix4()}};
+const deskMirror={strength:{value:1},screen:{value:1},window:{value:1},map:{value:null},projection:{value:new T.Matrix4()}};
 walnut.onBeforeCompile=shader=>{
+ shader.uniforms.mirrorStrength=deskMirror.strength;
+ shader.uniforms.screenSpill=deskMirror.screen;
+ shader.uniforms.windowSpill=deskMirror.window;
  shader.uniforms.deskMirror=deskMirror.map;
  shader.uniforms.mirrorVP=deskMirror.projection;
  shader.vertexShader='varying vec3 deskPoint;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
  deskPoint=(modelMatrix*vec4(transformed,1.)).xyz;`);
- shader.fragmentShader='uniform sampler2D deskMirror; uniform mat4 mirrorVP; varying vec3 deskPoint;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+ shader.fragmentShader='uniform float mirrorStrength,screenSpill,windowSpill; uniform sampler2D deskMirror; uniform mat4 mirrorVP; varying vec3 deskPoint;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
   vec3 eyeRay=normalize(deskPoint-cameraPosition);
   vec3 reflected=reflect(eyeRay,vec3(0.,1.,0.));
   vec3 hit=deskPoint+reflected*(deskPoint.z-.054)/max(.01,-reflected.z);
@@ -58,14 +61,14 @@ walnut.onBeforeCompile=shader=>{
   float grainFactor=.45+diffuseColor.r*3.;
   float sheen=pow(1.-abs(eyeRay.y),3.)*grainFactor;
   float pane=smoothstep(.31,.61,abs(hit.x));
-  outgoingLight+=sheen*(screen*vec3(.012,.026,.047)+pane*vec3(.004,.008,.015));
+  outgoingLight+=mirrorStrength*sheen*(screenSpill*screen*vec3(.012,.026,.047)+windowSpill*pane*vec3(.004,.008,.015));
   vec4 q=mirrorVP*vec4(deskPoint,1.);
   vec2 uvMirror=q.xy/q.w*.5+.5;
   uvMirror.y+=(grainFactor-.7)*.013;
   vec4 contact=textureLod(deskMirror,uvMirror,.7);
   vec4 blur=textureLod(deskMirror,uvMirror,3.2);
   vec4 reflectedObjects=mix(contact,blur,.62);
-  float strength=clamp(.18+sheen*.75,.18,.45);
+  float strength=mirrorStrength*clamp(.18+sheen*.75,.18,.45);
   outgoingLight=outgoingLight*(1.-strength*reflectedObjects.a)+
     reflectedObjects.rgb*strength*vec3(.48,.35,.25);
   #include <opaque_fragment>`);

@@ -18,7 +18,8 @@ const deskTasks=(()=>{
   ['[data-desk-item=car]','Inspect model car','Open the car and choose Exploded to see how its parts fit together.'],
   ['#try-key','Try the keyboard','Type or tap a key. The speaker in the menu bar turns on key sounds.'],
   ['#record','Spin record','Select the record to start or stop the silent turntable.'],
-  ['#window-view','Explore outside','Select the view beyond the monitor to change locations and follow a vehicle.']
+  ['#window-view','Explore outside','Select the view beyond the monitor to change locations and follow a vehicle.'],
+  ['#pickup-ipad','Pick up iPad','Tap the lock screen or swipe up to see the apps.']
  ];
  const progress=document.createElement('section');
  progress.id='progress-panel';

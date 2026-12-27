@@ -1,5 +1,5 @@
 import {pause} from './src/scene/construction.js';
-const css=document.createElement('link');css.rel='stylesheet';css.href=new URL('./watch-ui.css?v=fieldnotes-audit1-esc1',import.meta.url);document.head.append(css);
+const css=document.createElement('link');css.rel='stylesheet';css.href=new URL('./watch-ui.css?v=studio1',import.meta.url);document.head.append(css);
 const svg='<svg viewBox="0 0 80 145" aria-hidden="true"><defs><linearGradient id="wi-metal"><stop stop-color="#626360"/><stop offset=".27" stop-color="#b3aba0"/><stop offset=".5" stop-color="#666966"/><stop offset=".83" stop-color="#a7a39c"/><stop offset="1" stop-color="#6c6962"/></linearGradient></defs><g stroke="#514f4d" fill="url(#wi-metal)"><rect x="25" y="4" width="30" height="137" rx="6"/><path d="M26 13h28m-28 9h28m-28 9h28m-28 9h28m-28 65h28m-28 9h28m-28 9h28m-28 9h28"/><rect x="66" y="65" width="6" height="10" rx="2"/><circle cx="40" cy="71" r="31"/></g><circle cx="40" cy="71" r="25.5" fill="#222824" stroke="#e2d9c9"/><g stroke="#d7cdb6" stroke-width="2"><path d="M40 48v5m0 37v5M17 71h5m36 0h5M40 71l-9-9m9 9 14-10"/></g><circle cx="40" cy="71" r="2" fill="#c9af86"/></svg>';
 const desk=document.createElement('button');desk.className='wi-desk';desk.type='button';desk.setAttribute('aria-label','Inspect the watch on the desk');desk.innerHTML='<img src="./watch-desk.webp" alt="" draggable="false"><span>Inspect watch</span>';document.querySelector('#desk').append(desk);
 const plain=document.createElement('button');plain.type='button';plain.className='wi-plain';plain.textContent='Inspect the watch prototype';document.querySelector('#plain-page').append(plain);
@@ -27,7 +27,7 @@ const slider=dlg.querySelector('input'), split=dlg.querySelector('[data-c=split]
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
 const stage=dlg.querySelector('.wi-stage'),hint=dlg.querySelector('.wi-hint'),tools=dlg.querySelector('.wi-tools');
 for(const [key,label,icon] of [['left','Rotate left','←'],['right','Rotate right','→'],['up','Tilt up','↑'],['down','Tilt down','↓'],['plus','Zoom in','+'],['minus','Zoom out','−'],['reset','Reset view','Reset']]){const b=document.createElement('button');b.type='button';b.dataset.c=key;b.title=label;b.setAttribute('aria-label',label);b.textContent=icon;tools.append(b)}
-let renderer,scene,cam,model,loading,origin,failed=false;
+let rim,renderer,scene,cam,model,loading,origin,failed=false;
 let pointerOpener=false,lastPointer=null;
 function rememberPointer(e){lastPointer={x:e.clientX,y:e.clientY}}
 dlg.addEventListener('pointermove',rememberPointer,{passive:true});
@@ -238,11 +238,14 @@ function paint(){
     // Lift before turning. Reverse the same path so the object reaches
     // its final angle and size before its contact shadow settles.
     const unit=height/h,blend=progress(clamp(travel/.16,0,1));
-    const shift=travel*(.5+.5*travel*(3-2*travel)),turn=progress(clamp((travel-.08)/.92,0,1));
-    const size=progress(clamp((travel-.065)/.935,0,1));
+    // Clear the cushion vertically before drifting sideways. Let the last
+    // few centimetres of descent happen with the desk rotation locked.
+    const shift=travel*(.22+.78*travel);
+    const turn=progress(clamp((travel-.13)/.85,0,1));
+    const size=progress(clamp((travel-.09)/.91,0,1));
     const pixels=pose.scale+(1/unit-pose.scale)*size;
     const x=pose.x+(r.left+w/2-pose.x)*shift;
-    const y=pose.y+(r.top+h/2-pose.y)*shift-.105*h*Math.sin(Math.PI*travel)*(1-travel);
+    const y=pose.y+(r.top+h/2-pose.y)*travel-Math.min(54,h*.09)*Math.sin(Math.PI*travel)*(1-travel);
     model.position.set((x-r.left-w/2)*unit,(r.top+h/2-y)*unit,0);
     model.scale.setScalar(pixels*unit);
     model.quaternion.slerp(pose.q,1-turn);
@@ -259,10 +262,23 @@ function paint(){
     renderer.domElement.style.opacity=String(blend);
     if(blend===0)return;
   }else renderer.domElement.style.opacity='1';
-  renderer.toneMappingExposure=.97;
+  // Move the strip reflection across the finish as it enters the light.
+  const lit=progress(clamp((travel-.12)/.78,0,1));
+  rim.position.x=4.5-2.7*lit;
+  rim.intensity=lit*(car?2.1:1.6);
+  renderer.toneMappingExposure=.82+lit*(car?.22:.16);
   renderer.render(scene,cam);
   guideParts(parts,w,h,moving);
   if(!prop)shadeDesk(parts,w,h,height);
+  else{
+    // Project the long axis so the soft shadow follows rotation on phones too.
+    const m=model.matrixWorld.elements,px=h/height;
+    const length=car?4.6:3.8;
+    const width=px*(length*Math.abs(m[0])+(car?1.55:.36)*Math.abs(m[8])+.42);
+    const drop=px*(length*Math.abs(m[1])*.5+(car?.68:.31));
+    const alpha=progress(clamp((travel-.65)/.35,0,1))*(1-t)*(1-focusAmount);
+    ground.style.cssText='left:50%;top:'+(h/2+drop)+'px;width:'+width+'px;opacity:'+alpha*.76+';aspect-ratio:9;transform:translate(-50%,-50%)';
+  }
 }
 function loop(now){
   frame=0;
@@ -365,7 +381,33 @@ function studioBackdrop(){
   k.fillStyle=shade;k.fillRect(0,0,1600,900);
   dlg.prepend(plate);return plate;
 }
-// Reflect the same window, walnut and amber pool seen behind the model.
+// Once the room has been baked into the reflections, reuse the canvas for
+// a matte sweep. Keep the brightest area behind the silhouette on narrow screens.
+function finishBackdrop(id){
+  const plate=dlg.querySelector('.wi-room');
+  if(plate.dataset.finish===id)return;
+  plate.dataset.finish=id;
+  const k=plate.getContext('2d');
+  const [base,key,edge,floor]={
+    watch:['#0b111b','#51667c','#9e724e','#495363'],
+    pen:['#140f11','#947253','#506279','#75503a'],
+    car:['#101117','#555966','#983431','#53434a']
+  }[id];
+  k.fillStyle=base;k.fillRect(0,0,1600,900);
+  function glow(x,y,w,h,color,angle=0){
+    k.save();k.translate(x,y);k.rotate(angle);k.scale(w,h);
+    const g=k.createRadialGradient(0,0,0,0,0,1);
+    g.addColorStop(0,color);g.addColorStop(.48,color+'80');g.addColorStop(1,color+'00');
+    k.fillStyle=g;k.fillRect(-1,-1,2,2);k.restore();
+  }
+  glow(1360,490,720,310,edge,-.42);
+  glow(585,330,990,460,key,.38);
+  glow(780,684,1020,170,floor);
+  const shade=k.createLinearGradient(0,0,0,900);
+  for(const [stop,color] of [[0,'#050509bc'],[.36,'#05050908'],[.76,'#05050933'],[1,'#050509ee']])shade.addColorStop(stop,color);
+  k.fillStyle=shade;k.fillRect(0,0,1600,900);
+}
+// Reflect the original window, walnut and amber pool even in the studio.
 // Linear radiances above 1 keep a bright edge as the watch turns.
 function lightRoom(T,plate){
   const env=new T.Scene();
@@ -396,8 +438,9 @@ function lightRoom(T,plate){
   scene.environment=pm.fromScene(env,.012).texture;
   pm.dispose();view.dispose();
   env.traverse(o=>{o.geometry?.dispose();o.material?.dispose()});
+  rim=new T.DirectionalLight(0xc1dbff,0);rim.position.set(4.5,3,-4);scene.add(rim);
   scene.add(new T.HemisphereLight(0xffebd8,0x735345,.38));
-  for(const [x,y,z,p] of [[-3,4,3,1.35],[4,1,3,.85],[-4,2,-3,1.6]]){
+  for(const [x,y,z,p] of [[-3,4,3,1.35],[4,1,3,.64],[-4,2,-3,1.28]]){
     const l=new T.DirectionalLight(x<0?0xffdfbf:0xd2e2ff,p);
     l.position.set(x,y,z);scene.add(l);
   }
@@ -516,10 +559,11 @@ function mount(id,object){
   model=object;scene.add(model);
   chooser.length=1;
   model.userData.parts.forEach((g,i)=>chooser.add(new Option(g.name,i)));
-  ground.hidden=id!=='watch';
+  lastGround='';
+  finishBackdrop(id);
 }
 function transfer(out){
-  const duration=reduce.matches||!pose?0:out?760:720;
+  const duration=reduce.matches||!pose?0:out?820:710;
   let width=innerWidth,height=innerHeight,previousTime,elapsed=0;
   busy=true;dlg.classList.add('carrying');
   function step(now){
@@ -528,12 +572,15 @@ function transfer(out){
     if(previousTime!==undefined)elapsed+=clamp(now-previousTime,0,50);
     previousTime=Math.max(previousTime??now,now);
     const t=duration?clamp(elapsed/duration,0,1):1;
-    travel=progress(out?t:1-t);
+    // Longer ease into the viewing pose, shorter approach back to the desk.
+    const u=out?t:1-t;
+    travel=progress(u)+(out?1.8:-1.2)*u*u*(1-u)*(1-u);
     if(width!==innerWidth||height!==innerHeight){
       width=innerWidth;height=innerHeight;pose=origin.deskPose?.();
     }
-    dlg.style.setProperty('--chrome',progress(clamp((travel-.83)/.17,0,1)));
-    dlg.style.setProperty('--carry',progress(clamp((travel-.16)/.84,0,1)));
+    dlg.style.setProperty('--room-scale',1+.075*(1-travel));
+    dlg.style.setProperty('--chrome',progress(clamp((travel-.77)/.23,0,1)));
+    dlg.style.setProperty('--carry',progress(clamp((travel-.07)/.7,0,1)));
     paint();
     if(t<1){requestAnimationFrame(step);return}
     if(!out){origin.land?.();dlg.close()}

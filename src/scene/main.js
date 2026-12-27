@@ -1,3 +1,5 @@
+import {studioRenderer} from './studio-render.js?v=studio1';
+import {setupTablet} from './tablet.js?v=studio1';
 import {outsideView} from './outside.js?v=outside4';
 import {pause} from './construction.js';
 import {nextFrame} from './frame-pacing.js';
@@ -56,7 +58,7 @@ async function start(){
  if(!gl)throw new Error('WebGL 2 unavailable');
  renderer=new T.WebGLRenderer({canvas,context:gl,antialias:true,alpha:true});renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.04;
  renderer.shadowMap.enabled=!mobile;renderer.shadowMap.type=T.PCFSoftShadowMap;
- const [{buildRoom},{prepareDeskProps},{prepareCity}]=await Promise.all([import('./room.js?v=walnut1'),import('./props.js?v=pickup3'),import('./city.js?v=ridge1')]);
+ const [{buildRoom},{prepareDeskProps},{prepareCity}]=await Promise.all([import('./room.js?v=studio1'),import('./props.js?v=pickup3'),import('./city.js?v=ridge1')]);
  if(boot.mode!=='loading')return;
  const backdrop=new T.WebGLRenderer({antialias:true,alpha:false});
  backdrop.domElement.className='city-view';
@@ -341,6 +343,13 @@ async function start(){
    calibrate(camera,w,h,{left:w/2+(324-x)*scale,top:h/2+(111-y)*scale,width:1024*scale,height:540*scale},eyeTarget);
    city.rebuildLight();
  },reduce,listeners.signal);
+ const studio=studioRenderer(T,{scene,camera,renderer,lights:{lamp,glow,spill,ambient,fill},
+   mirror:room.deskMirror,contactMap:aoPen.material.map,refreshMirror,monitor:monitorFrame,signal:listeners.signal});
+ const pad=setupTablet(T,room.tablet,camera,reduce,listeners.signal,visible=>{
+   room.tablet.visible=visible;
+   renderer.shadowMap.needsUpdate=true;
+   refreshMirror();renderer.render(scene,camera);
+ },()=>{dirty=true},studio);
  function layout(){
   const outside=document.body.classList.contains('looking-out');
   room.room.visible=props.group.visible=!outside;
@@ -424,7 +433,7 @@ async function start(){
     if((1-top.y)*.5<limit)hi=k;else lo=k;
   }
   kb.scale.setScalar(lo);kb.position.z=front.z-.0985*lo;
-  scene.updateMatrixWorld(true);fitModelRegions(W,H);updateHit(W,H);boxControl.align();
+  scene.updateMatrixWorld(true);fitModelRegions(W,H);updateHit(W,H);pad.align(W,H);boxControl.align();
   const watchTarget=document.querySelector('[data-desk-item=watch]');
   const lid=document.querySelector('#box-lid');
   if(watchTarget&&lid)watchTarget.style.setProperty('--pin-top',(parseFloat(lid.style.top)-parseFloat(watchTarget.style.top)-14)+'px');
@@ -443,7 +452,7 @@ async function start(){
  }
  function renderAll(){
    renderCity();
-   renderer.render(scene,camera);
+   renderer.render(scene,camera);studio.resize();
  }
  function fitModelRegions(W,H){
    // The pen and watch share a region. Expand for hover travel,
@@ -498,13 +507,19 @@ async function start(){
   canvas.dataset.triangles=view.triangles+(room.room.visible?desk.triangles:0);
   canvas.dataset.elapsed=elapsed.toFixed(2);
  }
- let due=0,lastCaseShadow=-Infinity;
+ let due=0,lastCaseShadow=-Infinity,lastStudio=0;
  function draw(ms){raf=requestAnimationFrame(draw);if(!visible)return;
-  const hidden=document.body.classList.contains('asleep')||document.body.matches('.expanded:not(.looking-out)')||document.body.classList.contains('plain-mode')||document.querySelector('dialog.wi-inspect[open]');
+  const hidden=document.body.classList.contains('asleep')||document.body.matches('.expanded:not(.looking-out)')||document.body.classList.contains('plain-mode')||document.querySelector('dialog.wi-inspect[open],#ipad[open]');
   if(hidden){
     if(!wasHidden)resetKeyboard();
-    if(layoutPending&&document.querySelector('dialog.wi-inspect[open]')){
+    if(layoutPending&&document.querySelector('dialog.wi-inspect[open],#ipad[open]')){
       layoutPending=false;layout();renderAll();markRendered();
+    }
+    // Only animate the exterior while Live Control reveals the window.
+    // Studio owns the foreground pass until its temporary overrides are gone.
+    if(!reduce.matches&&document.querySelector('#ipad.studio-live')&&ms-lastStudio>=32){
+      const delta=ms-lastStudio<150?(ms-lastStudio)/1000:0;
+      lastStudio=ms;elapsed+=delta;city.update?.(delta,elapsed);renderCity();
     }
     wasHidden=true;prev=-1;return
   }if(wasHidden){wasHidden=false;layoutPending=true;dirty=true}

@@ -65,7 +65,7 @@
  .wi-inspect .wi-tools button{min-width:31px;padding:4px 8px}
 }
 .wi-tag{pointer-events:none;position:absolute;background:#0b101be6;color:#fff2df;border:1px solid #f8e5c344;box-shadow:0 5px 14px #0005;font:12px system-ui;border-radius:6px;padding:6px 10px}
-.wi-inspect .wi-room{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;filter:blur(1.4px)}
+.wi-inspect .wi-room{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;transform:scale(var(--room-scale,1))}
 .wi-inspect article{position:relative}
 /* Inspection mode keeps camera controls in a disclosure. */
 .wi-inspect article{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr) auto;padding:6px clamp(14px,2.8vw,54px);gap:0;font:400 clamp(14px,1.24vw,20px)/1.35 system-ui}
@@ -107,6 +107,7 @@ body.physical-room-on .wi-desk span{display:none}
 .wi-inspect[open],.wi-inspect::backdrop{background:transparent;backdrop-filter:none}
 .wi-inspect .wi-room{opacity:var(--carry,1)}
 .wi-inspect.carrying :is(header,footer){opacity:var(--chrome,0)}
+.wi-inspect.carrying{overflow:clip}
 .wi-inspect.carrying .wi-stage{overflow:visible}
 .wi-inspect.carrying article{pointer-events:none}
 .wi-inspect:not(.carrying) :is(header,footer){transition:opacity .18s}

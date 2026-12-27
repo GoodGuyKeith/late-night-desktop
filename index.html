@@ -52,7 +52,7 @@ html.scene-opening #scene-loading{animation:lights-up .66s ease-in-out both}
 })();
 </script><link rel="stylesheet" href="./styles.css?v=about1"><link rel="stylesheet" href="./typography.css?v=about1"><link rel="stylesheet" href="./explorer.css?v=about1"><link rel="stylesheet" href="./settings.css?v=chrome2"><link rel="stylesheet" href="./discover.css?v=portrait1"><link rel="stylesheet" href="./project-viewer.css?v=chrome2"><link rel="preload" as="script" href="./settings.js?v=guide3">
 <link rel="preload" as="script" href="./app.js?v=about1">
-</head>
+<link rel="stylesheet" href="./tablet.css?v=pad1"><link rel="stylesheet" href="./studio.css?v=studio1"></head>
 <body><div id="scene-loading" role="status">
 <svg viewBox="0 0 320 134" aria-hidden="true">
  <path fill="#ffe0a3" d="M229 10a17 17 0 1 0 17 23 20 20 0 0 1-17-23"/>
@@ -106,12 +106,12 @@ async function load(src){
 try{
  await Promise.all([
   './casebook.js?v=about1','./project-viewer.js?v=workindex1','./explorer.js?v=chrome2',
-  './documents.js?v=about1','./spotlight.js?v=chrome2','./discover.js?v=chrome2'
+  './documents.js?v=about1','./spotlight.js?v=chrome2','./discover.js?v=pad1'
  ].map(load));
  await load('./settings.js?v=guide3');
  await load('./app.js?v=about1');
  deskTasks.refresh();
- import('./src/scene/main.js?v=workindex1').catch(window.deskSceneBoot.fallback);
+ import('./src/scene/main.js?v=studio1').catch(window.deskSceneBoot.fallback);
 }catch{
  const notice=document.createElement('dialog');
  notice.className='desk-retry';
@@ -121,4 +121,4 @@ try{
  document.body.append(notice);notice.showModal();
 }
 </script>
-<script type="module" src="./watch-ui.js?v=guide3"></script></body></html>
+<script type="module" src="./watch-ui.js?v=studio1"></script></body></html>
