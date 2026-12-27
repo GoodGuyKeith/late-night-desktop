@@ -50,8 +50,8 @@ html.scene-opening #scene-loading{animation:lights-up .66s ease-in-out both}
  };
  const watchdog=setTimeout(()=>boot.fallback('3D startup timed out'),10000);
 })();
-</script><link rel="stylesheet" href="./styles.css?v=outside4"><link rel="stylesheet" href="./typography.css?v=type3"><link rel="stylesheet" href="./explorer.css?v=chrome2"><link rel="stylesheet" href="./settings.css?v=chrome2"><link rel="stylesheet" href="./discover.css?v=portrait1"><link rel="stylesheet" href="./project-viewer.css?v=chrome2"><link rel="preload" as="script" href="./settings.js?v=guide3">
-<link rel="preload" as="script" href="./app.js?v=chrome2">
+</script><link rel="stylesheet" href="./styles.css?v=about1"><link rel="stylesheet" href="./typography.css?v=about1"><link rel="stylesheet" href="./explorer.css?v=about1"><link rel="stylesheet" href="./settings.css?v=chrome2"><link rel="stylesheet" href="./discover.css?v=portrait1"><link rel="stylesheet" href="./project-viewer.css?v=chrome2"><link rel="preload" as="script" href="./settings.js?v=guide3">
+<link rel="preload" as="script" href="./app.js?v=about1">
 </head>
 <body><div id="scene-loading" role="status">
 <svg viewBox="0 0 320 134" aria-hidden="true">
@@ -105,11 +105,11 @@ async function load(src){
 }
 try{
  await Promise.all([
-  './casebook.js?v=portrait1','./project-viewer.js?v=workindex1','./explorer.js?v=chrome2',
-  './documents.js?v=work5','./spotlight.js?v=chrome2','./discover.js?v=chrome2'
+  './casebook.js?v=about1','./project-viewer.js?v=workindex1','./explorer.js?v=chrome2',
+  './documents.js?v=about1','./spotlight.js?v=chrome2','./discover.js?v=chrome2'
  ].map(load));
  await load('./settings.js?v=guide3');
- await load('./app.js?v=chrome2');
+ await load('./app.js?v=about1');
  deskTasks.refresh();
  import('./src/scene/main.js?v=workindex1').catch(window.deskSceneBoot.fallback);
 }catch{

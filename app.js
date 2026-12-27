@@ -263,7 +263,7 @@ function createWindow(index){
   };
   windows.set(index,win);desktop.append(win);
   if(index===0)win.showCase=nightFiles.mount(win,openFile,()=>{layoutWindow(win);syncWindows()});
-  if(index===1){casebook.owner(paper,portfolio);documents.profile(paper,openFile);win.querySelector('.status').textContent='Education & experience'}
+  if(index===1){casebook.owner(paper,portfolio);documents.profile(paper,openFile);win.querySelector('.status').textContent='About Keith'}
   if(index===13){
     win.classList.add('task-window');
     deskTasks.mount(paper,()=>setExpanded(false));

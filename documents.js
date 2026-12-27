@@ -7,10 +7,13 @@ const documents=(()=>{
  function profile(host,open){
   const links=document.createElement('nav');
   links.className='personal-files';
-  links.innerHTML='<button data-resume><b>PDF</b> Résumé.pdf</button><button data-contact><b>KG</b> Keith Goh.vcf</button>';
-  links.firstChild.onclick=()=>open(9);
-  links.lastChild.onclick=()=>open(10);
-  host.querySelector('.profile-cover').after(links);
+  links.setAttribute('aria-label','More about Keith');
+  links.innerHTML=`<button data-resume>Résumé</button><button data-contact>Contact</button>
+    <a href="${github}" target="_blank" rel="noopener">GitHub</a>
+    <a href="${linkedin}" target="_blank" rel="noopener">LinkedIn</a>`;
+  links.querySelector('[data-resume]').onclick=()=>open(9);
+  links.querySelector('[data-contact]').onclick=()=>open(10);
+  host.querySelector('.profile-record h2').after(links);
  }
  function contact(host,open){
   host.classList.add('contact-book');

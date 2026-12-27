@@ -86,17 +86,6 @@ body, #plain-page, .desktop-screen, .profile-record {
   line-height: 1.4;
 }
 
-.profile-record .profile-cover p, .profile-record .profile-milestone p {
-  line-height: 1.55;
-  text-wrap: pretty;
-}
-.profile-record .profile-milestone .mile-caption {
-  font-variant-numeric: lining-nums tabular-nums;
-  font-size: 11px;
-  letter-spacing: .045em;
-}
-.profile-record .profile-cover h2 { letter-spacing: -.035em; }
-
 /* The instrument and its annotations are distinct: controls feel like the OS,
    while reading Keith's personal Field Notes feels like opening a small book.
    Use the component's actual selectors (its base CSS is loaded dynamically). */

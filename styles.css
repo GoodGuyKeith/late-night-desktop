@@ -220,22 +220,21 @@
 
 .slot-study{width:100%;margin:7px 0;border-collapse:collapse;font:12px/1.5 ui-monospace,monospace}.slot-study :is(td,th){padding:4px 5px;text-align:left;border-bottom:1px solid #bdc7b9}.slot-study td{color:#345748;background:#e2e9d8}.slot-study tbody tr:nth-child(2) td:last-child{color:#725d32;background:#efe7cd}.slot-study tbody tr:nth-child(3) td:first-of-type{color:#784e41;background:#f0ddd1}
 
-/* The owner's file: a chronological register, separate from project exhibits. */
-.profile-record{--profile-type:"Avenir Next",Avenir,"Segoe UI",system-ui,sans-serif;max-width:620px;margin:auto;padding:clamp(4px,2.5%,20px);font:15px/1.45 var(--profile-type);letter-spacing:0;color:#27394c;text-align:left}
-.profile-cover{position:relative;border-top:3px double #788ba1;padding:12px 51px 10px 0}.profile-cover small,.profile-record footer>span,.profile-milestone .mile-caption{font:600 10px/1.5 var(--profile-type);font-variant-numeric:tabular-nums;letter-spacing:.075em;color:#52657a}
-.profile-record .profile-cover h2{font:600 clamp(32px,5.8cqw,50px)/1.06 var(--profile-type);letter-spacing:-.055em;margin:4px 0 7px}.profile-record .profile-cover p{margin:0;max-width:47ch;font:15px/1.45 var(--profile-type)}
-.profile-imprint{position:absolute;right:0;top:13px;width:42px;height:42px;color:#435f7f;border:1px solid #95a5b8;padding:3px}.profile-imprint svg{width:100%;height:100%}
-.profile-index{display:flex;align-items:center;justify-content:space-between;gap:8px;border-block:1px solid #aebbc8;margin-top:6px}
-.profile-index h3{margin:0;letter-spacing:-.025em;font:600 17px/1.25 var(--profile-type)}.profile-record button{min-height:44px;border:0;background:transparent;padding:2px;color:#355878;text-decoration:underline;text-underline-offset:3px;font:600 12px/1.35 var(--profile-type)}
-.profile-timeline{position:relative;margin:0 0 9px 4px;padding-left:16px}.profile-timeline:before{content:'';position:absolute;left:1px;top:19px;bottom:20px;border-left:1px solid #abb9c9}
-.profile-milestone{position:relative;border-bottom:1px solid #c5ced7}.profile-milestone:before{content:'';position:absolute;left:-18px;top:16px;width:7px;height:7px;border:1px solid #647b95;border-radius:50%;background:#f8f4e9}.profile-milestone[open]:before{background:#4f6c8b}
-.profile-milestone summary{position:relative;min-height:44px;display:grid;padding:9px 27px 9px 0;gap:2px;cursor:pointer;list-style:none}.profile-milestone summary::-webkit-details-marker{display:none}.profile-milestone .mile-caption i{font-style:normal;color:#687b91}
-.profile-milestone summary strong{font:600 15px/1.25 var(--profile-type)}.profile-milestone .mile-line{font:12px/1.4 var(--profile-type);color:#53687f}.profile-milestone .mile-glyph{position:absolute;right:5px;top:50%;width:10px;height:10px;transform:translateY(-50%)}
-.mile-glyph:before,.mile-glyph:after{content:'';position:absolute;background:#4c6179}.mile-glyph:before{width:10px;height:1px;top:4px}.mile-glyph:after{width:1px;height:10px;left:4px}.profile-milestone[open] .mile-glyph:after{display:none}
-.profile-record .profile-milestone p{margin:0 0 10px;max-width:50ch;font:14px/1.45 var(--profile-type)}.profile-record footer p{margin:4px 0 0}.profile-record :is(button,summary):focus-visible{outline:2px solid #365e8c;outline-offset:1px}
-#plain-content .profile-record{margin:30px auto 8px}
-
-#plain-page .profile-record .profile-cover h2{font-family:var(--profile-type)}
+/* A short personal note shared with the text-only portfolio. */
+.desktop-screen .paper.owner-paper{background:#fbfaf7;padding:clamp(16px,4%,32px)}
+.profile-record{max-width:54ch;margin:auto;color:#2b3239;text-align:left;font:15px/1.52 var(--desk-chrome-face);letter-spacing:-.01em}
+.desktop-screen .profile-record h2,#plain-page .profile-record h2{
+ margin:0 0 .5em;color:#192632;font:500 clamp(25px,3.4cqw,36px)/1.13 Georgia,serif;letter-spacing:-.035em
+}
+.owner-paper .profile-record p,#plain-content .profile-record p{font:inherit;color:inherit;letter-spacing:inherit;margin:0 0 .85em;text-wrap:pretty}
+.profile-record button,#plain-content .profile-record button{
+ display:inline;margin:0;padding:0;border:0;background:none;color:#175c94;cursor:pointer;
+ font:inherit;letter-spacing:inherit;text-decoration:underline;text-decoration-color:#90aec5;text-underline-offset:3px
+}
+.profile-record button:hover,#plain-content .profile-record button:hover{text-decoration-color:currentColor}
+.profile-record button[data-browse]{font-weight:600;text-decoration:none}
+#plain-content .profile-record .about-downloads{margin-top:1em}
+#plain-content .profile-record{margin:30px auto 8px;border-top:1px solid #ced2d4;padding-top:20px}
 
 /* Project evidence and local interactive demonstrations. */
 .gallery-entry{min-width:0;border-bottom:1px solid #afb9c5;padding-bottom:6px}.gallery-entry.entry-notes{grid-row:span 2}.gallery-entry .exhibit{width:100%;border:0;padding-bottom:3px}

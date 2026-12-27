@@ -371,14 +371,20 @@
 }
 
 /* Profile attachments and independent Preview / Contacts windows. */
-.personal-files{display:flex;gap:8px;flex-wrap:wrap;padding:4px 0 12px}
-.profile-record .personal-files button{
- display:flex;align-items:center;gap:8px;background:#fff9;border:1px solid #bdc8d4;
- border-radius:10px;font:550 13px var(--desk-chrome-face);padding:6px 10px;color:#28486a;min-height:38px
+.personal-files{
+ display:flex;align-items:center;flex-wrap:wrap;gap:4px 14px;
+ padding-bottom:12px;margin-bottom:14px;border-bottom:1px solid #dcdedc
 }
-.personal-files b{font:700 10px system-ui;color:white;background:#bf4943;border-radius:5px;padding:6px 4px}
-.personal-files button+button b{background:#2f7b88;border-radius:50%;padding:6px}
-.personal-files button:hover{background:#e0eeff}
+.profile-record .personal-files :is(button,a){
+ font:550 13px var(--desk-chrome-face);color:#205887;text-decoration:none;
+ display:inline-flex;align-items:center;min-height:32px
+}
+.profile-record .personal-files button{
+ background:white;border:1px solid #cbd1d6;border-radius:7px;padding:0 10px;
+ color:#243340;box-shadow:0 1px 2px #17202b0d
+}
+.personal-files button:hover{background:#ebf2fa}
+.personal-files a:hover{text-decoration:underline;text-underline-offset:3px}
 .desktop-screen .file-window .paper:is(.preview-app,.contact-book){
  padding:0;flex:1;min-height:0;background:#1a202b;color:#f6f9ff;font:13px/1.4 var(--desk-chrome-face);
  letter-spacing:0;container:document / inline-size

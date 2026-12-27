@@ -43,15 +43,15 @@ const casebook=(()=>{
    action:'Open making-of.txt'
   }
  ];
- const milestones=[
-  ['Education','Aug 2026 – present','Singapore Management University','BSc in Information Systems · FinTech track','Bachelor of Science in Information Systems, with a focus on FinTech.'],
-  ['Internship','Mar – Jul 2026','Intern · PetsStation','Workflow and requirements documentation','Documented workflows and requirements during the company’s transition from Unipro to Odoo.'],
-  ['Teaching','Apr 2022 – Feb 2023','Primary school tutor','Boon Lay Secondary School','Tutored primary school students through Boon Lay Secondary School.'],
-  ['Recognition','2022','Math Olympiad &amp; Physics','Two academic distinctions','Math Olympiad — Honourable Mention. Physics — Top in Cohort.']
- ];
- function about(plain=false){
-  const entries=milestones.map(([kind,date,title,line,body],i)=>'<details class="profile-milestone"'+(plain||i===0?' open':'')+'><summary><span class="mile-caption">'+kind+' <i> / </i> '+date+'</span><strong>'+title+'</strong><span class="mile-line">'+line+'</span><span class="mile-glyph" aria-hidden="true"></span></summary><p>'+body+'</p></details>').join('');
-  return '<section class="profile-record"><header class="profile-cover"><div class="profile-imprint" aria-hidden="true"><svg viewBox="0 0 64 64" fill="none"><path d="M8 53V11h5v20l16-20h7L19 32l18 21h-8L13 34v19z" fill="currentColor"/><path d="M54 17c-9-10-24-3-24 14 0 18 14 26 26 16V32H45v5h6v8c-8 5-16-2-16-14 0-11 8-18 16-11z" fill="currentColor"/></svg></div><small>PERSONAL FILE / KG</small><h2>Keith Goh</h2><p>Information Systems student at SMU, on the FinTech track. Interested in finance, software engineering and interface design.</p></header><div class="profile-index"><h3>Education &amp; experience</h3>'+(plain?'':'<button type="button" data-unfold>Expand all</button>')+'</div><div class="profile-timeline">'+entries+'</div><footer><span>PROJECT NOTES</span><p>SwiftUI and PencilKit in <button type="button" data-proof="notes">Alveo</button>. MapLibre and Three.js in <button type="button" data-proof="map">SMU Interactive Map</button>.</p><button type="button" data-browse>Browse selected work →</button></footer></section>';
+ function about(){
+  return `<section class="profile-record">
+   <h2>Hi, I’m Keith Goh.</h2>
+   <p>I study Information Systems at Singapore Management University. My track is FinTech.</p>
+   <p>The first version of the keyboard on this desk sounded too clicky to me. A few rounds of tweaking later, even Shift and the space bar have their own sounds.</p>
+   <p>I built <button type="button" data-proof="notes">Alveo</button> because I wanted to zoom in on a PDF while taking notes by hand, without moving the page under my pencil.</p>
+   <p>With <button type="button" data-proof="hang">HangOut w Me</button>, I wanted to see who’s free for dinner without scrolling back through a group chat.</p>
+   <button type="button" data-browse>All projects <span aria-hidden="true">→</span></button>
+  </section>`;
  }
  const marks={
  notes:'<path fill="#ced0b7" d="M0 0h280v130H0z"/><g transform="translate(28 12) rotate(-3 112 55)"><rect x="5" y="7" width="222" height="103" rx="5" fill="#7b896f"/><rect width="222" height="103" rx="5" fill="#f9f6e7"/><path d="M65 31h142M65 49h142M65 67h142M65 85h142" stroke="#cbd1b9"/><text x="76" y="24" font-family="Georgia,serif" font-style="italic" font-size="16" fill="#405342">Wave mechanics</text><path d="M75 63q12-32 23 0t23 0t23 0t23 0t23 0" stroke="#768676" stroke-width="2" fill="none"/><g fill="#374b42"><rect x="2" y="2" width="55" height="99" rx="3"/></g><path d="M12 17h8v5h-8zm0 14h9v6h-9zm0 17h9v6h-9z" fill="#c1c9a5"/><path d="M26 20h18m-18 14h20m-20 17h15" stroke="#dae1c6" stroke-width="2"/><path d="M128 79l2 7 5-11h10m4 6h12" stroke="#68786b" fill="none"/></g>',
@@ -124,10 +124,11 @@ const casebook=(()=>{
    if(focus){const h=el.querySelector('h2');h.tabIndex=-1;h.focus({preventScroll:true})}
   }show(initial);show.launch=launch;return show;
  }
- function plain(el){el.classList.add('casebook');el.innerHTML=gallery()+profiles.map(p=>sheet(p,false)).join('')+about(true);el.insertAdjacentHTML('beforeend','<p><a href="'+documents.pdf+'" download>Download résumé</a> · <a href="'+documents.linkedin+'">LinkedIn</a> · <a href="'+documents.github+'">GitHub</a> · <a href="'+documents.card+'" download>Save contact</a></p>');bind(el);const jump=h=>{h.tabIndex=-1;h.focus();h.scrollIntoView({block:'start'})};el.querySelectorAll('[data-case],[data-proof]').forEach(b=>b.onclick=()=>jump(el.querySelectorAll('.case-sheet h2')[profiles.findIndex(p=>p.id===(b.dataset.case||b.dataset.proof))]));el.querySelector('[data-browse]').onclick=()=>jump(el.querySelector('.work-gallery h2'))}
- function owner(el,browse){el.classList.add('owner-paper');el.innerHTML=about();el.querySelector('[data-browse]').onclick=()=>browse('gallery');el.querySelectorAll('[data-proof]').forEach(b=>b.onclick=()=>browse(b.dataset.proof));
-  const all=el.querySelector('[data-unfold]'),rows=[...el.querySelectorAll('.profile-milestone')];
-  const sync=()=>all.textContent=rows.every(r=>r.open)?'Collapse all':'Expand all';
-  all.onclick=()=>{const value=!rows.every(r=>r.open);rows.forEach(r=>r.open=value);sync()};rows.forEach(r=>r.addEventListener('toggle',sync));sync()}
+ function plain(el){el.classList.add('casebook');el.innerHTML=gallery()+profiles.map(p=>sheet(p,false)).join('')+about();el.querySelector('.profile-record').insertAdjacentHTML('beforeend','<p class="about-downloads"><a href="'+documents.pdf+'" download>Download résumé</a> · <a href="'+documents.linkedin+'">LinkedIn</a> · <a href="'+documents.github+'">GitHub</a> · <a href="'+documents.card+'" download>Save contact</a></p>');bind(el);const jump=h=>{h.tabIndex=-1;h.focus();h.scrollIntoView({block:'start'})};el.querySelectorAll('[data-case],[data-proof]').forEach(b=>b.onclick=()=>jump(el.querySelectorAll('.case-sheet h2')[profiles.findIndex(p=>p.id===(b.dataset.case||b.dataset.proof))]));el.querySelector('[data-browse]').onclick=()=>jump(el.querySelector('.work-gallery h2'))}
+ function owner(el,browse){
+  el.classList.add('owner-paper');el.innerHTML=about();
+  el.querySelector('[data-browse]').onclick=()=>browse('showcase');
+  el.querySelectorAll('[data-proof]').forEach(b=>b.onclick=()=>browse(b.dataset.proof));
+ }
  return {mount,plain,owner,profiles,demos,captures,productShot,bind};
 })();
