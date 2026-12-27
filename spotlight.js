@@ -16,7 +16,7 @@ function systemSearch(desktop,launch,visit){
  function add(name,kind,art,action,detail,terms='',image=''){
   entries.push({name,kind,art,action,detail,image,title:fold(name),words:fold([name,kind,terms,detail].join(' '))});
  }
- add('Projects','Finder','folder',()=>visit('gallery'),'Browse all four project folders.','work files');
+ add('Projects','Finder','folder',()=>visit('showcase'),'Browse Selected Work.','portfolio gallery');
  add('About Keith','Profile','person',()=>launch(1),'Education, experience and selected work.','smu finance fintech');
  add('Résumé.pdf','Preview','doc',()=>launch(9),'One page · Open or save the PDF.','keith goh cv experience');
  add('Keith Goh.vcf','Contacts','person',()=>launch(10),'LinkedIn, GitHub and a downloadable contact card.','email social');
@@ -39,7 +39,7 @@ function systemSearch(desktop,launch,visit){
  add('System Settings','Application','preferences',()=>launch(12),'Customise the desktop, weather and sound.','preferences personalization personalisation');
  add('Wallpaper','Settings','photo',()=>openSettings('wallpaper'),'Choose a background and adjust its brightness.');
  add('Appearance','Settings','preferences',()=>openSettings('appearance'),'Choose a theme, accent colour and transparency.');
- add('Gallery','Finder','showcase',()=>visit('showcase'),'Browse the project filmstrip.');
+ add('Project folders','Finder','folder',()=>visit('gallery'),'Browse the four folders and their files.','work files');
  add('Recents','Finder','recent',()=>visit('recent'),'Return to recently opened project files.');
  add('Search files','Finder','search',()=>visit('search'),'Find files within Finder.');
  for(const [name,id,art,detail] of [

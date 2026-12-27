@@ -87,6 +87,15 @@ function layoutWindow(win){
   const short=w>480&&h<375,compact=w<670||short;
 
   if(win.classList.contains('viewer')&&!position&&!maximized){
+    if(document.body.classList.contains('expanded')){
+      const width=Math.min(1280,w-22),height=Math.min(900,h-top-18);
+      Object.assign(win.style,{width:width+'px',height:height+'px',left:(w-width)/2+'px',top:(h+top-height)/2+'px'});
+      return;
+    }
+    if(compact&&h>=w){
+      Object.assign(win.style,{left:'6px',top:(top+6)+'px',width:(w-12)+'px',height:(h-top-12)+'px'});
+      return;
+    }
     const width=Math.min(1140,compact?w-14:w*.765),height=Math.min(h-top-12,h*.85);
     Object.assign(win.style,{width:width+'px',height:height+'px',left:(compact?(w-width)/2:w*.025)+'px',top:(h+top-height)/2+'px'});
     return;
@@ -466,9 +475,18 @@ reflow();
 function setExpanded(on,manual=true){
   if(document.body.classList.contains('expanded')===on)return;
   document.body.classList.toggle('expanded',on);
-  const text=document.querySelector('.expand-project span');if(text)text.textContent=on?'Back to desk':'Expand';
+  const text=document.querySelector('.expand-project span');if(text)text.textContent=on?'Back to desk':'Focus';
   const label=on?'Back to desk':'Expand desktop';$('#expand').title=label;$('#expand').setAttribute('aria-label',label);$('#expand').setAttribute('aria-pressed',String(on));reflow();
   if(manual)animate(desktop,[{opacity:.35,transform:'scale(.96)'},{opacity:1,transform:'none'}],310);
+}
+function focusProjects(win){
+  const start=win.getBoundingClientRect(),opening=!document.body.classList.contains('expanded');
+  setExpanded(opening,false);
+  const end=win.getBoundingClientRect();
+  const scale=Math.min(start.width/end.width,start.height/end.height);
+  // Move the same live window, retaining scroll position, ink and poll state.
+  const dx=start.x+start.width/2-end.x-end.width/2,dy=start.y+start.height/2-end.y-end.height/2;
+  animate(win,[{transformOrigin:'center',transform:'translate('+dx+'px,'+dy+'px) scale('+scale+')'},{transformOrigin:'center',transform:'none'}],290);
 }
 function expand(){setExpanded(!document.body.classList.contains('expanded'))}
 $('#expand').onclick=expand;

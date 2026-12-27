@@ -17,6 +17,14 @@ body.physical-room-on:not(.expanded) .monitor-frame{
  top:calc(100dvh - var(--desk-depth) - var(--display-height)*.5);padding:0;border:0;
  background:transparent;box-shadow:none;border-radius:1px
 }
+/* The same aperture drives the camera, monitor mesh and pointer targets. */
+@media (max-aspect-ratio:1/1){
+ body.physical-room-on:not(.expanded) .monitor-frame{
+  --display-width:min(94vw,calc(84vw + 5dvh));
+  --desk-depth:clamp(18dvh,28vw,27dvh);
+  --display-height:min(67dvh,calc(88dvh - var(--desk-depth)),calc(var(--display-width)*1.88));
+ }
+}
 body.physical-room-on:not(.expanded) .desktop-screen{width:100%;height:100%;aspect-ratio:auto;border-radius:inherit}
 body.physical-room-on:not(.expanded) .monitor-frame::before{
  content:"";position:absolute;inset:0;z-index:10001;pointer-events:none;border-radius:inherit;
@@ -48,7 +56,7 @@ async function start(){
  if(!gl)throw new Error('WebGL 2 unavailable');
  renderer=new T.WebGLRenderer({canvas,context:gl,antialias:true,alpha:true});renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.04;
  renderer.shadowMap.enabled=!mobile;renderer.shadowMap.type=T.PCFSoftShadowMap;
- const [{buildRoom},{prepareDeskProps},{prepareCity}]=await Promise.all([import('./room.js?v=guide1'),import('./props.js?v=pickup3'),import('./city.js?v=ridge1')]);
+ const [{buildRoom},{prepareDeskProps},{prepareCity}]=await Promise.all([import('./room.js?v=walnut1'),import('./props.js?v=pickup3'),import('./city.js?v=ridge1')]);
  if(boot.mode!=='loading')return;
  const backdrop=new T.WebGLRenderer({antialias:true,alpha:false});
  backdrop.domElement.className='city-view';
@@ -80,14 +88,14 @@ async function start(){
  const pm=new T.PMREMGenerator(renderer);const env=pm.fromEquirectangular(hdr);pm.dispose();
  const cityPM=new T.PMREMGenerator(backdrop),cityEnv=cityPM.fromEquirectangular(hdr);cityPM.dispose();hdr.dispose();scene.environment=env.texture;scene.environmentIntensity=.78;
  const ambient=new T.HemisphereLight(0xa2b6e0,0x795136,.46);scene.add(ambient);
- const key=new T.DirectionalLight(0xb7c6e6,.40);key.position.set(-1.25,1.96,.83);key.target.position.set(0,.75,0);scene.add(key,key.target);key.castShadow=false;
+ const key=new T.DirectionalLight(0xb7c6e6,.24);key.position.set(-1.25,1.96,.83);key.target.position.set(0,.75,0);scene.add(key,key.target);key.castShadow=false;
  key.shadow.mapSize.set(1024,1024);Object.assign(key.shadow.camera,{left:-.79,right:.79,top:.70,bottom:-.58,near:.1,far:4});key.shadow.bias=-.00023;key.shadow.normalBias=.0009;
- const lamp=new T.SpotLight(0xffcca1,4.65,2.60,Math.PI*.32,.85,2);lamp.name='Off-screen reading light';lamp.position.set(-.8,1.63,.69);lamp.target.position.set(-.12,.76,.10);scene.add(lamp,lamp.target);lamp.castShadow=!mobile;lamp.shadow.mapSize.set(1024,1024);lamp.shadow.camera.near=.20;lamp.shadow.camera.far=2.6;lamp.shadow.bias=-.00021;lamp.shadow.normalBias=.0008;
+ const lamp=new T.SpotLight(0xffc489,4.1,2.60,Math.PI*.248,.92,2);lamp.name='Off-screen reading light';lamp.position.set(-.68,1.45,.48);lamp.target.position.set(-.38,.76,.19);scene.add(lamp,lamp.target);lamp.castShadow=!mobile;lamp.shadow.mapSize.set(1024,1024);lamp.shadow.camera.near=.20;lamp.shadow.camera.far=2.6;lamp.shadow.radius=3;lamp.shadow.bias=-.00021;lamp.shadow.normalBias=.0008;
  const fill=new T.DirectionalLight(0x93b7ed,.82);fill.position.set(.55,1.7,-1.8);scene.add(fill);
- const glow=new T.PointLight(0xb5d0ff,.088,.83,2);glow.position.set(0,1.04,.16);scene.add(glow);
+ const glow=new T.PointLight(0xc4ddff,.117,.87,2);glow.position.set(0,1.04,.16);scene.add(glow);
  // Soft screen spill along the front of the desk.
- const spill=new T.PointLight(0x99bcff,.020,.44,2);
- spill.position.set(.17,.901,.157);scene.add(spill);
+ const spill=new T.PointLight(0xa8caff,.034,.53,2);
+ spill.position.set(.08,.945,.208);scene.add(spill);
  await pause();
  const room=buildRoom(T,scene,{mobile});
  await pause();
@@ -124,10 +132,10 @@ async function start(){
    scene.fog.density=.036+.048*mist+.011*storm-.016*dusk;
    scene.fog.color.setHex(0x445575).lerp(amber,dusk*.53).lerp(fog,mist);
    fill.color.copy(eveningBlue).lerp(amber,dusk).lerp(fog,mist);
-   fill.intensity=.82+.57*dusk+.15*mist-.38*storm;
-   ambient.intensity=.46+.16*dusk+.08*mist-.17*storm;
-   scene.environmentIntensity=.72+.13*dusk-.23*storm;
-   lamp.intensity=4.65-.8*dusk+.28*storm;
+   fill.intensity=.67+.60*dusk+.15*mist-.28*storm;
+   ambient.intensity=.33+.19*dusk+.10*mist-.12*storm;
+   scene.environmentIntensity=.53+.17*dusk-.15*storm;
+   lamp.intensity=3.85-.72*dusk+.24*storm;
  }
  chooseWeather();weather.copy(target);illuminate();
  const listeners=new AbortController();

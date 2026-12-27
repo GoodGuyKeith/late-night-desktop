@@ -41,7 +41,7 @@ for(let k=0;k<28;k++){const t=k/27,xx=cx-wide+t*wide*2,yy=cy+l*1.55-Math.sin(t*M
 for(let i=0;i<12;i++){let x=rand()*w,y=rand()*h;for(let k=1;k<=4;k++){c.strokeStyle='rgba(59,30,17,.21)';c.lineWidth=.55;c.beginPath();c.ellipse(x,y,10+k*5.6,1.1+k*.85,.008,0,2*Math.PI);c.stroke()}}
 });
 grain.anisotropy=4;
-const walnut=mat(0xd9cbb1,.42,0,{map:grain,bumpMap:grain,bumpScale:.00024});
+const walnut=mat(0xc5b69e,.49,0,{map:grain,bumpMap:grain,bumpScale:.00037});
 // Project the glow of the live display and the window into the satin finish.
 // The near field uses a blurred reflection of only the objects on the wood.
 const deskMirror={map:{value:null},projection:{value:new T.Matrix4()}};
@@ -58,21 +58,21 @@ walnut.onBeforeCompile=shader=>{
   float grainFactor=.45+diffuseColor.r*3.;
   float sheen=pow(1.-abs(eyeRay.y),3.)*grainFactor;
   float pane=smoothstep(.31,.61,abs(hit.x));
-  outgoingLight+=sheen*(screen*vec3(.017,.027,.046)+pane*vec3(.007,.012,.022));
+  outgoingLight+=sheen*(screen*vec3(.012,.026,.047)+pane*vec3(.004,.008,.015));
   vec4 q=mirrorVP*vec4(deskPoint,1.);
   vec2 uvMirror=q.xy/q.w*.5+.5;
   uvMirror.y+=(grainFactor-.7)*.013;
   vec4 contact=textureLod(deskMirror,uvMirror,.7);
   vec4 blur=textureLod(deskMirror,uvMirror,3.2);
-  vec4 reflectedObjects=mix(contact,blur,.48);
-  float strength=clamp(.15+sheen*.8,.16,.43);
+  vec4 reflectedObjects=mix(contact,blur,.62);
+  float strength=clamp(.18+sheen*.75,.18,.45);
   outgoingLight=outgoingLight*(1.-strength*reflectedObjects.a)+
     reflectedObjects.rgb*strength*vec3(.48,.35,.25);
   #include <opaque_fragment>`);
 };
 box(room,0,.726,.625,4.0,.048,1.60,walnut,'Solid walnut desktop');
 const gun=mat(0x37383c,.37,.76),edge=mat(0x726865,.28,.81),dark=mat(0x171820,.32,.45),black=mat(0x17191d,.6,.12),rubber=mat(0x131518,.85);
-const brush=texture(256,128,(c,w,h)=>{c.fillStyle='#aca5a2';c.fillRect(0,0,w,h);for(let n=0;n<990;n++){c.strokeStyle=rand()<.5?'rgba(255,251,233,.14)':'rgba(59,55,53,.11)';c.lineWidth=.4;c.beginPath();const y=rand()*h,x=rand()*w;c.moveTo(x,y);c.lineTo(x+3+rand()*90,y+.12);c.stroke()}});const brushed=mat(0xb0afb1,.36,.78,{map:brush,bumpMap:brush,bumpScale:.00013});
+const brush=texture(256,128,(c,w,h)=>{c.fillStyle='#aca5a2';c.fillRect(0,0,w,h);for(let n=0;n<990;n++){c.strokeStyle=rand()<.5?'rgba(255,251,233,.14)':'rgba(59,55,53,.11)';c.lineWidth=.4;c.beginPath();const y=rand()*h,x=rand()*w;c.moveTo(x,y);c.lineTo(x+3+rand()*90,y+.12);c.stroke()}});const brushed=mat(0x999a9f,.42,.79,{map:brush,bumpMap:brush,bumpScale:.00013});
 // A single optical plane drives the live HTML and the physical enclosure.
 // Move the two ends of each extrusion, never stretch the bevels or corners.
 const screenCenter=new T.Vector3(),monitor=new T.Group();
@@ -131,7 +131,7 @@ for(const x of [-.748,.811]){
 // Faint warm reflections from the desk on the inside of the glass.
 const reflection=texture(512,512,(ctx,w,h)=>{
  const spot=ctx.createRadialGradient(50,365,3,50,365,294);
- spot.addColorStop(0,'#ffc38235');spot.addColorStop(.45,'#edab6410');spot.addColorStop(1,'#ea985000');
+ spot.addColorStop(0,'#ffc38248');spot.addColorStop(.45,'#edab641a');spot.addColorStop(1,'#ea985000');
  ctx.fillStyle=spot;ctx.fillRect(0,0,w,h);
  const rim=ctx.createLinearGradient(0,440,0,512);
  rim.addColorStop(0,'#93adfd00');rim.addColorStop(1,'#9aa9ea17');
@@ -149,7 +149,7 @@ const ink=texture(600,400,(c,w,h)=>{c.fillStyle='#ecddbf';c.fillRect(0,0,w,h);c.
 c.save();c.translate(27,36);c.rotate(-.025);for(const [x,y,W,H] of [[12,13,161,91],[211,14,137,80],[34,135,119,105],[190,143,138,75],[370,65,120,93],[385,200,112,72]]){c.strokeRect(x,y,W,H);c.beginPath();c.moveTo(x-8,y+H+8);c.lineTo(x+W+7,y+H+8);c.moveTo(x+9,y+H-3);c.lineTo(x+9,y+18);c.lineTo(x+W*.43,y+5);c.lineTo(x+W-8,y+20);c.lineTo(x+W-8,y+H-3);c.moveTo(x+W*.53,y+19);c.lineTo(x+W*.53,y+H);c.stroke();for(let xx=x+18;xx<x+W-16;xx+=16){c.strokeRect(xx,y+32,8,19)}}c.restore()});
 const page=new T.Mesh(new T.PlaneGeometry(pageW-.003,pageD-.002),mat(0xffffff,.95,0,{map:ink}));page.rotation.x=-Math.PI/2;page.position.y=.011;notes.add(page);
 const tablet=new T.Group();room.add(tablet);tablet.name='Sleeping graphite tablet';tablet.position.set(.575,.75,.309);tablet.rotation.y=-.15;
-softBox(tablet,0,.005,0,.277,.01,.185,.013,gun,'Anodised tablet rim');softBox(tablet,0,.010,0,.271,.003,.18,.012,black,'Tablet glass');softBox(tablet,0,.012,0,.253,.0008,.163,.006,mat(0x222735,.22,.31),'Sleeping screen');
+softBox(tablet,0,.005,0,.277,.01,.185,.013,gun,'Anodised tablet rim');softBox(tablet,0,.010,0,.271,.003,.18,.012,black,'Tablet glass');softBox(tablet,0,.012,0,.253,.0008,.163,.006,mat(0x151c29,.17,.39),'Sleeping screen');
 const stylus=new T.Group();tablet.add(stylus);stylus.position.set(.003,.0139,.008);stylus.rotation.y=.23;
 const stylusBody=cyl(stylus,0,.002,0,.0032,.0035,.143,mat(0xe5d9c5,.39),'Ceramic stylus',16);stylusBody.rotation.z=Math.PI/2;
 const tip=cyl(stylus,-.075,.002,0,.0003,.0034,.010,mat(0xe5d9c5,.46),'Stylus tip',16);tip.rotation.z=Math.PI/2;
@@ -549,6 +549,11 @@ function occlusion(parent,x,y,z,w,d,opacity=.85){const m=new T.MeshBasicMaterial
 occlusion(stand,0,.0006,.006,.398,.221,.9);occlusion(stand,0,.0184,-.016,.165,.087,.69);occlusion(plant,0,.00035,0,.097,.097,.97);occlusion(plant,.014,.00025,-.006,.152,.117,.49);occlusion(notes,.005,.00025,.006,.320,.222);occlusion(tablet,.006,.00025,.008,.322,.22);occlusion(keyboard,.007,.00025,.009,.82,.225);
 occlusion(tablet,.002,.0126,.009,.167,.016,.82).rotation.z=.23;
 occlusion(plant,0,.0005,0,.082,.082,1);
+// Narrow contact under the front edges, including on phones without shadow maps.
+occlusion(keyboard,0,.00044,.084,.95,.058,.78);
+occlusion(stand,0,.00045,.066,.406,.054,.78);
+occlusion(notes,.012,.00042,.089,.342,.036,.66);
+occlusion(tablet,.005,.00047,.086,.343,.04,.76);
 occlusion(stand,0,.0007,.007,.365,.182,.93);
 return {room,deskMirror,stand,notes,plant,tablet,keyboard,occlusion,screenCenter,setScreen(h){
 const delta=(h-.44)/2;

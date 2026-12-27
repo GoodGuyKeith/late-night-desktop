@@ -279,7 +279,7 @@ const nightFiles=(()=>{
   render('showcase');
   return key=>{
    const dest=lookup(key)&&!lookup(key).parent?key+'/doc':key;
-   if(current===dest&&dest.endsWith('/play'))render(dest);
+   if(current===dest&&(dest==='showcase'||dest.endsWith('/play')))render(dest);
    else visit(dest);
    if(key==='search')view.querySelector('input').select();
   };
@@ -343,7 +343,7 @@ const nightFiles=(()=>{
      actions.push(['Read case study',()=>portfolio(key)]);
      if(casebook.demos[key])actions.push(['Try demo',()=>portfolio(key+'/play')]);
     }
-   }else actions.push(['Change Wallpaper…',()=>openSettings('wallpaper')],['System Settings…',()=>openSettings()],['Projects',()=>portfolio('gallery')],['About Keith',()=>openFile(1)],['Terminal',()=>openFile(8)]);
+   }else actions.push(['Change Wallpaper…',()=>openSettings('wallpaper')],['System Settings…',()=>openSettings()],['Projects',()=>portfolio('showcase')],['About Keith',()=>openFile(1)],['Terminal',()=>openFile(8)]);
    actions.push(['Recent files',()=>portfolio('recent')],['Search files',()=>portfolio('search')]);
    populate(popup,actions,close,origin);
    const box=desktop.getBoundingClientRect(),rect=origin.getBoundingClientRect();

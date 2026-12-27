@@ -30,6 +30,22 @@ main{--side:min(240px,max(186px,30vw));background:#f3efe5}
 @media(max-width:499px){#pin{display:none}.brand{padding:3px 6px}.brand b{font-size:12px}.head{grid-template-columns:auto 1fr}.brand{max-width:100%}}
 
 button,input,select,textarea{font-family:inherit}h1,h2{font-kerning:normal;text-wrap:balance}p{text-wrap:pretty}
+@media(max-height:275px) and (max-width:559px){
+ main{min-height:150px;grid-template-rows:auto minmax(60px,1fr) auto}
+ .head,.foot{padding-block:3px}
+ .copy{padding-block:5px}
+ .copy h1{font-size:19px;margin-block:3px}
+ .copy p{font-size:13px;margin:2px 0}
+ .diagram{height:30px;margin-top:3px}
+}
+@media(max-height:190px){
+ main{min-height:103px;grid-template-rows:auto minmax(35px,1fr) auto}
+ .head,.foot{padding:2px 5px}
+ .head .badge,.copy{display:none}
+ .brand{padding:3px 8px}
+ .btn,.ink{min-height:28px;height:28px;padding-block:2px}
+ .toolbar{padding:2px 4px}
+}
 </style></head><body><main><header class="head"><div class="brand"><b id="current"></b><span class="badge">Alveo · Page 1 of 1</span></div><button class="btn" id="toggle" aria-expanded="false" aria-controls="library"><svg aria-hidden="true" class="glyph" viewBox="0 0 20 20"><rect x="2" y="3" width="16" height="14" rx="2"/><path d="M8 3v14"/></svg>Library</button></header>
 <section class="stage" aria-label="Practice notebook"><div class="sheet"><div class="copy"><small id="category"></small><h1 id="title"></h1><p id="subtitle"></p><svg class="diagram" viewBox="0 0 240 72" preserveAspectRatio="xMinYMin meet" aria-hidden="true"></svg></div><svg class="draw" role="group" aria-label="Drawing paper" aria-describedby="keyhelp" tabindex="0" viewBox="0 0 1000 1000" preserveAspectRatio="none"><g id="strokes"></g><path class="kcursor" d="M490 500h20m-10-10v20"/></svg><span class="tip" aria-hidden="true">Draw on the paper · Browse without moving it</span></div>
 <aside class="lib" id="library" hidden aria-label="Note library"><div class="libhead"><button id="back" class="btn" aria-label="Back to folders">‹</button><h2 id="crumb">Library</h2><button class="btn" id="pin" aria-pressed="false">Pin</button></div><input id="search" type="search" placeholder="Search notes" aria-label="Search notes"><small id="listkind"></small><ul id="list"></ul><button class="btn" id="new">＋ New Note</button></aside></section>

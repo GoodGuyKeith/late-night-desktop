@@ -203,7 +203,7 @@ const deskTasks=(()=>{
   const {x,y,edge}=e.detail;
   windowView.style.height=edge+'px';
   const screen=$('.monitor-frame').getBoundingClientRect();
-  const above=screen.top>104&&screen.left<124;
+  const above=screen.top>48&&screen.left<124;
   const wx=above?innerWidth*.16:innerWidth-screen.left*.46;
   const wy=above?screen.top*.57:edge*.55;
   windowView.dataset.x=wx;windowView.dataset.y=wy;
