@@ -14,7 +14,8 @@
 .desktop-screen:not([data-theme=midnight]) :is(.menu,.night-menu,.search-panel){background:color-mix(in srgb,var(--surface) 91%,transparent)}
 .desktop-screen:not([data-theme=midnight]) .file-window:not(.night-files) :is(.bar,.status){background:var(--surface)}
 .desktop-screen[data-solid=true] :is(.menu,.night-menu,.search-panel,.night-files,.settings-window){background:var(--surface);backdrop-filter:none}
-.desktop-screen[data-solid=true] .night-files{--rail:var(--tint)}
+.desktop-screen[data-solid=true] .night-files:not(.viewer){--rail:var(--tint);background:var(--surface);backdrop-filter:none}
+.desktop-screen[data-solid=true]{--os-floating:var(--surface)}
 .desktop-screen .night-menu button:hover,.desktop-screen .night-menu:not(:has(button:hover)) button:focus-visible,
 .desktop-screen .spotlight [aria-selected=true],.desktop-screen .file-grid button.selected span{background:var(--selection)}
 .desktop-screen .file-grid button.selected span,.desktop-screen #files button.chosen>span{background:var(--selection);box-shadow:0 0 0 2px var(--selection)}

@@ -185,6 +185,12 @@ function maximise(win,manual=true){
   const after=win.getBoundingClientRect();
   animate(win,[{transform:'translate('+(before.left-after.left)+'px,'+(before.top-after.top)+'px) scale('+(before.width/after.width)+','+(before.height/after.height)+')'},{transform:'none'}]);
 }
+function launcherTransform(file,win){
+  const a=file.getBoundingClientRect(),b=win.getBoundingClientRect();
+  if(!a.width||!b.width)return 'translateY(6px) scale(.96)';
+  const scale=Math.min(.22,a.width/b.width);
+  return 'translate('+(a.left-b.left+(a.width-b.width*scale)/2)+'px,'+(a.top-b.top+(a.height-b.height*scale)/2)+'px) scale('+scale+')';
+}
 function hideWindow(win,minimise=false){
   welcomeUntouched=false;
   if(!win||win.hidden)return;
@@ -195,8 +201,7 @@ function hideWindow(win,minimise=false){
   win.closing=true;win.minimised=minimise;
   const wasActive=win===active;syncWindows();
   win.getAnimations().forEach(a=>a.cancel());
-  const a=file.getBoundingClientRect(),b=win.getBoundingClientRect();
-  const to=minimise?'translate('+(a.left-b.left)+'px,'+(a.top-b.top)+'px) scale(.12)':'scale(.94)';
+  const to=minimise?launcherTransform(file,win):'translateY(3px) scale(.985)';
   const fx=animate(win,[{opacity:1,transform:'none'},{opacity:0,transform:to}],175);
   const finish=()=>{
     win.hidden=true;win.classList.remove('front');
@@ -312,7 +317,8 @@ function createWindow(index){
   return win;
 }
 function openFile(index,focus=true){
-  const win=windows.get(index)||createWindow(index);
+  const existing=windows.get(index),win=existing||createWindow(index);
+  const restoring=win.minimised;
   win.getAnimations().forEach(a=>a.cancel());
   win.hidden=false;win.closing=false;
   win.minimised=false;
@@ -321,10 +327,13 @@ function openFile(index,focus=true){
   if(index===6||index===7)discovered('game');
   if(focus){
     if(win.terminal)win.terminal.focus();else win.focus({preventScroll:true});
-    animate(win,[{transform:'scale(.82) translateY(12px)',opacity:0},{transform:'none',opacity:1}]);
+    if(!existing||restoring){
+      const start=restoring?launcherTransform(launcher(index),win):'translateY(6px) scale(.975)';
+      animate(win,[{transform:start,opacity:0},{transform:'none',opacity:1}],restoring?225:165);
+    }
   }
 }
-[0,1,2,3,4,5,8,13].forEach(i=>{const [name,type,content]=items[i];const b=document.createElement('button');b.innerHTML=nightFiles.desktopIcon(i,icons[type])+'<span>'+name+'</span>';b.onclick=()=>{
+[0,1,2,3,4,5,8,13].forEach(i=>{const [name,type,content]=items[i];const b=document.createElement('button');b.innerHTML=nightFiles.desktopIcon(i,icons[type])+'<span>'+name.replace('making-of.txt','making-<wbr>of.txt')+'</span>';b.onclick=()=>{
     const hidden=[...windows.values()].filter(win=>win.minimised&&launcher(win.state.index)===b);
     const restore=hidden.sort((a,b)=>Number(b.style.zIndex)-Number(a.style.zIndex))[0];
     if(restore)openFile(restore.state.index);

@@ -50,7 +50,9 @@ html.scene-opening #scene-loading{animation:lights-up .66s ease-in-out both}
  };
  const watchdog=setTimeout(()=>boot.fallback('3D startup timed out'),10000);
 })();
-</script><link rel="stylesheet" href="./styles.css?v=outside4"><link rel="stylesheet" href="./typography.css?v=type3"><link rel="stylesheet" href="./explorer.css?v=study5"><link rel="stylesheet" href="./settings.css?v=pref1"><link rel="stylesheet" href="./discover.css?v=portrait1"><link rel="stylesheet" href="./project-viewer.css?v=workindex1"></head>
+</script><link rel="stylesheet" href="./styles.css?v=outside4"><link rel="stylesheet" href="./typography.css?v=type3"><link rel="stylesheet" href="./explorer.css?v=chrome2"><link rel="stylesheet" href="./settings.css?v=chrome2"><link rel="stylesheet" href="./discover.css?v=portrait1"><link rel="stylesheet" href="./project-viewer.css?v=chrome2"><link rel="preload" as="script" href="./settings.js?v=guide3">
+<link rel="preload" as="script" href="./app.js?v=chrome2">
+</head>
 <body><div id="scene-loading" role="status">
 <svg viewBox="0 0 320 134" aria-hidden="true">
  <path fill="#ffe0a3" d="M229 10a17 17 0 1 0 17 23 20 20 0 0 1-17-23"/>
@@ -88,4 +90,35 @@ html.scene-opening #scene-loading{animation:lights-up .66s ease-in-out both}
 <select hidden id="neighbourhood" aria-label="Outside environment"><option value="city">Station Quarter</option><option value="river">Japanese Riverside</option><option value="harbour">Coastal Harbour</option><option value="mountain">Mountain Observatory</option></select>
 </dialog>
 <dialog id="sleep-view" aria-label="Computer asleep"><button type="button" id="wake" autofocus><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9m-5.5-6a8.5 8.5 0 1 0 11 0"/></svg>Power on</button></dialog>
-<script src="./casebook.js?v=portrait1" defer></script><script src="./project-viewer.js?v=workindex1" defer></script><script src="./explorer.js?v=workindex1" defer></script><script src="./documents.js?v=work5" defer></script><script src="./spotlight.js?v=workindex1" defer></script><script src="./discover.js?v=portrait1" defer></script><script src="./settings.js?v=guide3" defer></script><script src="./app.js?v=workindex1" defer></script><script type="module">import('./src/scene/main.js?v=workindex1').catch(window.deskSceneBoot.fallback);</script><script type="module" src="./watch-ui.js?v=guide3"></script></body></html>
+<script type="module">
+// Only start the desktop after its classic scripts have registered their globals.
+function script(src){
+ return new Promise((resolve,reject)=>{
+  const tag=document.createElement('script');
+  tag.src=src;tag.onload=resolve;tag.onerror=reject;
+  document.head.append(tag);
+ });
+}
+async function load(src){
+ try{await script(src)}
+ catch{await script(src+'&retry=1')}
+}
+try{
+ await Promise.all([
+  './casebook.js?v=portrait1','./project-viewer.js?v=workindex1','./explorer.js?v=chrome2',
+  './documents.js?v=work5','./spotlight.js?v=chrome2','./discover.js?v=chrome2'
+ ].map(load));
+ await load('./settings.js?v=guide3');
+ await load('./app.js?v=chrome2');
+ deskTasks.refresh();
+ import('./src/scene/main.js?v=workindex1').catch(window.deskSceneBoot.fallback);
+}catch{
+ const notice=document.createElement('dialog');
+ notice.className='desk-retry';
+ notice.innerHTML='<strong>The desktop couldn’t load.</strong><button type="button">Try again</button>';
+ notice.querySelector('button').onclick=()=>location.reload();
+ notice.oncancel=e=>e.preventDefault();
+ document.body.append(notice);notice.showModal();
+}
+</script>
+<script type="module" src="./watch-ui.js?v=guide3"></script></body></html>

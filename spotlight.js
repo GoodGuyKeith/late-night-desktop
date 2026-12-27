@@ -13,6 +13,12 @@ function systemSearch(desktop,launch,visit){
  const input=root.querySelector('input'),list=root.querySelector('[role=listbox]'),summary=root.querySelector('.search-summary'),count=root.querySelector('[role=status]');
  const fold=text=>text.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
  const entries=[];
+ function artwork(entry){
+  if(entry.image)return '<img alt="" src="'+entry.image+'">';
+  const id=entry.art==='doc'?items.findIndex(item=>item[0]===entry.name):
+   ({folder:0,person:1,draft:2,games:5,shell:8,tasks:13,preferences:12})[entry.art];
+  return id>=0?nightFiles.desktopIcon(id):nightFiles.icon(entry.art);
+ }
  function add(name,kind,art,action,detail,terms='',image=''){
   entries.push({name,kind,art,action,detail,image,title:fold(name),words:fold([name,kind,terms,detail].join(' '))});
  }
@@ -55,7 +61,7 @@ function systemSearch(desktop,launch,visit){
   input.setAttribute('aria-activedescendant',option.id);
   if(option.offsetTop<list.scrollTop)list.scrollTop=option.offsetTop;
   else if(option.offsetTop+option.offsetHeight>list.scrollTop+list.clientHeight)list.scrollTop=option.offsetTop+option.offsetHeight-list.clientHeight;
-  summary.innerHTML=(entry.image?'<img alt="" src="'+entry.image+'">':nightFiles.icon(entry.art))+'<strong></strong><p></p>';
+  summary.innerHTML=artwork(entry)+'<strong></strong><p></p>';
   summary.querySelector('strong').textContent=entry.name;
   summary.querySelector('p').textContent=entry.detail;
  }

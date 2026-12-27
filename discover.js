@@ -114,7 +114,6 @@ const deskTasks=(()=>{
  }
  new MutationObserver(visit).observe(outside,{attributes:true,attributeFilter:['open']});
  window.addEventListener('desk-location',visit);
- window.addEventListener('DOMContentLoaded',refresh);
  refresh();
  window.addEventListener('desk-visible',()=>requestAnimationFrame(draw));
  const target=i=>i===0&&$('[data-desk-item=watch]')?.style.display==='none'?$('#box-lid'):$(steps[i][0]);
@@ -215,5 +214,5 @@ const deskTasks=(()=>{
   requestAnimationFrame(draw);
   draw();
  });
- return {mount(paper,reveal){paper.append(progress);showDesk=reveal;refresh()},endTour};
+ return {refresh,mount(paper,reveal){paper.append(progress);showDesk=reveal;refresh()},endTour};
 })();

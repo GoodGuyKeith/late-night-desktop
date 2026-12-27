@@ -55,20 +55,42 @@ const nightFiles=(()=>{
     <defs><linearGradient id="${n}" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#dfe6f1"/></linearGradient></defs>
     <path d="M23 72V10q0-6 6-6h31l17 17v51q0 6-6 6H29q-6 0-6-6Z" fill="url(#${n})" stroke="#ffffffaa"/>
     <path d="M60 4v13q0 5 5 5h12" fill="#bac8d8"/><path d="M31 19h21" stroke="#7496bf" stroke-width="5"/>
-    <path d="M31 31h37M31 38h37M31 45h26M31 57h32M31 64h18" stroke="#8491a5" stroke-width="2.1"/>
+    <path d="M31 31h37M31 39h37M31 47h26M31 57h32M31 65h18" stroke="#8896a9" stroke-width="2.6"/>
+    ${i===3?'<g transform="rotate(35 67 53)"><rect x="61" y="22" width="12" height="50" rx="2" fill="#e7993b"/><path d="M64 30v40" stroke="#ffe697" stroke-width="4"/><path d="M61 71h12l-6 10Z" fill="#6b4633"/><path d="M61 28h12" stroke="#8b96a8" stroke-width="5"/></g>':''}
    </svg>`;
   }
   const k={13:'tasks',12:'preferences',1:'person',5:'games',8:'shell'}[i];
   if(!k)return fallback;
-  const [top,bottom,ink]={tasks:['#ffba62','#ea632b','#fff'],preferences:['#adb5c6','#4c5668','#fff'],person:['#85e6e1','#1e8397','#edfffa'],games:['#ddacff','#7445ca','#fffaff'],shell:['#434852','#090c10','#eaf5ff']}[k];
+  // Each launcher is drawn at icon scale. Menus retain the simpler line glyphs.
+  const [top,bottom]={tasks:['#ffb468','#dd542f'],preferences:['#adb5c6','#4c5668'],person:['#78d6cc','#1a797d'],games:['#a590ef','#5145a8'],shell:['#4c515b','#14151b']}[k];
+  const symbols={
+   person:`<path d="M26 9v63" stroke="#175e68" stroke-opacity=".55" stroke-width="3"/>
+    <path d="M29 9v63" stroke="#fff" stroke-opacity=".28" stroke-width="2"/>
+    <g fill="#ecfffc"><circle cx="54" cy="31" r="11"/><path d="M35 59a19 15 0 0 1 38 0q-19 5-38 0"/></g>
+    <path d="M80 23v9m0 5v9m0 5v9" stroke="#befff6" stroke-width="4" stroke-linecap="round"/>`,
+   games:`<path d="M37 25h26q11 0 13 15l3 14q1 12-9 10l-12-10H42L30 64q-10 2-9-10l3-14q2-15 13-15" fill="#302465"/>
+    <path d="M37 22h26q11 0 13 15l3 14q1 12-9 10l-12-10H42L30 61q-10 2-9-10l3-14q2-15 13-15" fill="#f4f2ff"/>
+    <path d="M31 37h13m-6.5-6.5v13" stroke="#383253" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="60" cy="40" r="3.9" fill="#6358bc"/><circle cx="68" cy="33" r="3.9" fill="#ea725f"/>`,
+   tasks:`<rect x="27" y="16" width="46" height="52" rx="7" fill="#963821"/>
+    <rect x="27" y="13" width="46" height="52" rx="7" fill="#fff8ec"/>
+    <path d="M37 11v8m13-8v8m13-8v8" stroke="#873c24" stroke-linecap="round" stroke-width="4"/>
+    <path d="M48 30h17M48 42h17M48 54h13" stroke="#736158" stroke-width="3.5" stroke-linecap="round"/>
+    <path d="m33 29 3 3 6-7m-9 16 3 3 6-7" fill="none" stroke="#db5229" stroke-width="3.6"/>
+    <circle cx="37" cy="54" r="3.4" fill="none" stroke="#db5229" stroke-width="2.5"/>`,
+   shell:`<rect x="20" y="12" width="60" height="58" rx="12" fill="#13151b" stroke="#9a9fa8" stroke-width="2"/>
+    <path d="M32 29l13 12-13 12" stroke="#fcfcfd" stroke-width="5" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M49 54h17" stroke="#8addb8" stroke-width="5"/>`
+  };
+  const glyph=symbols[k]||`<path d="${paths[k]}" transform="translate(24 15) scale(2.17)" fill="none" stroke="white" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
   return `<svg viewBox="0 0 100 82" aria-hidden="true">
    <defs><linearGradient id="${n}" x2="0" y2="1"><stop stop-color="${top}"/><stop offset="1" stop-color="${bottom}"/></linearGradient></defs>
    <rect x="14" y="5" width="72" height="72" rx="18" fill="url(#${n})" stroke="#ffffff90" stroke-width="1.6"/>
-   <rect x="17" y="8" width="66" height="66" rx="16" fill="none" stroke="#ffffff40"/>
-   <path d="${paths[k]}" transform="translate(24 15) scale(2.17)" fill="none" stroke="${ink}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+   <path d="M18 30v-7q0-14 15-14h34q15 0 15 14v7" stroke="#fff" stroke-opacity=".32" stroke-width="2" fill="none"/>
+   ${glyph}</svg>`;
  }
  function fileArt(f){
-  if(f.name.endsWith('.txt'))return desktopIcon(3);
+  if(f.name.endsWith('.txt'))return desktopIcon(f.index===4?4:3);
   if(f.index!=null)return desktopIcon(f.index,icons[f.kind]);
   if(!f.parent)return folder(f.art);
   if(f.art==='photo')return '<i class="file-type capture-tile"><img src="'+casebook.demos[f.parent].image+'" alt=""></i>';
@@ -285,7 +307,7 @@ const nightFiles=(()=>{
   };
  }
  // Share menu rows and keyboard behaviour across the desktop and Finder.
- const menuArt={'System Settings…':'preferences','Change Wallpaper…':'photo','Clean Up Desktop':'grid',Minimise:'minimise',Zoom:'zoom','Expand Desktop':'zoom','Back to Desk':'home','Close Window':'close',Open:'folder','About Keith':'person',Desktop:'home',Projects:'folder',Gallery:'showcase',Recents:'recent',
+ const menuArt={'Résumé.pdf':'doc','Contact Keith':'person','Explore the desk':'tasks','Open Finder':'folder','System Settings…':'preferences','Change Wallpaper…':'photo','Clean Up Desktop':'grid',Minimise:'minimise',Zoom:'zoom','Expand Desktop':'zoom','Back to Desk':'home','Close Window':'close',Open:'folder','About Keith':'person',Desktop:'home',Projects:'folder',Gallery:'showcase',Recents:'recent',
   'Open Projects':'folder','Open readme.txt':'doc','Find…':'search','as Icons':'grid','as List':'list',
   'as Gallery':'showcase',Games:'games',Terminal:'shell','Welcome note':'notes','Making the desk':'doc',
   'Quick Look':'search','Read case study':'doc','Try demo':'play','Recent files':'recent','Search files':'search'};
@@ -365,7 +387,7 @@ const nightFiles=(()=>{
    const rows=entries();
    if(button.dataset.command==='View'){
     ['grid','list','showcase'].forEach((key,i)=>{
-     rows[i][2]={checked:!!desktop.querySelector('.night-files:not([hidden]) [data-action="'+key+'"][aria-pressed=true]')};
+     rows[i][2]={checked:key==='showcase'?!!desktop.querySelector('.night-files.viewer:not([hidden])'):!!desktop.querySelector('.night-files:not([hidden]) [data-action="'+key+'"][aria-pressed=true]')};
     });
    }
    if(button.dataset.command==='Finder'&&!menu.querySelector('[data-command=Window]').offsetWidth){
