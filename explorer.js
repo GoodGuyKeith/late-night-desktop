@@ -393,6 +393,7 @@ const nightFiles=(()=>{
    if(button.dataset.command==='Finder'&&!menu.querySelector('[data-command=Window]').offsetWidth){
     rows.push(['Find…',()=>menu.querySelector('#find-file').click()],...commands.Window());
    }
+   popup.toggleAttribute('data-bar',button.classList.contains('app-command'));
    populate(popup,rows,dismiss,button);
    const box=desktop.getBoundingClientRect(),r=button.getBoundingClientRect();
    popup.style.left=Math.max(3,Math.min(r.left-box.left,box.width-popup.offsetWidth-3))+'px';
@@ -404,8 +405,9 @@ const nightFiles=(()=>{
    if(b)selected===b?dismiss():show(b,b.entries);
   });
   for(const [name,entries] of Object.entries(commands)){
-   const b=name==='Finder'?menu.querySelector('#app-name'):document.createElement('button');
-   if(name!=='Finder'){b.textContent=name;menu.querySelector('#menu-tools').before(b)}
+   const anchor=name==='System'?'#power':name==='Finder'?'#app-name':null;
+   const b=anchor?menu.querySelector(anchor):document.createElement('button');
+   if(!anchor){b.textContent=name;menu.querySelector('#menu-tools').before(b)}
    b.className='app-command';b.setAttribute('aria-haspopup','menu');b.dataset.command=name;b.setAttribute('aria-expanded','false');
    b.onkeydown=e=>{
     if(!['ArrowDown','ArrowUp'].includes(e.key))return;

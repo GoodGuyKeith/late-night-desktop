@@ -156,7 +156,7 @@
 .desktop-screen.single-pane .is-readme .status button{min-height:32px}
 
 .desktop-screen.two-rows .player{width:min(18%,96px)}
-.desktop-screen.two-rows:not(.single-pane) .menu{height:31px}
+@media(pointer:coarse){.desktop-screen.two-rows:not(.single-pane) .menu{height:31px}}
 @container (max-height:320px){
  .desktop-screen .is-readme .paper{padding:5px 10px}
  .desktop-screen .is-readme .note-field{font-size:12px;line-height:1.18}
@@ -252,7 +252,7 @@
 /* The menu keeps its icon controls available in the compact desktop. */
 .menu #outside,.menu #power,#city-view button,#wake{display:inline-flex;align-items:center;justify-content:center;gap:.45em}
 .menu #power{margin-left:.55em;border-left:1px solid #fff2;padding-inline:.85em}
-.menu #power:hover{background:#713c39}
+.menu #power:hover{background:#fff2}
 #outside svg,#power svg,#wake svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 @container(max-width:680px){
  .menu #outside span,.menu time{display:none}
@@ -323,8 +323,8 @@ body.looking-out #desk{opacity:0;pointer-events:none}
 
 :is(.casebook,.profile-record) :is(a,button,summary):focus-visible{outline:2px solid #345d93;outline-offset:2px}
 
-/* Power anchors the menu; tools share one type scale in both desktop modes. */
-.desktop-screen .menu,.desktop-screen.single-pane .menu{display:flex;align-items:center;justify-content:flex-start;gap:0;padding-left:0}
+/* The system menu anchors the left edge in both desktop modes. */
+.desktop-screen .menu,.desktop-screen.single-pane .menu{display:flex;align-items:center;justify-content:flex-start;gap:0;padding-inline:0}
 .desktop-screen .menu :is(button,time){font:inherit;letter-spacing:inherit}
 .desktop-screen .menu time{font-variant-numeric:tabular-nums}
 .desktop-screen .menu #power,.desktop-screen.single-pane .menu #power{flex:0 0 auto;width:auto;min-width:30px;margin:0;padding:0 .65em;border:0}
@@ -343,7 +343,7 @@ body.looking-out #desk{opacity:0;pointer-events:none}
 .desktop-screen{
  /* One scale for the monitor chrome, independent of viewport orientation. */
  --menu-height:clamp(28px,calc(24px + 1.25cqw),44px);
- --tool-size:calc(var(--menu-height)*.5);
+ --tool-size:clamp(15px,calc(var(--menu-height)*.5),18px);
  --control-width:clamp(36px,calc(var(--menu-height)*1.15),48px);
  --launcher-row:clamp(47px,14cqh,94px);
 }
@@ -351,6 +351,17 @@ body.looking-out #desk{opacity:0;pointer-events:none}
 .desktop-screen .menu,.desktop-screen.single-pane .menu{
  height:var(--menu-height);min-height:var(--menu-height);
 }
+/* The menu strip is slimmer than a window toolbar on pointer displays. */
+@media(pointer:fine){
+ .desktop-screen:not(.single-pane) .menu{height:clamp(25px,3.3cqw,29px);min-height:25px}
+ .desktop-screen:not(.single-pane) .menu #menu-tools button{min-width:30px;padding-inline:7px}
+}
+.desktop-screen .menu #power svg{fill:currentColor;stroke:none;width:16px;height:17px}
+.desktop-screen .menu #clock{padding:0 14px 0 7px}
+#clock b{font-weight:inherit}
+#clock span{margin-right:.58em}
+@container(max-width:809px){#clock span{display:none}}
+
 .desktop-screen .menu :is(#power,#menu-tools button),
 .desktop-screen.single-pane .menu :is(#power,#menu-tools button){
  min-width:var(--control-width);min-height:0;flex-shrink:0;
@@ -572,4 +583,13 @@ html[data-weather=storm] body:not(.physical-room-on) #study-scene{filter:brightn
 }
 @media(max-height:450px){
  .desk-hints #city-view .look-tools small:not(.notice){visibility:hidden}
+}
+
+/* Keep the Finder controls thumb-sized without crowding narrow phones. */
+@media (pointer:coarse) and (max-width:700px), (pointer:coarse) and (max-height:500px){
+ .desktop-screen{--menu-height:40px;--control-width:clamp(36px,11vw,44px)}
+ .desktop-screen .menu :is(#power,#menu-tools button),
+ .desktop-screen.single-pane .menu :is(#power,#menu-tools button){
+  min-width:var(--control-width);height:100%;touch-action:manipulation
+ }
 }

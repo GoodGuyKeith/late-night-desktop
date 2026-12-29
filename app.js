@@ -135,7 +135,8 @@ function reflow(){
   const short=w>480&&h<375;
   if(welcomeUntouched){
     const note=windows.get(0);
-    if((w<=480&&h<410)||(short&&h<300)){
+    const shelf=matchMedia('(pointer:coarse)').matches&&w>=430&&h>=180&&w/h>=2;
+    if(!shelf&&((w<=480&&h<290)||(short&&h<300))){
       if(note){note.hidden=true;active=null}
     }else if(!note||note.hidden)openFile(0,false);
   }
@@ -463,6 +464,13 @@ $('#find-file').innerHTML=nightFiles.icon('search');
 const spotlight=systemSearch(desktop,openFile,portfolio);
 $('#find-file').onclick=spotlight;
 nightFiles.menuBar(desktop,menu,{
+  System:()=>[
+    ['About Keith',()=>openFile(1)],
+    ['System Settings…',()=>openSettings(),{divide:true}],
+    ['Change Wallpaper…',()=>openSettings('wallpaper')],
+    ['Sleep',sleepDesktop,{divide:true}],
+    ['Shut Down',()=>{sleepDesktop();window.close()}]
+  ],
   Finder:()=>[['About Keith',()=>openFile(1)],['Desktop',()=>portfolio('home')],['Projects',()=>portfolio('showcase')],['Clean Up Desktop',cleanUpDesktop],['Résumé.pdf',()=>openFile(9),{divide:true}],['Contact Keith',()=>openFile(10)],['System Settings…',()=>openSettings(),{divide:true}]],
   File:()=>[['Open Projects',()=>portfolio('showcase')],['Open readme.txt',()=>openFile(4)],['Find…',spotlight],...(active?[['Close Window',()=>hideWindow(active)]]:[])],
   View:()=>[['as Icons',()=>folderMode('grid')],['as List',()=>folderMode('list')],['as Gallery',()=>portfolio('showcase')],['Clean Up Desktop',cleanUpDesktop,{divide:true}],[document.body.classList.contains('expanded')?'Back to Desk':'Expand Desktop',expand]],
@@ -499,6 +507,15 @@ function focusProjects(win){
 }
 function expand(){setExpanded(!document.body.classList.contains('expanded'))}
 $('#expand').onclick=expand;
+// On phones without WebGL, open the current desktop directly. The visitor
+// can still choose Back to desk to use the illustrated room.
+function showMobileDesktop(){
+  if(matchMedia('(pointer:coarse) and (max-width:700px), (pointer:coarse) and (max-height:500px)').matches){
+    setExpanded(true,false);
+  }
+}
+if(window.deskSceneBoot?.mode==='illustrated')showMobileDesktop();
+else window.addEventListener('desk-scene-fallback',showMobileDesktop,{once:true});
 const cityView=$('#city-view'),sleepView=$('#sleep-view');
 // A local scene selector. Readings describe the preset, independent of location.
 const cloudPath='M6 16a4 4 0 1 1 .6-8A6 6 0 0 1 18 9a3.5 3.5 0 1 1 0 7Z';
@@ -558,13 +575,11 @@ function backInside(){
 }
 $('#back-inside').onclick=backInside;
 cityView.oncancel=e=>{e.preventDefault();backInside()};
-$('#power').onclick=()=>{
- // Keep a reversible sleep state in the current tab if close is disallowed.
+function sleepDesktop(){
  document.body.classList.add('asleep');
  sleepView.showModal();
  if(synth)void synth.suspend().catch(()=>{});
- window.close();
-};
+}
 sleepView.oncancel=e=>e.preventDefault();
 $('#wake').onclick=()=>{
  document.body.classList.remove('asleep');
@@ -644,5 +659,11 @@ function soundToggle(){
 }
 $('#sound').setAttribute('aria-label','Interface sound');$('#sound').setAttribute('aria-pressed','false');$('#sound').onclick=soundToggle;
 $('#record').onclick=()=>{playing=!playing;$('#record').classList.toggle('playing',playing);$('#record').setAttribute('aria-pressed',String(playing));$('#record').setAttribute('aria-label',playing?'Stop record':'Turn record on');$('#record-label').textContent=playing?'Record turning. No track loaded.':'Record stopped. No track loaded.';};
-function time(){let d=new Date();$('#clock').textContent=d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',hourCycle:deskSettings.prefs.clock==='auto'?undefined:deskSettings.prefs.clock});$('#clock').dateTime=d.toISOString()}time();setInterval(time,30000);
+function time(){
+ const now=new Date(),clock=$('#clock'),cycle=deskSettings.prefs.clock;
+ clock.querySelector('span').textContent=now.toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'});
+ clock.querySelector('b').textContent=now.toLocaleTimeString([],{hour:'numeric',minute:'2-digit',hourCycle:cycle==='auto'?undefined:cycle});
+ clock.dateTime=now.toISOString();
+}
+time();setInterval(time,30000);
 document.addEventListener('keydown',e=>{if(e.defaultPrevented||weatherPanel.matches(':popover-open')||e.isComposing||(e.target.closest('.terminal-stage')&&e.composedPath()[0]?.matches?.('input'))||e.target.closest('textarea,.game-stage')||document.querySelector('dialog[open]')||e.key!=='Escape')return;if(document.body.classList.contains('plain-mode'))plain(false);else if(active)hideWindow(active);else if(document.body.classList.contains('expanded'))expand()});

@@ -247,3 +247,14 @@
 @container viewer (max-width:430px) and (max-height:435px){
  .viewer-body[data-mode=gallery] .project-page.hang article div{grid-area:auto;grid-column:1/-1}
 }
+@media(pointer:coarse){
+ .desktop-screen .night-files.viewer .bar .lights button{width:30px;min-width:30px;height:38px}
+ .viewer .bar .preview-top button{min-height:32px}
+}
+/* A short landscape monitor has room for one shelf of previews. */
+@container viewer (min-aspect-ratio: 3/1) and (max-height:220px){
+ .work-index{grid-template:minmax(0,1fr)/repeat(4,minmax(0,1fr));gap:10px;padding:10px}
+ .work-index button{min-height:0;min-width:0}
+ .work-index b{font-size:clamp(11px,2.2cqw,15px)}
+ .work-index .caption{min-height:2.4em;line-height:1.2;font-size:clamp(11px,2.2cqw,15px)}
+}

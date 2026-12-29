@@ -461,37 +461,37 @@
 
 /* Shared window finishes. Colours follow the user's System Settings. */
 .desktop-screen{
- --os-pane:color-mix(in srgb,var(--surface) 54%,#202022);
- --os-chrome:color-mix(in srgb,var(--surface) 50%,#404045);
+ --os-pane:color-mix(in srgb,var(--surface) 24%,#1e1e1f);
+ --os-chrome:color-mix(in srgb,var(--surface) 23%,#343435);
  --os-label:#f5f5f7;
- --os-subtitle:color-mix(in srgb,var(--details) 55%,#bfbfc5);
+ --os-subtitle:color-mix(in srgb,var(--details) 30%,#b4b4b8);
  --os-line:rgb(255 255 255 / .115);
- --os-floating:color-mix(in srgb,var(--os-chrome) 85%,transparent);
- --os-depth:0 16px 34px #03050d66,0 3px 9px #02030a52,0 0 0 1px #090a0f8c;
- --os-radius:clamp(11px,1.65cqw,16px);
+ --os-floating:color-mix(in srgb,var(--os-chrome) 78%,transparent);
+ --os-depth:0 18px 42px #0007,0 4px 12px #0004,0 0 0 1px #0009;
+ --os-radius:clamp(10px,1.25cqw,13px);
 }
 .desktop-screen .menu,.desktop-screen.single-pane .menu{
- background:color-mix(in srgb,var(--os-pane) 77%,transparent);
+ background:color-mix(in srgb,var(--os-pane) 48%,transparent);
  color:var(--os-label);border-bottom:1px solid var(--os-line);
  backdrop-filter:saturate(135%) blur(22px);
- box-shadow:0 1px 6px #03050e26;
- font-weight:500;letter-spacing:0
+ box-shadow:0 1px #0002;
+ font-size:var(--ui-text);font-weight:400;letter-spacing:-.012em
 }
-.desktop-screen .menu .app-command{border-radius:6px;height:calc(100% - 6px);font-weight:500}
-.desktop-screen .menu .app-command[aria-expanded=true]{background:#fff3;border-radius:6px}
-.desktop-screen .menu #app-name{font-weight:650;letter-spacing:-.012em}
-.desktop-screen .menu #clock{font-feature-settings:'tnum';font-weight:550;letter-spacing:.005em}
+.desktop-screen .menu .app-command{border-radius:5px;height:calc(100% - 2px);font-weight:400}
+.desktop-screen .menu .app-command[aria-expanded=true]{background:#fff3;border-radius:5px}
+.desktop-screen .menu #app-name{font-weight:660;letter-spacing:-.014em}
+.desktop-screen .menu #clock{font-variant-numeric:tabular-nums;font-weight:400;letter-spacing:-.012em}
 .desktop-screen .night-menu,.desktop-screen .search-panel,.desktop-screen .quick-look{
  background:var(--os-floating);border:1px solid #ffffff38;
  backdrop-filter:blur(26px) saturate(140%);box-shadow:var(--os-depth);
  color:var(--os-label);border-radius:var(--os-radius)
 }
-.desktop-screen .night-menu{font-size:clamp(12px,1.52cqw,14px);font-weight:450;letter-spacing:0;padding:5px}
-.desktop-screen .night-menu button{border-radius:6px;gap:9px}
+.desktop-screen .night-menu{font-size:var(--ui-text);font-weight:400;letter-spacing:-.012em;padding:5px;border-radius:10px}
+.desktop-screen .night-menu button{border-radius:5px;gap:5px;padding:3px 9px 3px 2px;min-height:23px}
 .desktop-screen .night-menu button span{opacity:.9}
-.desktop-screen .night-menu button[aria-checked=true]{font-weight:620}
+.desktop-screen .night-menu button[aria-checked=true] span{font-weight:600}
 .desktop-screen .night-menu .divided:before{background:#ffffff29}
-.desktop-screen .night-menu kbd{font-size:.92em;font-variant-numeric:tabular-nums}
+.desktop-screen .night-menu kbd{font-size:inherit;letter-spacing:.01em;font-variant-numeric:tabular-nums}
 .desktop-screen .file-window,.desktop-screen .night-files{
  border-radius:var(--os-radius);border:1px solid #ffffff38;box-shadow:var(--os-depth)
 }
@@ -502,20 +502,20 @@
 }
 .desktop-screen .file-window:not(.front) .bar{color:var(--os-subtitle)}
 .desktop-screen .file-window .lights button::before{
- width:clamp(10px,1.4cqw,12px);height:clamp(10px,1.4cqw,12px);
- box-shadow:0 0 0 .65px #08090d61,inset 0 1px #ffffff42
+ width:12px;height:12px;
+ box-shadow:inset 0 0 0 .65px #0003
 }
 .desktop-screen .file-window .lights button:active::before{filter:brightness(.8)}
 .desktop-screen .night-files:not(.viewer){
- --pane:var(--os-pane);--rail:color-mix(in srgb,var(--tint) 46%,transparent);
- background:color-mix(in srgb,var(--os-pane) 66%,transparent);
+ --pane:var(--os-pane);--rail:color-mix(in srgb,var(--tint) 31%,transparent);
+ background:color-mix(in srgb,var(--os-pane) 72%,transparent);
  color:var(--os-label);backdrop-filter:blur(24px) saturate(124%)
 }
 .desktop-screen .night-files .file-browser aside{box-shadow:inset -1px 0 #ffffff0b}
 .desktop-screen .night-files .file-browser aside strong{
- font-size:11px;color:var(--os-subtitle);line-height:1.3;letter-spacing:.012em;font-weight:600
+ font-size:var(--ui-detail);color:var(--os-subtitle);line-height:1.3;letter-spacing:0;font-weight:600
 }
-.desktop-screen .night-files .file-browser aside button{border-radius:6px;font-weight:480}
+.desktop-screen .night-files .file-browser aside button{border-radius:6px;font-weight:400;letter-spacing:-.012em}
 .desktop-screen .night-files .file-browser aside button[aria-current]{background:#ffffff21}
 .desktop-screen .night-files .status{color:var(--os-subtitle);box-shadow:inset 0 1px var(--os-line)}
 .desktop-screen .night-files .file-grid small{color:var(--os-subtitle)}
@@ -524,8 +524,8 @@
  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--selection) 42%,transparent)
 }
 .desktop-screen #files button>span{
- line-height:1.19;font-weight:550;letter-spacing:-.01em;
- text-shadow:0 1px 2px #020410e0,0 0 5px #030613de;
+ line-height:1.18;font-weight:500;letter-spacing:-.012em;color:white;
+ text-shadow:0 1px 2px #000,0 0 4px #000a;
  text-wrap:balance
 }
 .desktop-screen #files button[data-app="3"]>span{overflow-wrap:normal}
@@ -573,7 +573,53 @@
 .desktop-screen .search-summary{color:var(--os-subtitle)}
 .desktop-screen .search-panel :is(header,footer){background:#ffffff05}
 .desktop-screen .search-panel footer{color:var(--os-subtitle)}
-.desktop-screen .search-panel [role=option]{border-radius:7px;font-size:clamp(12px,1.55cqw,14px)}
+.desktop-screen .search-panel [role=option]{border-radius:7px;font-size:var(--ui-text)}
 .desktop-screen .search-panel [role=option][aria-selected=true] small{opacity:.96}
 .desktop-screen .search-panel [role=option] svg{width:17px;height:17px}
 .desktop-screen #search-matches{scrollbar-color:#ffffff42 transparent}
+
+/* Native menu spacing, with a dedicated checkmark column for menu-bar commands. */
+.desktop-screen .night-menu[data-bar] button span svg{display:none}
+.desktop-screen .night-menu[data-bar] button span{flex-basis:15px}
+.desktop-screen .night-menu .divided{margin-top:7px}
+.desktop-screen .night-menu .divided:before{top:-4px}
+.desktop-screen .night-menu button:focus-visible{outline:none}
+.desktop-screen .night-menu button:is(:hover,:focus-visible) kbd{opacity:1}
+.desktop-screen .file-window .bar{font-size:var(--ui-text);font-weight:var(--ui-title)}
+.desktop-screen .file-window:not(.front) .lights:not(:hover) button:before{background:#ffffff42}
+.desktop-screen .file-window .lights .close-window{--light:#ff5f57}
+.desktop-screen .file-window .lights .maximise{--light:#28c840}
+.desktop-screen .file-window .lights:hover button:after,
+.desktop-screen .file-window .lights button:focus-visible:after{
+ font:700 11px/1 var(--desk-chrome-face);color:#0009
+}
+.desktop-screen .file-window .lights .maximise:after{
+ width:6px;height:6px;font-size:0;background:linear-gradient(45deg,#003d08 41%,transparent 42% 58%,#003d08 59%)
+}
+.desktop-screen .night-files .bar .file-tools button{border-radius:6px;color:#e2e2e6}
+.desktop-screen .night-files .bar .history-tools{background:transparent;border:0;gap:1px}
+.desktop-screen .night-files .file-browser aside svg{color:#54aaff}
+.desktop-screen .night-files .file-browser aside strong{opacity:.82}
+.desktop-screen .night-files .file-grid button span{font-weight:400;letter-spacing:-.012em}
+.desktop-screen .night-files .file-grid button:not(.selected) span{color:var(--os-label)}
+.desktop-screen .night-files .file-grid button.selected{background:none;box-shadow:none}
+.desktop-screen .night-files .file-grid button.selected>:is(svg,.file-type){background:#ffffff24;border-radius:6px;box-shadow:0 0 0 3px #ffffff24}
+.desktop-screen .night-files .file-grid button.selected span{border-radius:3px}
+.desktop-screen .night-files .file-tools .crumbs{font-weight:var(--ui-title)}
+.desktop-screen .search-panel{border-radius:16px}
+.desktop-screen .search-panel input{font-weight:400;letter-spacing:-.02em}
+.desktop-screen .search-panel [role=option]{padding-block:6px}
+.desktop-screen #files button>span{border-radius:3px}
+@container (min-width:670px){
+ .desktop-screen:not(.one-row) #files button>span{font-size:clamp(11px,1.36cqw,12px)}
+}
+@container browser (min-width:530px){
+ .night-files .file-browser aside button{font-size:var(--ui-text)}
+}
+@container(max-width:620px){
+ .desktop-screen .menu,.desktop-screen.single-pane .menu{font-size:12px}
+}
+@media(pointer:coarse){
+ .desktop-screen .night-menu button{min-height:36px;padding-inline:7px}
+ .desktop-screen .search-panel [role=option]{min-height:42px}
+}

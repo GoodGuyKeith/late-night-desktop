@@ -26,12 +26,12 @@
 @container(min-width:621px) and (max-width:930px){.desktop-screen .menu #outside span{display:none}}
 .desktop-screen .file-window.settings-window{
  --side:clamp(166px,29%,210px);
- color:#f4f6fd;background:color-mix(in srgb,var(--tint) 72%,#10142170);
+ color:#f4f6fd;background:color-mix(in srgb,var(--os-chrome) 70%,transparent);
  backdrop-filter:blur(25px) saturate(140%);color-scheme:dark
 }
 .desktop-screen[data-solid=true] .file-window.settings-window{background:var(--tint);backdrop-filter:none}
 .desktop-screen .file-window.settings-window .bar{
- background:linear-gradient(90deg,transparent var(--side),var(--surface) 0);border:0;box-shadow:none
+ background:linear-gradient(90deg,transparent var(--side),var(--os-pane) 0);border:0;box-shadow:none
 }
 .desktop-screen .file-window.settings-window .status{display:none}
 .desktop-screen .file-window.settings-window .paper{
@@ -59,9 +59,9 @@
 .settings-window nav .pref-profile{margin:4px 0;font-weight:600}
 .settings-window nav .pref-reset{margin-top:auto;color:var(--details);padding:9px}
 .settings-window .paper small{display:block;font:400 11px/1.4 var(--desk-chrome-face);color:var(--details);margin-top:2px}
-.pref-detail{display:flex;min-width:0;min-height:0;flex-direction:column;background:var(--surface)}
+.pref-detail{display:flex;min-width:0;min-height:0;flex-direction:column;background:var(--os-pane)}
 .pref-detail header{display:flex;align-items:center;gap:6px;padding:3px 15px 10px}
-.settings-window .pref-detail h2{font:650 17px/1.3 var(--desk-chrome-face);color:inherit;margin:0;letter-spacing:-.025em}
+.settings-window .pref-detail h2{font:600 17px/1.3 var(--desk-chrome-face);color:inherit;margin:0;letter-spacing:-.025em}
 .pref-back{display:none}
 .pref-content{padding:0 14px 14px;flex:1}
 .pref-group{border-radius:12px;background:#ffffff09;box-shadow:inset 0 0 0 1px #ffffff17;margin:0 0 12px;padding:0 11px}

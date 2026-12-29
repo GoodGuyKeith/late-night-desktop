@@ -1,12 +1,25 @@
 /* Desk 01 type register. System-installed faces only: the first paint works offline.
    Scope by object, not by tag: an app running on the desk keeps its own identity. */
 :root {
-  --desk-chrome-face: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --desk-chrome-face: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro", system-ui, "Segoe UI", sans-serif;
   --desk-print-face: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
   --desk-record-face: Menlo, Consolas, "Liberation Mono", monospace;
 }
 
-/* The OS is one piece of equipment. Leave the layout's container-based sizes alone. */
+/* Use the platform UI face at its text optical size. Keep documents, games and
+   the terminal independent of control sizing. */
+.desktop-screen {
+  -webkit-font-smoothing: antialiased;
+  font-optical-sizing: auto;
+  --ui-text: 13px;
+  --ui-detail: 11px;
+  --ui-title: 600;
+}
+.desktop-screen :is(.menu,.bar,.status,.night-menu,.file-browser aside,.search-panel,.settings-window) {
+  letter-spacing: -.012em;
+}
+.desktop-screen :is(.menu,.bar,.night-menu,.search-panel) button { cursor: default; }
+
 .desktop-screen .menu, .desktop-screen .bar, .desktop-screen .status,
 .desktop-screen #files button, .desktop-screen .games-list button,
 #city-view button, #wake, #plain-page > button {

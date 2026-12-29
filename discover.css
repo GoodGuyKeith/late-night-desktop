@@ -31,7 +31,7 @@ body.physical-room-on:not(.looking-out,.expanded,.plain-mode,.asleep):not(:has(d
 #desk .wi-desk[data-desk-item=car][data-hint]:after{top:15%}
 #desk .wi-desk[data-desk-item=watch][data-hint]:after{left:28%}
 #desk .wi-desk[data-desk-item=pen][data-hint]:after{top:4%}
-@media(max-width:520px) and (orientation:portrait){
+@media(max-width:520px) and (orientation:portrait), (pointer:coarse) and (max-height:500px){
  #desk .wi-desk[data-desk-item=watch][data-hint]:after{left:105%;top:32%}
 }
 body:has(#discovery[data-mode=tour]) [data-hint=focus]:after{box-shadow:0 0 0 5px #478ff5dc,0 0 0 7px #ffffffae,0 0 12px 8px #0b193766}

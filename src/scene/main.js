@@ -8,7 +8,7 @@ import {makeCase,controlCase} from './watch-box.js?v=pickup1';
 // The HTML operating system remains live and independently keyboard accessible.
 const host=document.getElementById('study-scene'),monitorFrame=document.querySelector('.monitor-frame');
 const hoverQuery=matchMedia('(hover:hover)');
-const phone=matchMedia('(max-width:700px)'),reduce=matchMedia('(prefers-reduced-motion:reduce)');
+const phone=matchMedia('(max-width:700px), (pointer:coarse) and (max-height:500px)'),reduce=matchMedia('(prefers-reduced-motion:reduce)');
 const css=document.createElement('style');css.textContent=`
 #study-scene .physical-room,#study-scene .city-view{position:absolute;inset:0;width:100%;height:100%;display:block}
 body.physical-room-on:not(.expanded) .monitor-frame{
@@ -23,8 +23,15 @@ body.physical-room-on:not(.expanded) .monitor-frame{
 @media (max-aspect-ratio:1/1){
  body.physical-room-on:not(.expanded) .monitor-frame{
   --display-width:min(94vw,calc(84vw + 5dvh));
-  --desk-depth:clamp(18dvh,28vw,27dvh);
-  --display-height:min(67dvh,calc(88dvh - var(--desk-depth)),calc(var(--display-width)*1.88));
+  --desk-depth:min(27dvh,max(128px,18dvh,28vw));
+  --display-height:min(69dvh,calc(88dvh - var(--desk-depth)),calc(var(--display-width)*1.88));
+ }
+}
+@media (pointer:coarse) and (orientation:landscape) and (max-height:500px){
+ body.physical-room-on:not(.expanded) .monitor-frame{
+  --display-width:min(84vw,146dvh);
+  --display-height:60dvh;
+  --desk-depth:clamp(32dvh,105px,35dvh);
  }
 }
 body.physical-room-on:not(.expanded) .desktop-screen{width:100%;height:100%;aspect-ratio:auto;border-radius:inherit}
@@ -53,6 +60,7 @@ function fallback(e){boot.fallback(e)}
 async function start(){
  const T=await import('../../vendor/three.module.min.js');
  if(boot.mode!=='loading')return;
+ boot.progress();
  canvas=document.createElement('canvas');canvas.className='physical-room';canvas.setAttribute('aria-hidden','true');
  const mobile=phone.matches,gl=canvas.getContext('webgl2',{alpha:true,antialias:true,powerPreference:mobile?'low-power':'high-performance',preserveDrawingBuffer:true});
  if(!gl)throw new Error('WebGL 2 unavailable');
@@ -60,6 +68,7 @@ async function start(){
  renderer.shadowMap.enabled=!mobile;renderer.shadowMap.type=T.PCFSoftShadowMap;
  const [{buildRoom},{prepareDeskProps},{prepareCity}]=await Promise.all([import('./room.js?v=studio1'),import('./props.js?v=pickup3'),import('./city.js?v=ridge1')]);
  if(boot.mode!=='loading')return;
+ boot.progress();
  const backdrop=new T.WebGLRenderer({antialias:true,alpha:false});
  backdrop.domElement.className='city-view';
  backdrop.domElement.setAttribute('aria-hidden','true');
@@ -103,6 +112,7 @@ async function start(){
  await pause();
  const props=await prepareDeskProps(T,scene,mobile);
  if(boot.mode!=='loading'){backdrop.dispose();return}
+ boot.progress();
  // The closed engine cover fully encloses this assembly. Keep it for inspection only.
  props.car.getObjectByName('Power unit').visible=false;
  const cradle=makeCase(T,room);
@@ -120,6 +130,8 @@ async function start(){
  contact(aoPen,0,0,.196,.009);
  await pause();
  const city=await prepareCity(T,scene,{mobile,reducedMotion:false,camera,referenceCamera:refCamera,glassZ:-.65});
+ if(boot.mode!=='loading'){backdrop.dispose();return}
+ boot.progress();
  let elapsed=0,raf=0,prev=-1,layoutPending=true,dirty=true,wasHidden=false;
  const weather=new T.Vector3(),target=new T.Vector3();
  const eveningBlue=new T.Color(0x93b7ed),amber=new T.Color(0xffb675),fog=new T.Color(0xb5cad5);
@@ -152,6 +164,8 @@ async function start(){
  await pause();
  const miniatures=renderer.compileAsync(props.group,camera,scene);
  await Promise.all([exterior,furniture,miniatures]);
+ if(boot.mode!=='loading'){backdrop.dispose();return}
+ boot.progress();
  // The walnut reflection uses linear output and no shadow map. Link those
  // variants before layout so the first reflection doesn't block the loader.
  const mirrorCamera=new T.PerspectiveCamera(), mirror=new T.WebGLRenderTarget(1,1,{
@@ -387,6 +401,10 @@ async function start(){
   // actual aperture so CSS rounding and browser chrome cannot shift the hits.
   const edge=R.bottom/H;
   const row=depth=>edge+(1-edge)*depth;
+  // Short desks need separate lanes for the watch and pen, and clearance
+  // between the top of the car's touch area and the display.
+  const tight=1-T.MathUtils.smoothstep(H-R.bottom,115,155);
+  const carRow=.309375+.045*portrait+.07*(1-portrait)*(1-T.MathUtils.smoothstep(H-R.bottom,150,190));
   for(const item of items){
     const {g,id,ao}=item;
     const k=id==='watch'?Math.min(scale*(.61+.14*portrait),.565*H/R.width):scale*(id==='car'?1.012:1);
@@ -394,7 +412,7 @@ async function start(){
     g.scale.copy(propScales.get(g)).multiplyScalar(k);
     if(id==='watch'){
       cradle.root.scale.setScalar(k);
-      place(cradle.root,.229,row(.5),.75);
+      place(cradle.root,.229,row(.5-.055*tight),.75);
       g.scale.setScalar(.029*k);
       cradle.root.position.y=.75;
       boxControl.seat();
@@ -407,7 +425,7 @@ async function start(){
     }
     g.position.y=.75+(y-.75)*scale+(rests.get(g).y-y)*k;
     g.quaternion.copy(item.rotation);
-    place(g,id==='pen'?.119:.822,row(id==='pen'?.78125:.309375+.045*portrait),g.position.y);
+    place(g,id==='pen'?.119:.822,row(id==='pen'?.78125:carRow),g.position.y);
     item.base=g.position.y;item.hover=0;item.shadowPose=0;
     ao.position.set(g.position.x,.7505+(y-.75)*scale,g.position.z);ao.scale.setScalar(k);
     ao.rotation.z=id==='pen'?.48:.30;
