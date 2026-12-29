@@ -61,9 +61,9 @@ html.scene-opening #scene-loading{animation:lights-up .66s ease-in-out both}
  document.addEventListener('visibilitychange',progress);
  progress();
 })();
-</script><link rel="stylesheet" href="./styles.css?v=phone1"><link rel="stylesheet" href="./typography.css?v=mac1"><link rel="stylesheet" href="./explorer.css?v=mac1"><link rel="stylesheet" href="./settings.css?v=mac1"><link rel="stylesheet" href="./discover.css?v=phone1"><link rel="stylesheet" href="./project-viewer.css?v=phone1"><link rel="preload" as="script" href="./settings.js?v=guide3">
-<link rel="preload" as="script" href="./app.js?v=phone2">
-<link rel="modulepreload" href="./src/scene/main.js?v=phone2">
+</script><link rel="stylesheet" href="./styles.css?v=flow1"><link rel="stylesheet" href="./typography.css?v=mac1"><link rel="stylesheet" href="./explorer.css?v=flow1"><link rel="stylesheet" href="./settings.css?v=mac1"><link rel="stylesheet" href="./discover.css?v=phone1"><link rel="stylesheet" href="./project-viewer.css?v=flow1"><link rel="preload" as="script" href="./settings.js?v=guide3">
+<link rel="preload" as="script" href="./app.js?v=flow1">
+<link rel="modulepreload" href="./src/scene/main.js?v=flow1">
 <link rel="modulepreload" href="./vendor/three.module.min.js">
 <link rel="stylesheet" href="./tablet.css?v=pad1"><link rel="stylesheet" href="./studio.css?v=studio1"></head>
 <body><div id="scene-loading" role="status">
@@ -118,14 +118,14 @@ async function load(src){
 }
 try{
  await Promise.all([
-  './casebook.js?v=about1','./project-viewer.js?v=workindex1','./explorer.js?v=mac1',
+  './casebook.js?v=about1','./project-viewer.js?v=flow1','./explorer.js?v=mac1',
   './documents.js?v=about1','./spotlight.js?v=chrome2','./discover.js?v=pad1'
  ].map(load));
  await load('./settings.js?v=guide3');
- await load('./app.js?v=phone2');
+ await load('./app.js?v=flow1');
  deskTasks.refresh();
  window.deskSceneBoot.progress();
- import('./src/scene/main.js?v=phone2').catch(window.deskSceneBoot.fallback);
+ import('./src/scene/main.js?v=flow1').catch(window.deskSceneBoot.fallback);
 }catch{
  const notice=document.createElement('dialog');
  notice.className='desk-retry';

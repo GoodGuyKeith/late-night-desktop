@@ -258,3 +258,25 @@
  .work-index b{font-size:clamp(11px,2.2cqw,15px)}
  .work-index .caption{min-height:2.4em;line-height:1.2;font-size:clamp(11px,2.2cqw,15px)}
 }
+
+/* Keep the folder and focus actions reachable in a narrow split view. */
+@container finder (max-width:270px){
+ .viewer .preview-top strong span{display:none}
+ .viewer .preview-top{padding-inline:0}
+ .viewer .preview-top strong{margin-left:0}
+ .desktop-screen .night-files.viewer .bar .lights button{width:25px;min-width:25px}
+}
+@container files (max-width:285px){
+ .desktop-screen .night-files.viewer .bar:has([data-home]){
+  flex-basis:76px;align-items:flex-start
+ }
+ .viewer .preview-top:has([data-home]){height:38px}
+ .viewer .preview-top [data-home]+strong{display:block;margin-left:4px;font-size:12px}
+ .viewer .bar .preview-top nav{position:absolute;inset:auto 5px 4px;display:flex}
+ .viewer .bar .preview-top nav button{flex:1}
+}
+@container viewer (max-width:260px){
+ .viewer-body:not([data-mode=live]) footer nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px}
+ .viewer-body footer nav button{justify-content:center}
+ .viewer-body footer .expand-project{flex:none}
+}

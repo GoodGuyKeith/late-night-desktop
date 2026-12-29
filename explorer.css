@@ -18,7 +18,7 @@
 .desktop-screen #files button.chosen>span,.desktop-screen #files button.minimised>span{
  border-radius:4px;background:#205fb8;box-shadow:0 0 0 2px #205fb8;color:#e6f3ff
 }
-.desktop-screen #files button.minimised>span{box-shadow:0 0 0 2px #183052da,0 3px #ffc77d}
+.desktop-screen #files button.minimised>span{box-shadow:0 0 0 2px #183052da,0 3px #b6d8ff}
 .desktop-screen .file-window{
  border-radius:17px;border:1px solid #c6daf555;
  box-shadow:0 14px 36px #03091880,0 2px 7px #060d20a6;
@@ -555,7 +555,7 @@
 }
 .desktop-screen #files button.minimised>span:after{
  content:"";position:absolute;left:50%;bottom:-5px;
- width:10px;height:2px;transform:translateX(-50%);border-radius:2px;background:#ffd294
+ width:10px;height:2px;transform:translateX(-50%);border-radius:2px;background:#b6d8ff
 }
 .desktop-screen #files button.minimised>span{position:relative}
 .desktop-screen[data-motion=true] #files button:is(:hover,:focus-visible,:active) svg{transform:none}
@@ -623,3 +623,11 @@
  .desktop-screen .night-menu button{min-height:36px;padding-inline:7px}
  .desktop-screen .search-panel [role=option]{min-height:42px}
 }
+
+/* Keep the toolbar stationary as Finder replaces the contents of a folder. */
+@media(prefers-reduced-motion:no-preference){
+ .desktop-screen:not([data-motion=true]) :is(.file-browser .file-view,.viewer-body .project-content,.viewer-body .work-index){
+  animation:reveal-content 175ms cubic-bezier(.22,1,.36,1)
+ }
+}
+@keyframes reveal-content{from{opacity:.48;translate:0 4px}}

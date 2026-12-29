@@ -26,7 +26,7 @@ function projectViewer(win,visit){
  }
  function home(restore=false){
   mode=-1;frame=null;slide=0;
-  top.innerHTML=folder+'<strong>Selected Work</strong>'+focus();
+  top.innerHTML=folder+'<strong><span>Selected </span>Work</strong>'+focus();
   body.dataset.mode='index';
   body.innerHTML='<nav class="work-index" aria-label="Selected work">'+[1,2,0,3].map(i=>{
    const p=profiles[i];

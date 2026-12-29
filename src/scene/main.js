@@ -23,8 +23,8 @@ body.physical-room-on:not(.expanded) .monitor-frame{
 @media (max-aspect-ratio:1/1){
  body.physical-room-on:not(.expanded) .monitor-frame{
   --display-width:min(94vw,calc(84vw + 5dvh));
-  --desk-depth:min(27dvh,max(128px,18dvh,28vw));
-  --display-height:min(69dvh,calc(88dvh - var(--desk-depth)),calc(var(--display-width)*1.88));
+  --desk-depth:min(27dvh,max(128px,18dvh,28vw,calc(52dvh - 78vw)));
+  --display-height:min(69dvh,calc(88dvh - var(--desk-depth)),calc(var(--display-width)*2.04));
  }
 }
 @media (pointer:coarse) and (orientation:landscape) and (max-height:500px){
@@ -66,7 +66,7 @@ async function start(){
  if(!gl)throw new Error('WebGL 2 unavailable');
  renderer=new T.WebGLRenderer({canvas,context:gl,antialias:true,alpha:true});renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.04;
  renderer.shadowMap.enabled=!mobile;renderer.shadowMap.type=T.PCFSoftShadowMap;
- const [{buildRoom},{prepareDeskProps},{prepareCity}]=await Promise.all([import('./room.js?v=studio1'),import('./props.js?v=pickup3'),import('./city.js?v=ridge1')]);
+ const [{buildRoom},{prepareDeskProps},{prepareCity}]=await Promise.all([import('./room.js?v=studio1'),import('./props.js?v=pickup3'),import('./city.js?v=sky2')]);
  if(boot.mode!=='loading')return;
  boot.progress();
  const backdrop=new T.WebGLRenderer({antialias:true,alpha:false});

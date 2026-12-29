@@ -34,8 +34,18 @@ const clamp=(v,min,max)=>Math.max(min,Math.min(v,max));
 let active,level=1;
 const template=$('#win');
 template.remove();
-function animate(el,frames,ms=230){
-  if(!motion.matches&&!deskSettings.prefs.motion) return el.animate(frames,{duration:ms,easing:'cubic-bezier(.2,.8,.2,1)'});
+function animate(el,frames,ms=280,easing='cubic-bezier(.22,1,.36,1)'){
+  if(!motion.matches&&!deskSettings.prefs.motion)return el.animate(frames,{duration:ms,easing});
+}
+// Read the visible position before interrupting a launch or resize. Animate
+// from there to the new layout without doing layout work on every frame.
+function fitFrom(el,before,ms=300){
+  el.getAnimations().forEach(a=>a.cancel());
+  const after=el.getBoundingClientRect();
+  if(!before.width||!before.height||!after.width||!after.height)return;
+  const dx=before.left-after.left,dy=before.top-after.top;
+  const transform='translate('+dx+'px,'+dy+'px) scale('+before.width/after.width+','+before.height/after.height+')';
+  animate(el,[{transformOrigin:'0 0',transform},{transformOrigin:'0 0',transform:'none'}],ms);
 }
 const launcher=i=>i===13?files.children[7]:i===12?$("#preferences"):i===11?files.children[0]:i>=9?files.children[1]:i===8?files.children[6]:i===6||i===7?files.children[5]:files.children[i];
 function gameStates(){for(const win of windows.values()){const on=win===active&&!win.hidden&&!win.closing&&!document.hidden&&!document.body.classList.contains('plain-mode')&&!document.querySelector('dialog[open]');win.game?.setActive(on);win.terminal?.setActive(on)}}
@@ -183,27 +193,29 @@ function maximise(win,manual=true){
   win.state.maximized=!win.state.maximized;
   win.querySelector('.maximise').setAttribute('aria-label',win.state.maximized?'Restore window':'Maximise window');
   layoutWindow(win);syncWindows();
-  const after=win.getBoundingClientRect();
-  animate(win,[{transform:'translate('+(before.left-after.left)+'px,'+(before.top-after.top)+'px) scale('+(before.width/after.width)+','+(before.height/after.height)+')'},{transform:'none'}]);
+  fitFrom(win,before);
 }
 function launcherTransform(file,win){
   const a=file.getBoundingClientRect(),b=win.getBoundingClientRect();
   if(!a.width||!b.width)return 'translateY(6px) scale(.96)';
-  const scale=Math.min(.22,a.width/b.width);
+  const scale=Math.min(.22,a.width/b.width,a.height/b.height);
   return 'translate('+(a.left-b.left+(a.width-b.width*scale)/2)+'px,'+(a.top-b.top+(a.height-b.height*scale)/2)+'px) scale('+scale+')';
 }
 function hideWindow(win,minimise=false){
   welcomeUntouched=false;
-  if(!win||win.hidden)return;
+  if(!win||win.hidden||win.closing)return;
   const {index}=win.state;
   const file=index===12&&!$('#preferences').offsetWidth?$('#app-name'):launcher(index);
   if(index===13)deskTasks.endTour();
   if(minimise)discovered('min');
   win.closing=true;win.minimised=minimise;
   const wasActive=win===active;syncWindows();
+  const style=getComputedStyle(win);
+  const from={opacity:style.opacity,transform:style.transform,transformOrigin:style.transformOrigin};
   win.getAnimations().forEach(a=>a.cancel());
-  const to=minimise?launcherTransform(file,win):'translateY(3px) scale(.985)';
-  const fx=animate(win,[{opacity:1,transform:'none'},{opacity:0,transform:to}],175);
+  const to=minimise?launcherTransform(file,win):'translateY(4px) scale(.965)';
+  const fx=animate(win,[from,{opacity:0,transform:to,transformOrigin:minimise?'0 0':'center'}],
+    minimise?285:160,minimise?'cubic-bezier(.35,0,.2,1)':'cubic-bezier(.4,0,.8,.5)');
   const finish=()=>{
     win.hidden=true;win.classList.remove('front');
     if(!minimise){win.game?.destroy();win.terminal?.destroy();win.remove();windows.delete(index)}
@@ -320,6 +332,8 @@ function createWindow(index){
 function openFile(index,focus=true){
   const existing=windows.get(index),win=existing||createWindow(index);
   const restoring=win.minimised;
+  const current=win.closing?getComputedStyle(win):null;
+  const interrupted=current&&{transform:current.transform,opacity:current.opacity,transformOrigin:current.transformOrigin};
   win.getAnimations().forEach(a=>a.cancel());
   win.hidden=false;win.closing=false;
   win.minimised=false;
@@ -328,9 +342,10 @@ function openFile(index,focus=true){
   if(index===6||index===7)discovered('game');
   if(focus){
     if(win.terminal)win.terminal.focus();else win.focus({preventScroll:true});
-    if(!existing||restoring){
-      const start=restoring?launcherTransform(launcher(index),win):'translateY(6px) scale(.975)';
-      animate(win,[{transform:start,opacity:0},{transform:'none',opacity:1}],restoring?225:165);
+    if(!existing||restoring||interrupted){
+      const transform=restoring?launcherTransform(launcher(index),win):'translateY(8px) scale(.94)';
+      const transformOrigin=restoring?'0 0':'center';
+      animate(win,[interrupted||{transform,opacity:0,transformOrigin},{transform:'none',opacity:1,transformOrigin}],restoring?310:245);
     }
   }
 }
@@ -491,19 +506,16 @@ document.addEventListener('keydown',e=>{
 reflow();
 function setExpanded(on,manual=true){
   if(document.body.classList.contains('expanded')===on)return;
+  const before=desktop.getBoundingClientRect();
   document.body.classList.toggle('expanded',on);
   const text=document.querySelector('.expand-project span');if(text)text.textContent=on?'Back to desk':'Focus';
   const label=on?'Back to desk':'Expand desktop';$('#expand').title=label;$('#expand').setAttribute('aria-label',label);$('#expand').setAttribute('aria-pressed',String(on));reflow();
-  if(manual)animate(desktop,[{opacity:.35,transform:'scale(.96)'},{opacity:1,transform:'none'}],310);
+  if(manual)fitFrom(desktop,before,335);
 }
 function focusProjects(win){
   const start=win.getBoundingClientRect(),opening=!document.body.classList.contains('expanded');
   setExpanded(opening,false);
-  const end=win.getBoundingClientRect();
-  const scale=Math.min(start.width/end.width,start.height/end.height);
-  // Move the same live window, retaining scroll position, ink and poll state.
-  const dx=start.x+start.width/2-end.x-end.width/2,dy=start.y+start.height/2-end.y-end.height/2;
-  animate(win,[{transformOrigin:'center',transform:'translate('+dx+'px,'+dy+'px) scale('+scale+')'},{transformOrigin:'center',transform:'none'}],290);
+  fitFrom(win,start,335);
 }
 function expand(){setExpanded(!document.body.classList.contains('expanded'))}
 $('#expand').onclick=expand;

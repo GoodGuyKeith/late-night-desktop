@@ -98,8 +98,9 @@ function* citySteps(T, scene, {camera, referenceCamera = camera, glassZ = -.65, 
   const skyZ=-61, skyG=geo(new T.PlaneGeometry(1,1)), fogTime={value:0};
   // Only the cloud bank receives the distant lightning. No scene exposure change.
   const sheetLight={value:0},stormSide={value:.74};
-  const skyM=mat(new T.ShaderMaterial({depthWrite:false,toneMapped:false,uniforms:{clock:fogTime,sheetLight,stormSide,mood},vertexShader:
-    'varying vec2 u; varying vec4 clip; void main(){u=uv;clip=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position=clip;}',
+  const skyStretch={value:1};
+  const skyM=mat(new T.ShaderMaterial({depthWrite:false,toneMapped:false,uniforms:{clock:fogTime,sheetLight,stormSide,mood,skyStretch},vertexShader:
+    'varying vec2 u; varying vec4 clip; uniform float skyStretch; void main(){u=uv;u.y=(uv.y-.5)*skyStretch+.5;clip=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position=clip;}',
     fragmentShader:`
     varying vec2 u;varying vec4 clip;uniform float clock,sheetLight,stormSide; uniform vec3 mood;
     float h(vec2 p){return fract(sin(dot(p,vec2(127.13,311.71)))*4375.13);}
@@ -126,6 +127,7 @@ function* citySteps(T, scene, {camera, referenceCamera = camera, glassZ = -.65, 
       gl_FragColor=vec4(tint,1.);}`}));
   const sky=new T.Mesh(skyG,skyM); sky.name='Rainfront sky'; const mid=p(W*.5,H*.5,skyZ), top=p(W*.5,-800,skyZ), bottom=p(W*.5,H+600,skyZ);
   sky.position.copy(mid); sky.scale.set((p(W+650,350,skyZ).x-p(-650,350,skyZ).x),Math.max(top.y-mid.y,mid.y-bottom.y)*2,1);
+  const skyHeight=sky.scale.y;
   // Opaque buildings and the desk fill depth first. Shade clouds only in
   // visible sky pixels, before the transparent rain and glass pass.
   sky.renderOrder=20; group.add(sky);
@@ -779,6 +781,11 @@ function* citySteps(T, scene, {camera, referenceCamera = camera, glassZ = -.65, 
   }
   function fitWeather(lookingOut=false){
     outside=lookingOut;
+    // Extend the cloud field to the top ray on tall phones. Compensate
+    // the shader coordinates so the horizon and cloud scale stay fixed.
+    const ceiling=atView(.5,-.02,skyZ).y;
+    sky.scale.y=Math.max(skyHeight,2*(ceiling-mid.y));
+    skyStretch.value=sky.scale.y/skyHeight;
     rebuildLight();
     // Outside, distribute precipitation over the entire sweep just once.
     // Refitting during a pan would make the drops travel with the lens.

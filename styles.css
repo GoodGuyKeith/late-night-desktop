@@ -101,7 +101,7 @@
  .desktop-screen.one-row .file-window .paper p:last-child{margin-bottom:0}
 @media(prefers-reduced-motion:no-preference){
  .desktop-screen button{transition:background-color .18s,transform .16s,box-shadow .2s}
- .desktop-screen button:active{transform:scale(.93)}
+ .desktop-screen:not([data-motion=true]) button:active{transform:scale(.975)}
  #files button :is(img,svg){transition:transform .25s cubic-bezier(.22,1.6,.48,1)}
  #files button:is(:hover,:focus-visible) :is(img,svg){transform:translateY(-3px) rotate(-4deg)}
  #record:hover{transform:scale(1.04)}
@@ -593,3 +593,8 @@ html[data-weather=storm] body:not(.physical-room-on) #study-scene{filter:brightn
   min-width:var(--control-width);height:100%;touch-action:manipulation
  }
 }
+
+/* A focused window already has active chrome. Keep rings on individual controls. */
+.desktop-screen .file-window:focus{outline:none}
+.desktop-screen :where(button,[tabindex],a):focus-visible{outline:2px solid #83bfff;outline-offset:-2px}
+.desktop-screen{-webkit-tap-highlight-color:transparent}
