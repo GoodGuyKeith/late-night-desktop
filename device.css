@@ -99,7 +99,7 @@ body[data-device].looking-out #study-scene::after{display:none}
  border:1px solid #f4fbff42;backdrop-filter:blur(24px) saturate(145%);box-shadow:0 10px 32px #05091830,inset 0 1px #fff1
 }
 #touch-shell .touch-work{display:grid;gap:14px;padding:clamp(12px,4vw,24px);text-align:left;font-size:clamp(16px,4vw,22px);font-weight:620;letter-spacing:-.02em}
-.touch-work b{float:right;font-weight:450}
+#touch-shell .work-title svg{float:right;width:.9em;box-shadow:none;border-radius:0}
 .touch-covers{display:grid;grid-template-columns:repeat(4,1fr);gap:2%}
 .touch-covers img{width:100%;aspect-ratio:.8;object-fit:cover;border-radius:10px;box-shadow:0 1px 5px #05092255}
 .touch-page nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:start}
@@ -155,7 +155,9 @@ body:has(#ipad.direct-studio.studio-live) .monitor-frame{visibility:hidden}
  border-radius:clamp(21px,6.5vw,34px);aspect-ratio:2.14;width:100%;flex:none
 }
 [data-device=phone] .work-title small{display:block;font-size:.62em;letter-spacing:-.01em;font-weight:500;color:#fffe}
-[data-device=phone] .work-title b{font-size:.9em}
+@media(orientation:portrait){
+ [data-device=phone] #lift-device time.long-time{font-size:22cqmin}
+}
 [data-device=phone] .touch-page{padding:clamp(54px,8dvh,88px) 4% max(12px,env(safe-area-inset-bottom));gap:clamp(15px,3.6dvh,34px)}
 [data-device=phone] .touch-page svg{width:clamp(44px,min(16vw,10dvh),72px);border-radius:24%;box-shadow:0 3px 8px #03061738,inset 0 1px 2px #fffa}
 [data-device=phone] #touch-shell nav button{gap:5px;font-weight:550;text-shadow:0 1px 5px #07042bab}

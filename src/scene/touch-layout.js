@@ -27,11 +27,14 @@ export function overhead(T,camera,room,W,H,kind,place,device){
  if(!document.body.classList.contains('expanded'))device.project(T,camera,glass,.8,.8/w,W,H);
  const unit=Math.min(W,H)/px;
  const side=wide?.86:Math.min(.96,H/W*.51);
+ // The notebook and pen share the lower-left lane. On squat displays
+ // the available width, not the short edge, limits their footprint.
+ const notebookScale=Math.min(unit*1.27*side,(wide ? .49*W : .58*H)/px);
  return {
-  edge,scale:unit*1.27*side,
+  edge,scale:notebookScale,
   plant:wide?[.08,.25]:[.104,.237],
   watch:wide?[.136,.58]:[.157,.555],
-  pen:wide?[.145,.838]:[.274,.89],
+  pen:wide?[.128,.826]:[.274,.89],
   car:wide?[.852,.38]:[.735,.255],
   watchScale:unit*(wide?1.08:.89),
   carScale:unit*(wide?Math.min(1,W/H*.48):Math.min(1.03,H/W*.51)),

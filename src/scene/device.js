@@ -1,5 +1,5 @@
-import {touchHome} from './touch-home.js?v=glide1';
-import {glassTransform} from './touch-layout.js?v=touch2';
+import {touchHome} from './touch-home.js?v=audit2';
+import {glassTransform} from './touch-layout.js?v=audit2';
 // Classify the CSS viewport, not the user agent. Turning a handset sideways
 // keeps the handset; a narrow desktop window still gets the monitor.
 export function deviceKind(width,height,touch){
@@ -43,8 +43,9 @@ export function setupDevice(frame,reduce,signal,showShell,studio,layout){
  const held=()=>body.classList.contains('expanded');
  function tick(){
   const now=new Date(),cycle=deskSettings.prefs.clock;
-  home?.clock(now);
   clock.textContent=now.toLocaleTimeString([],{hour:'numeric',minute:'2-digit',hourCycle:cycle==='auto'?undefined:cycle});
+  home?.clock(now,clock.textContent);
+  clock.classList.toggle('long-time',clock.textContent.length>7);
   clock.previousElementSibling.textContent=now.toLocaleDateString([],{weekday:'long',day:'numeric',month:'long'});
  }
  function sync(){

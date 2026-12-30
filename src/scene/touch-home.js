@@ -20,7 +20,7 @@ export function touchHome(frame,desktop,signal,still,putDown,studio){
  <div class="touch-home">
   <div class="touch-page">
    <div class="touch-owner"><span></span><strong>Keith Goh</strong></div>
-   <button class="touch-work" data-launch="work"><span class="work-title"><small>Keith Goh</small>Selected Work <b>↗</b></span>
+   <button class="touch-work" data-launch="work"><span class="work-title"><small>Keith Goh</small>Selected Work <svg aria-hidden="true" viewBox="0 0 16 16"><path d="M3 13 13 3M4 3h9v9" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></span>
     <span class="touch-covers">${[casebook.captures[1].image,casebook.demos.hang.image,casebook.demos.map.image,'./desktop-assets/desk-room.jpg'].map(src=>`<img src="${src}" alt="">`).join('')}</span>
    </button>
    <nav aria-label="Apps">${icons.map(icon).slice(0,4).join('')}</nav>
@@ -44,7 +44,7 @@ export function touchHome(frame,desktop,signal,still,putDown,studio){
    if(!name.toLowerCase().includes(query.value.trim().toLowerCase()))return;
    const row=document.createElement('button');
    row.textContent=name;
-   row.prepend((target.querySelector('svg')||target.querySelector('img')).cloneNode(true));
+   row.prepend((target.querySelector('img')||target.querySelector('svg')).cloneNode(true));
    row.onclick=()=>{
     finder.close();
     launch(target);
@@ -73,8 +73,8 @@ export function touchHome(frame,desktop,signal,still,putDown,studio){
    home.querySelector('.phone-search').click();
   gesture=null;
  },{passive:true});
- function clock(now){
-  shell.querySelector('time').textContent=now.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+ function clock(now,time){
+  shell.querySelector('time').textContent=time;
   shell.querySelector('.touch-owner span').textContent=now.toLocaleDateString([],{weekday:'long',day:'numeric',month:'long'});
  }
  function sync(){
@@ -105,7 +105,10 @@ export function touchHome(frame,desktop,signal,still,putDown,studio){
   if(!closing)return;
   closing=false;
   const target=source;source=null;sync();
-  if(document.activeElement===document.body&&target&&!shell.hidden)target.focus({preventScroll:true});
+  // Blur from the newly inert app may be deferred until after this frame.
+  const active=document.activeElement;
+  if(target&&!shell.inert&&(active===body||desktop.contains(active)||controls.contains(active)))
+   target.focus({preventScroll:true});
  }
  function phoneMotion(target,exit){
   if(exit&&motion.length){
@@ -114,7 +117,7 @@ export function touchHome(frame,desktop,signal,still,putDown,studio){
    return;
   }
   closing=exit;
-  const r=(target.querySelector('svg')||target).getBoundingClientRect();
+  const r=(target===work?work:target.querySelector('svg')||target).getBoundingClientRect();
   const x=r.x+r.width/2-innerWidth/2,y=r.y+r.height/2-innerHeight/2;
   const size=Math.max(.13,Math.min(.55,r.width/innerWidth,r.height/innerHeight));
   const timing={duration:exit?310:400,easing:exit?'cubic-bezier(.55,0,.77,.81)':'cubic-bezier(.23,.81,.23,1)',direction:exit?'reverse':'normal',fill:'both'};
@@ -197,7 +200,9 @@ export function touchHome(frame,desktop,signal,still,putDown,studio){
  handle.onpointerup=handle.onpointercancel=handle.onlostpointercapture=release;
  document.addEventListener('keydown',e=>{
   if(e.key!=='Escape'||shell.inert||e.defaultPrevented||document.querySelector('dialog[open],:popover-open'))return;
-  e.preventDefault();
+  // Spotlight owns Escape while its search panel has focus.
+  if(e.target.closest?.('.spotlight'))return;
+  e.preventDefault();e.stopPropagation();
   if(source)toHome();else putDown();
  },{capture:true,signal});
  signal.addEventListener('abort',()=>{clearMotion();shell.remove();body.classList.remove('touch-app')});

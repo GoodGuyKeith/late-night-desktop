@@ -1,5 +1,5 @@
-import {overhead} from './touch-layout.js?v=touch2';
-import {setupDevice} from './device.js?v=glide1';
+import {overhead} from './touch-layout.js?v=audit2';
+import {setupDevice} from './device.js?v=audit2';
 import {studioRenderer} from './studio-render.js?v=touch2';
 import {setupTablet} from './tablet.js?v=touch2';
 import {outsideView} from './outside.js?v=outside4';
@@ -49,9 +49,15 @@ body.physical-room-on .wi-desk[aria-busy=true]{cursor:progress}
 body.expanded #study-scene,body.plain-mode #study-scene{visibility:hidden}
 `;document.head.append(css);
 const boot=window.deskSceneBoot;
-let renderer,canvas,stop=()=>{};
+let renderer,canvas,stop=()=>{},starting=true;
+function disposeRenderer(){
+ renderer?.dispose();renderer=undefined;
+}
 function clearPhysical(){
- stop();document.body.classList.remove('physical-room-on');canvas?.remove();renderer?.dispose();renderer=undefined;
+ stop();document.body.classList.remove('physical-room-on');canvas?.remove();
+ // Three's compileAsync polls the renderer's program cache after yielding.
+ // Reveal the fallback immediately, but keep that cache alive until startup settles.
+ if(!starting)disposeRenderer();
  for(const b of document.querySelectorAll('[data-desk-item]')){
   if(b.deskPose)b.removeAttribute('style');
   delete b.beginLift;delete b.endLift;delete b.inspectionSource;delete b.deskPose;delete b.carry;delete b.land;
@@ -684,4 +690,7 @@ async function start(){
  backdrop.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();fallback(new Error('Exterior context lost'))},{once:true});
  draw(performance.now());
 }
-if(boot.mode==='loading')start().catch(fallback);
+if(boot.mode==='loading')start().catch(fallback).finally(()=>{
+ starting=false;
+ if(boot.mode==='illustrated')disposeRenderer();
+});
