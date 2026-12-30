@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1800" preserveAspectRatio="xMidYMid slice">
+ <defs>
+  <radialGradient id="sky" cx=".13" cy=".48" r=".7">
+   <stop stop-color="#ffd3a4"/><stop offset=".21" stop-color="#ff8a84"/><stop offset=".42" stop-color="#c84b92"/><stop offset=".7" stop-color="#633bb4"/><stop offset="1" stop-color="#191b65"/>
+  </radialGradient>
+  <linearGradient id="ice" x1=".14" y1="0" x2=".93" y2=".96">
+   <stop stop-color="#070f43"/><stop offset=".35" stop-color="#1233a9"/><stop offset=".65" stop-color="#267efb"/><stop offset=".85" stop-color="#69e8ff"/><stop offset="1" stop-color="#fcf8ff"/>
+  </linearGradient>
+  <linearGradient id="tide" x1=".3" y1=".19" x2=".62" y2=".84">
+   <stop stop-color="#f6fbff"/><stop offset=".16" stop-color="#80dfff"/><stop offset=".36" stop-color="#4377fa"/><stop offset=".68" stop-color="#3321a6"/><stop offset="1" stop-color="#100f55"/>
+  </linearGradient>
+  <radialGradient id="pool" cx=".24" cy=".08" r=".94">
+   <stop stop-color="#090e48"/><stop offset=".56" stop-color="#142fac"/><stop offset=".81" stop-color="#206cea"/><stop offset="1" stop-color="#60e6ff"/>
+  </radialGradient>
+  <linearGradient id="rim" x2=".9" y2=".46">
+   <stop stop-color="#ffa5db"/><stop offset=".44" stop-color="#fff"/><stop offset="1" stop-color="#aeffff" stop-opacity=".06"/>
+  </linearGradient>
+  <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="28"/></filter>
+  <path id="arc" d="M-50 1340C-65 836 882 1240 989 140L1000 1900H-80Z"/>
+  <path id="wave" d="M-100 1600C92 1072 920 1464 972 604L1000 1900H-100Z"/>
+ </defs>
+ <path fill="url(#sky)" d="M0 0h900v1800H0z"/>
+ <path fill="url(#ice)" stroke="url(#rim)" stroke-width="3" d="M-20 820C80 498 769 649 834-10H-20Z"/>
+ <use href="#arc" stroke="#ffcdeb" stroke-width="34" filter="url(#glow)"/>
+ <use href="#arc" fill="url(#tide)" stroke="url(#rim)" stroke-width="4"/>
+ <use href="#wave" stroke="#9adfff" stroke-width="25" filter="url(#glow)"/>
+ <use href="#wave" fill="url(#pool)" stroke="url(#rim)" stroke-width="3"/>
+ <path fill="url(#tide)" stroke="url(#rim)" stroke-width="4" d="M-20 1450C337 1928 875 1533 955 1160V1840H-20Z"/>
+</svg>

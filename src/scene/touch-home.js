@@ -13,30 +13,73 @@ const icons=[
 export function touchHome(frame,desktop,signal,still,putDown,studio){
  const shell=document.createElement('section');
  shell.id='touch-shell';
- const icon=([name,top,bottom,drawing],i)=>`<button data-launch="${i}"><svg aria-hidden="true" viewBox="0 0 64 64" fill="white" style="background:linear-gradient(${top},${bottom})">${drawing}</svg>${name}</button>`;
+ const icon=([name,top,bottom,drawing],i)=>`<button aria-label="${name}" data-launch="${i}"><svg aria-hidden="true" viewBox="0 0 64 64" fill="white" style="background:linear-gradient(${top},${bottom})">${drawing}</svg><span>${name}</span></button>`;
  shell.innerHTML=`
  <header><button data-home-button>‹ Home</button><time></time><button data-desk>Desk <span>⌄</span></button></header>
  <div class="touch-home">
   <div class="touch-page">
    <div class="touch-owner"><span></span><strong>Keith Goh</strong></div>
-   <button class="touch-work" data-launch="work"><span>Selected Work <b>↗</b></span>
+   <button class="touch-work" data-launch="work"><span class="work-title"><small>Keith Goh</small>Selected Work <b>↗</b></span>
     <span class="touch-covers">${[casebook.captures[1].image,casebook.demos.hang.image,casebook.demos.map.image,'./desktop-assets/desk-room.jpg'].map(src=>`<img src="${src}" alt="">`).join('')}</span>
    </button>
    <nav aria-label="Apps">${icons.map(icon).slice(0,4).join('')}</nav>
+   <button class="phone-search" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>Search</button>
    <nav aria-label="Dock">${icons.map(icon).slice(4).join('')}</nav>
   </div>
  </div>
+ <dialog aria-label="Search apps and projects" class="phone-finder">
+  <form method="dialog"><input aria-label="Search apps and projects" type="search" placeholder="Search" autofocus autocomplete="off"><button>Cancel</button></form>
+  <div></div>
+ </dialog>
  <button class="touch-handle" aria-label="Home"></button>`;
  frame.append(shell);
  const home=shell.querySelector('.touch-home'),back=shell.querySelector('[data-home-button]');
  const body=document.body;
  let source,start;
+ const finder=shell.querySelector('.phone-finder'),query=finder.querySelector('input'),results=finder.querySelector('div');
+ const work=home.querySelector('.touch-work');
+ function search(){
+  const matches=[];
+  function add(name,target,project){
+   if(!name.toLowerCase().includes(query.value.trim().toLowerCase()))return;
+   const row=document.createElement('button');
+   row.textContent=name;
+   row.prepend((target.querySelector('svg')||target.querySelector('img')).cloneNode(true));
+   row.onclick=()=>{
+    finder.close();
+    launch(target);
+    if(project!=null)desktop.querySelector('.front .work-index [data-project="'+project+'"]')?.click();
+   };
+   matches.push(row);
+  }
+  add('Selected Work',work);
+  icons.forEach(([name],i)=>add(name,home.querySelector('[data-launch="'+i+'"]')));
+  ['map','notes','hang','desk'].forEach((id,index)=>add(casebook.profiles.find(p=>p.id===id).title,work,index));
+  results.replaceChildren(...matches);
+  if(!matches.length)results.textContent='No results';
+ }
+ query.oninput=search;
+ query.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();results.querySelector('button')?.click()}};
+ home.querySelector('.phone-search').onclick=()=>{query.value='';search();finder.showModal();query.focus()};
+ const phone=()=>body.dataset.device==='phone';
+ let gesture;
+ home.addEventListener('touchstart',e=>{
+  gesture=phone()&&e.touches.length===1&&home.scrollTop===0?e.touches[0]:null;
+ },{passive:true});
+ home.addEventListener('touchend',e=>{
+  if(!gesture||e.touches.length)return;
+  const end=e.changedTouches[0];
+  if(end.clientY-gesture.clientY>68&&Math.abs(end.clientX-gesture.clientX)<48)
+   home.querySelector('.phone-search').click();
+  gesture=null;
+ },{passive:true});
  function clock(now){
   shell.querySelector('time').textContent=now.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
   shell.querySelector('.touch-owner span').textContent=now.toLocaleDateString([],{weekday:'long',day:'numeric',month:'long'});
  }
  function sync(){
   const held=!!body.dataset.device&&body.classList.contains('expanded');
+  if(finder.open&&(!held||!phone()))finder.close();
   shell.hidden=!held;
   const app=held&&!!source;
   home.inert=app;back.hidden=!app;
@@ -44,10 +87,25 @@ export function touchHome(frame,desktop,signal,still,putDown,studio){
   desktop.inert=!!body.dataset.device&&!app;
   gameStates();
  }
+ function phoneMotion(target,closing){
+  const r=(target.querySelector('svg')||target).getBoundingClientRect();
+  const x=r.x+r.width/2-innerWidth/2,y=r.y+r.height/2-innerHeight/2;
+  const timing={duration:closing?280:370,easing:closing?'cubic-bezier(.6,0,.76,.55)':'cubic-bezier(.2,.81,.22,1)',direction:closing?'reverse':'normal'};
+  for(const el of [desktop,home])el.getAnimations().filter(a=>a.id==='phone-flight').forEach(a=>a.cancel());
+  desktop.animate([
+   {visibility:'visible',transform:'translate('+x+'px,'+y+'px) scale('+r.width/innerWidth+','+r.height/innerHeight+')',borderRadius:'24%'},
+   {visibility:'visible',transform:'none',borderRadius:'0'}
+  ],{...timing,id:'phone-flight'});
+  home.animate([
+   {visibility:'visible',transform:'none',opacity:1},
+   {visibility:'visible',transform:'scale(1.09)',opacity:0}
+  ],{...timing,id:'phone-flight'});
+ }
  function toHome(){
   if(!source)return;
   const target=source;source=null;sync();
-  if(!still())home.animate([{transform:'scale(.94)',opacity:.35},{transform:'none',opacity:1}],{duration:245,easing:'ease-out'});
+  if(phone()&&!still())phoneMotion(target,true);
+  else if(!still())home.animate([{transform:'scale(.94)',opacity:.35},{transform:'none',opacity:1}],{duration:245,easing:'ease-out'});
   if(document.activeElement===document.body)target.focus({preventScroll:true});
  }
  function launch(button){
@@ -64,6 +122,7 @@ export function touchHome(frame,desktop,signal,still,putDown,studio){
   const win=desktop.querySelector('.front');
   if(win&&!still()){
    win.getAnimations().forEach(a=>a.cancel());
+   if(phone()){phoneMotion(button,false);return}
    const x=r.x+r.width/2-innerWidth/2,y=r.y+r.height/2-innerHeight/2;
    win.animate([{transformOrigin:'center',transform:`translate(${x}px,${y}px) scale(.24)`,opacity:.1,borderRadius:'42px'},
     {transformOrigin:'center',transform:'none',opacity:1,borderRadius:'0'}],{duration:340,easing:'cubic-bezier(.2,.8,.18,1)'});

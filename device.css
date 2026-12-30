@@ -135,3 +135,83 @@ body[data-device].expanded .file-window .window-name{padding:0}
 #ipad.direct-studio :is(.pad-pencil,.pad-back),#ipad.direct-studio .pad-device:after{display:none}
 body[data-device]:has(#ipad.direct-studio.studio-live) #study-scene{visibility:visible;translate:0 -9dvh}
 body:has(#ipad.direct-studio.studio-live) .monitor-frame{visibility:hidden}
+
+/* Phone lock screen and launcher */
+.phone-search,.work-title small{display:none}
+[data-device=phone]{--phone-art:url('./desktop-assets/tidal-glass.svg')}
+[data-device=phone] #lift-device:not([hidden]),[data-device=phone] .touch-home{
+ background:linear-gradient(#06104147,transparent 58%,#06103c33),var(--phone-art) center/cover #10236a
+}
+[data-device=phone] #lift-device time{font-weight:560;font-size:28cqmin;letter-spacing:-.07em}
+[data-device=phone] #lift-device .device-clock{font-size:5cqmin;top:12%}
+[data-device=phone] #lift-device .device-prompt{font-size:4.7cqmin}
+[data-device=phone] #touch-shell{font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",system-ui,sans-serif}
+[data-device=phone] #touch-shell header{padding-inline:6%;font-size:16px}
+[data-device=phone] #touch-shell [data-desk]{font-size:14px}
+[data-device=phone] .touch-owner,[data-device=phone] .touch-covers,[data-device=phone] .touch-page nav:last-child span{display:none}
+[data-device=phone] #touch-shell .touch-work{
+ background:linear-gradient(0deg,#05091cf0,transparent 70%),url('./desktop-assets/desk-room.jpg') center 48%/cover;
+ align-items:end;padding:5%;font-size:clamp(18px,5.7vw,26px);letter-spacing:-.04em;
+ border-radius:clamp(21px,6.5vw,34px);aspect-ratio:2.14;width:100%;flex:none
+}
+[data-device=phone] .work-title small{display:block;font-size:.62em;letter-spacing:-.01em;font-weight:500;color:#fffe}
+[data-device=phone] .work-title b{font-size:.9em}
+[data-device=phone] .touch-page{padding:clamp(54px,8dvh,88px) 4% max(12px,env(safe-area-inset-bottom));gap:clamp(15px,3.6dvh,34px)}
+[data-device=phone] .touch-page svg{width:clamp(44px,min(16vw,10dvh),72px);border-radius:24%;box-shadow:0 3px 8px #03061738,inset 0 1px 2px #fffa}
+[data-device=phone] #touch-shell nav button{gap:5px;font-weight:550;text-shadow:0 1px 5px #07042bab}
+[data-device=phone] .touch-page nav:last-child{
+ padding:clamp(9px,3.5vw,17px) 1%;border-radius:clamp(26px,9vw,45px);background:#effaff38;
+ -webkit-backdrop-filter:blur(26px) saturate(155%);backdrop-filter:blur(26px) saturate(155%);
+ box-shadow:inset 0 1px 2px #fffa,inset 0 -1px 2px #fff5,0 6px 24px #03062733
+}
+[data-device=phone] #touch-shell .phone-search{display:flex;align-items:center;justify-content:center;gap:4px;margin:auto auto -8px;font-size:12px;font-weight:600;position:relative;height:44px;min-height:44px;width:86px;isolation:isolate}
+.phone-search:before{z-index:-1;content:'';position:absolute;inset:7px 0;border-radius:24px;background:#ffffff30;backdrop-filter:blur(18px)}
+[data-device=phone] .phone-search svg{width:13px;box-shadow:none}
+[data-device=phone] #touch-shell button{transition:transform .18s ease-out}
+[data-device=phone] #touch-shell button:active{transform:scale(.96)}
+.phone-finder{pointer-events:auto;background:transparent;color:white;border:0;padding:0;width:min(92vw,510px);margin:6dvh auto auto;max-height:88dvh;font:inherit}
+.phone-finder::backdrop{background:#03072288;-webkit-backdrop-filter:blur(26px);backdrop-filter:blur(26px)}
+.phone-finder form,.phone-finder div button{display:flex;align-items:center;gap:12px}
+.phone-finder input{flex:1;min-width:0;font-size:17px;padding:12px 16px;border:0;border-radius:24px;color:white;background:#fff3;color-scheme:dark}
+.phone-finder input::placeholder{color:#fffc}
+.phone-finder div{margin-top:16px;padding:4px 16px;background:#ffffff20;border-radius:24px;line-height:44px}
+#touch-shell .phone-finder div button{font-size:16px;width:100%;min-height:54px;text-align:left;line-height:1.2}
+.phone-finder div button+button{border-top:1px solid #fff3!important}
+.phone-finder :is(svg,img){width:34px;height:34px;object-fit:cover;border-radius:9px}
+[data-device=phone].touch-app #touch-shell header{background:#18181b;color:#55aaff;padding-inline:3%}
+[data-device=phone].touch-app #touch-shell header button{font-size:16px;font-weight:450}
+[data-device=phone].expanded .desktop-screen{background:#000}
+[data-device=phone] .touch-handle:after{height:5px}
+@media(orientation:portrait){
+ [data-device=phone] #touch-shell .touch-work{width:92%;margin-inline:auto}
+ [data-device=phone] .touch-page nav:last-child{margin-top:0}
+}
+@media(orientation:landscape) and (max-height:620px){
+ [data-device=phone] .touch-page{padding:49px 5% 12px;gap:12px 5%;grid-template-columns:1fr 1fr}
+ [data-device=phone] #touch-shell .touch-work{grid-area:1/1;align-self:center}
+ [data-device=phone] .touch-page nav:last-child{grid-area:2/2;padding-block:9px}
+ [data-device=phone] #touch-shell .phone-search{margin:auto}
+ [data-device=phone] .touch-page nav svg{width:clamp(42px,14dvh,62px)}
+}
+@media(prefers-reduced-motion:reduce){
+ [data-device=phone] #touch-shell button{transition:none}
+}
+[data-device=phone] .touch-home{overscroll-behavior:contain}
+
+/* Use a single navigation bar for apps with no title-bar actions. */
+[data-device=phone].touch-app .front:is([aria-labelledby=title-1],[aria-labelledby=title-4],[aria-labelledby=title-8]) .bar,
+[data-device=phone].touch-app .front:is([aria-labelledby=title-1],[aria-labelledby=title-8]) .status,
+[data-device=phone].touch-app .is-readme .status span{display:none!important}
+[data-device=phone].touch-app:has(.front[aria-labelledby=title-1]){--app-title:'About'}
+[data-device=phone].touch-app:has(.front[aria-labelledby=title-4]){--app-title:'Notes'}
+[data-device=phone].touch-app:has(.front[aria-labelledby=title-8]){--app-title:'Terminal'}
+[data-device=phone].touch-app #touch-shell header:after{
+ content:var(--app-title);position:absolute;left:50%;transform:translateX(-50%);
+ font-weight:600;font-size:clamp(14px,5vw,17px);color:white;pointer-events:none
+}
+[data-device=phone].touch-app .desktop-screen .is-readme .note-field{
+ font:400 17px/1.42 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;letter-spacing:-.02em;
+ padding:12px 8px;caret-color:#de9716
+}
+[data-device=phone].touch-app .is-readme .status{height:44px;min-height:44px;background:#18181b}
+[data-device=phone].touch-app .is-readme .status button{color:#ffcc38;font-size:15px;padding:10px}
