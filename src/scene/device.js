@@ -1,4 +1,4 @@
-import {touchHome} from './touch-home.js?v=glass1';
+import {touchHome} from './touch-home.js?v=glide1';
 import {glassTransform} from './touch-layout.js?v=touch2';
 // Classify the CSS viewport, not the user agent. Turning a handset sideways
 // keeps the handset; a narrow desktop window still gets the monitor.
@@ -22,13 +22,23 @@ export function setupDevice(frame,reduce,signal,showShell,studio,layout){
  frame.append(face);
  const shade=document.createElement('div');
  shade.id='device-shade';frame.before(shade);
+ const veil=document.createElement('div');
+ veil.id='device-wallpaper';frame.before(veil);
  const clock=face.querySelector('time');
  const still=()=>reduce.matches||deskSettings.prefs.motion;
  function project(T,camera,glass,w,h,W,H){
   const rect=frame.getBoundingClientRect();
   face.style.transform=glassTransform(T,camera,glass,w,h,W,H,rect.width,rect.height);
  }
- let home;
+ let home,cover;
+ function wallpaper(enter){
+  const from=enter&&cover?Number(getComputedStyle(veil).opacity):0;
+  if(cover){cover.onfinish=null;cover.cancel()}
+  cover=veil.animate([{opacity:from},{opacity:1}],{
+   duration:enter?140:220,direction:enter?'normal':'reverse',fill:'both',easing:'ease-in-out'
+  });
+  if(!enter)cover.onfinish=()=>{cover.cancel();cover=null};
+ }
  let kind='',flight=null,timer,startY,keyboard=false;
  const held=()=>body.classList.contains('expanded');
  function tick(){
@@ -47,15 +57,31 @@ export function setupDevice(frame,reduce,signal,showShell,studio,layout){
   body.classList.remove('device-moving');
   if(up!==held())setExpanded(up,false);
   sync();
+  if(cover)wallpaper(false);
   if(!up)showShell(true);
+  else if(kind==='phone'&&!still()){
+   const page=frame.querySelector('.touch-page');
+   if(!body.classList.contains('touch-app'))page.animate([{transform:'scale(1.12)'},{transform:'none'}],{duration:310,easing:'cubic-bezier(.2,.75,.22,1)'});
+  }
   else if(!still())frame.animate([{opacity:.45},{opacity:1}],
    {duration:230,easing:'cubic-bezier(.2,.8,.2,1)'});
   if(keyboard){if(up)home.focus();else face.focus({preventScroll:true})}
  }
  function travel(up,byKey=document.activeElement?.matches(':focus-visible')){
-  if(!kind||flight||up===held())return;
+  if(!kind||flight||up===held()||cover?.effect.getTiming().direction==='normal')return;
   keyboard=byKey;
-  if(!up){setExpanded(false,false);sync();layout()}
+  if(!up&&kind==='phone'&&!still()){
+   wallpaper(true);
+   cover.onfinish=()=>{if(held()&&kind==='phone')move(false);else wallpaper(false)};
+   return;
+  }
+  move(up);
+ }
+ function move(up){
+  if(!up){
+   if(kind==='phone'&&!still())body.classList.add('device-moving');
+   setExpanded(false,false);sync();layout();
+  }
   tick();
   if(still()){settle(up);return}
   const rect=frame.getBoundingClientRect();
@@ -64,13 +90,23 @@ export function setupDevice(frame,reduce,signal,showShell,studio,layout){
   const middle=1+(scale-1)*.18;
   body.classList.add('device-moving');
   showShell(false);
-  const timing={duration:up?600:510,direction:up?'normal':'reverse',easing:'cubic-bezier(.4,0,.21,1)'};
+  const phone=kind==='phone';
+  const timing=phone?{duration:up?490:455,direction:up?'normal':'reverse',
+   easing:up?'cubic-bezier(.32,.04,.18,1)':'cubic-bezier(.58,0,.71,.94)'}:{duration:up?600:510,direction:up?'normal':'reverse',easing:'cubic-bezier(.4,0,.21,1)'};
   shade.animate([{opacity:0},{opacity:1}],timing);
   const frames=[
    {transform:face.style.transform,offset:0},
    {transform:`perspective(1100px) translate(${dx*.4}px,${dy*.4-Math.min(38,innerHeight*.044)}px) rotateX(-6deg) rotateY(5deg) rotateZ(-1.4deg) scale(${middle})`,offset:.43},
    {transform:`translate(${dx}px,${dy}px) scale(${scale})`,offset:1}
   ];
+  if(phone){
+   // A single interpolation keeps velocity continuous through the tilt.
+   frames.splice(1,1);
+   if(up){
+    cover?.cancel();
+    cover=veil.animate([{opacity:0,offset:.65},{opacity:1}],{duration:timing.duration,fill:'both'});
+   }else wallpaper(false);
+  }
   flight=face.animate(frames,{...timing,fill:'both'});
   flight.onfinish=()=>settle(up);
  }
@@ -100,7 +136,7 @@ export function setupDevice(frame,reduce,signal,showShell,studio,layout){
  window.addEventListener('resize',resize,{signal});
  touch.addEventListener('change',resize,{signal});
  signal.addEventListener('abort',()=>{
-  clearInterval(timer);flight?.cancel();face.remove();shade.remove();
+  clearInterval(timer);flight?.cancel();face.remove();shade.remove();cover?.cancel();veil.remove();
   delete desktop.deviceTransition;delete body.dataset.device;
   desktop.inert=false;body.classList.remove('device-moving');
   frame.setAttribute('aria-label','Portfolio monitor');

@@ -139,7 +139,7 @@ body:has(#ipad.direct-studio.studio-live) .monitor-frame{visibility:hidden}
 /* Phone lock screen and launcher */
 .phone-search,.work-title small{display:none}
 [data-device=phone]{--phone-art:url('./desktop-assets/tidal-glass.svg')}
-[data-device=phone] #lift-device:not([hidden]),[data-device=phone] .touch-home{
+[data-device=phone] #lift-device:not([hidden]),[data-device=phone] .touch-home,[data-device=phone] #device-wallpaper{
  background:linear-gradient(#06104147,transparent 58%,#06103c33),var(--phone-art) center/cover #10236a
 }
 [data-device=phone] #lift-device time{font-weight:560;font-size:28cqmin;letter-spacing:-.07em}
@@ -215,3 +215,15 @@ body:has(#ipad.direct-studio.studio-live) .monitor-frame{visibility:hidden}
 }
 [data-device=phone].touch-app .is-readme .status{height:44px;min-height:44px;background:#18181b}
 [data-device=phone].touch-app .is-readme .status button{color:#ffcc38;font-size:15px;padding:10px}
+
+/* The phone launcher, app and navigation occupy separate stacking levels. */
+[data-device=phone] #touch-shell{z-index:auto}
+[data-device=phone] .touch-home{z-index:0}
+[data-device=phone] #touch-shell.in-flight .touch-home{visibility:visible;pointer-events:none}
+[data-device=phone].expanded .desktop-screen{z-index:1}
+[data-device=phone] .touch-controls{position:absolute;inset:0;z-index:2;overflow:hidden;pointer-events:none}
+
+#device-wallpaper{position:absolute;inset:0;z-index:11;pointer-events:none;opacity:0}
+[data-device=phone]:not(.expanded) #touch-shell{
+ visibility:hidden;contain:strict;width:100vw;height:100dvh;overflow:hidden;inset:auto;left:50%;top:50%;transform:translate(-50%,-50%)
+}

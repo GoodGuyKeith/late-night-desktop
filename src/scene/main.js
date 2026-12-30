@@ -1,5 +1,5 @@
 import {overhead} from './touch-layout.js?v=touch2';
-import {setupDevice} from './device.js?v=glass1';
+import {setupDevice} from './device.js?v=glide1';
 import {studioRenderer} from './studio-render.js?v=touch2';
 import {setupTablet} from './tablet.js?v=touch2';
 import {outsideView} from './outside.js?v=outside4';
@@ -369,6 +369,10 @@ async function start(){
  const cityLens=camera.clone();
  const device=setupDevice(monitorFrame,reduce,listeners.signal,visible=>{
    room.device.visible=visible;
+   // On return the layout pass already refreshed the mirror and shadows.
+   if(!visible&&document.body.matches('[data-device=phone].device-moving')&&wasHidden){
+    renderAll();return;
+   }
    renderer.shadowMap.needsUpdate=true;
    refreshMirror();renderer.render(scene,camera);
  },()=>{
@@ -539,6 +543,7 @@ async function start(){
  // in this same frame instead of displaying a stretched canvas for one frame.
  const observer=new ResizeObserver(()=>{
    change();
+   if(document.body.matches('[data-device=phone].device-moving'))return;
    if(!document.hidden&&!document.body.matches('.expanded:not(.looking-out),.plain-mode,.asleep')){
      layoutPending=false;layout();renderAll();markRendered();
    }
@@ -555,6 +560,9 @@ async function start(){
  }
  let due=0,lastCaseShadow=-Infinity,lastStudio=0;
  function draw(ms){raf=requestAnimationFrame(draw);if(!visible)return;
+  // The desk has already been drawn without the moving phone. Leave the
+  // framebuffer alone while the compositor moves the glass over it.
+  if(document.body.matches('[data-device=phone].device-moving')){prev=-1;return}
   const hidden=document.body.classList.contains('asleep')||document.body.matches('.expanded:not(.looking-out)')||document.body.classList.contains('plain-mode')||document.querySelector('dialog.wi-inspect[open],#ipad[open]');
   if(hidden){
     if(!wasHidden)resetKeyboard();

@@ -15,7 +15,8 @@ export function touchHome(frame,desktop,signal,still,putDown,studio){
  shell.id='touch-shell';
  const icon=([name,top,bottom,drawing],i)=>`<button aria-label="${name}" data-launch="${i}"><svg aria-hidden="true" viewBox="0 0 64 64" fill="white" style="background:linear-gradient(${top},${bottom})">${drawing}</svg><span>${name}</span></button>`;
  shell.innerHTML=`
- <header><button data-home-button>‹ Home</button><time></time><button data-desk>Desk <span>⌄</span></button></header>
+ <div class="touch-controls"><header><button data-home-button>‹ Home</button><time></time><button data-desk>Desk <span>⌄</span></button></header>
+ <button class="touch-handle" aria-label="Home"></button></div>
  <div class="touch-home">
   <div class="touch-page">
    <div class="touch-owner"><span></span><strong>Keith Goh</strong></div>
@@ -30,12 +31,11 @@ export function touchHome(frame,desktop,signal,still,putDown,studio){
  <dialog aria-label="Search apps and projects" class="phone-finder">
   <form method="dialog"><input aria-label="Search apps and projects" type="search" placeholder="Search" autofocus autocomplete="off"><button>Cancel</button></form>
   <div></div>
- </dialog>
- <button class="touch-handle" aria-label="Home"></button>`;
+ </dialog>`;
  frame.append(shell);
  const home=shell.querySelector('.touch-home'),back=shell.querySelector('[data-home-button]');
  const body=document.body;
- let source,start;
+ let source,drag;
  const finder=shell.querySelector('.phone-finder'),query=finder.querySelector('input'),results=finder.querySelector('div');
  const work=home.querySelector('.touch-work');
  function search(){
@@ -79,35 +79,63 @@ export function touchHome(frame,desktop,signal,still,putDown,studio){
  }
  function sync(){
   const held=!!body.dataset.device&&body.classList.contains('expanded');
+  if(!held){drag=null;if(motion.length)finishMotion()}
   if(finder.open&&(!held||!phone()))finder.close();
-  shell.hidden=!held;
+  // Lay out the phone launcher once while it is offstage. Waiting for
+  // pickup to remove display:none forces text and icon layout at handoff.
+  shell.hidden=!held&&!phone();
+  shell.inert=!held;
   const app=held&&!!source;
   home.inert=app;back.hidden=!app;
   body.classList.toggle('touch-app',app);
   desktop.inert=!!body.dataset.device&&!app;
   gameStates();
  }
- function phoneMotion(target,closing){
+ // The app and its controls travel together above a stationary wallpaper.
+ // Keep the same app mounted until the last frame, even on a quick reversal.
+ const controls=shell.querySelector('.touch-controls');
+ let motion=[],closing=false;
+ function clearMotion(){
+  for(const fx of motion){fx.onfinish=null;fx.cancel()}
+  if(drag?.tracking)drag=null;
+  motion=[];shell.classList.remove('in-flight');
+ }
+ function finishMotion(){
+  clearMotion();
+  if(!closing)return;
+  closing=false;
+  const target=source;source=null;sync();
+  if(document.activeElement===document.body&&target&&!shell.hidden)target.focus({preventScroll:true});
+ }
+ function phoneMotion(target,exit){
+  if(exit&&motion.length){
+   closing=true;
+   for(const fx of motion)fx.reverse();
+   return;
+  }
+  closing=exit;
   const r=(target.querySelector('svg')||target).getBoundingClientRect();
   const x=r.x+r.width/2-innerWidth/2,y=r.y+r.height/2-innerHeight/2;
-  const timing={duration:closing?280:370,easing:closing?'cubic-bezier(.6,0,.76,.55)':'cubic-bezier(.2,.81,.22,1)',direction:closing?'reverse':'normal'};
-  for(const el of [desktop,home])el.getAnimations().filter(a=>a.id==='phone-flight').forEach(a=>a.cancel());
-  desktop.animate([
-   {visibility:'visible',transform:'translate('+x+'px,'+y+'px) scale('+r.width/innerWidth+','+r.height/innerHeight+')',borderRadius:'24%'},
-   {visibility:'visible',transform:'none',borderRadius:'0'}
-  ],{...timing,id:'phone-flight'});
-  home.animate([
-   {visibility:'visible',transform:'none',opacity:1},
-   {visibility:'visible',transform:'scale(1.09)',opacity:0}
-  ],{...timing,id:'phone-flight'});
+  const size=Math.max(.13,Math.min(.55,r.width/innerWidth,r.height/innerHeight));
+  const timing={duration:exit?310:400,easing:exit?'cubic-bezier(.55,0,.77,.81)':'cubic-bezier(.23,.81,.23,1)',direction:exit?'reverse':'normal',fill:'both'};
+  const frames=[
+   {transform:'translate3d('+x+'px,'+y+'px,0) scale('+size+')',opacity:0,borderRadius:'48px'},
+   {opacity:1,offset:.36},
+   {borderRadius:'32px',offset:.8},
+   {transform:'translate3d(0,0,0) scale(1)',opacity:1,borderRadius:'0'}
+  ];
+  shell.classList.add('in-flight');
+  motion=[desktop,controls].map(el=>el.animate(frames,timing));
+  motion.push(home.animate([{transform:'scale(1)'},{transform:'scale(1.075)'}],timing));
+  motion[0].onfinish=finishMotion;
  }
  function toHome(){
-  if(!source)return;
-  const target=source;source=null;sync();
-  if(phone()&&!still())phoneMotion(target,true);
-  else if(!still())home.animate([{transform:'scale(.94)',opacity:.35},{transform:'none',opacity:1}],{duration:245,easing:'ease-out'});
-  if(document.activeElement===document.body)target.focus({preventScroll:true});
+  if(!source||closing)return;
+  if(phone()&&!still()){phoneMotion(source,true);return}
+  closing=true;finishMotion();
+  if(!still())home.animate([{transform:'scale(.94)',opacity:.35},{transform:'none',opacity:1}],{duration:245,easing:'ease-out'});
  }
+ window.addEventListener('resize',finishMotion,{signal});
  function launch(button){
   const key=button.dataset.launch;
   const action=key==='work'?key:icons[Number(key)][4];
@@ -132,14 +160,46 @@ export function touchHome(frame,desktop,signal,still,putDown,studio){
  shell.querySelector('[data-desk]').onclick=putDown;
  back.onclick=toHome;
  const handle=shell.querySelector('.touch-handle');
- handle.onclick=toHome;
- handle.onpointerdown=e=>{start=e.clientY;handle.setPointerCapture(e.pointerId)};
- handle.onpointerup=e=>{if(start-e.clientY>18)toHome()};
+ // Scrub the same return animation used by Home, so release and
+ // cancellation both continue from the frame under the finger.
+ let ignoreTap=false;
+ handle.onclick=e=>{if(!ignoreTap||!e.detail)toHome()};
+ handle.onpointerdown=e=>{
+  if(!e.isPrimary||closing||!source)return;
+  ignoreTap=false;
+  drag={id:e.pointerId,y:e.clientY,tracking:false};
+  handle.setPointerCapture(e.pointerId);
+ };
+ handle.onpointermove=e=>{
+  if(drag?.id!==e.pointerId||!phone()||still())return;
+  const dy=Math.max(0,drag.y-e.clientY);
+  if(!drag.tracking){
+   if(dy<5||motion.length)return;
+   phoneMotion(source,true);
+   for(const fx of motion)fx.pause();
+   drag.tracking=true;ignoreTap=true;
+  }
+  const progress=Math.min(.83,dy/(innerHeight*.75));
+  for(const fx of motion)fx.currentTime=progress*fx.effect.getTiming().duration;
+ };
+ function release(e){
+  if(drag?.id!==e.pointerId)return;
+  const {y,tracking}=drag;drag=null;
+  const commit=e.type==='pointerup'&&y-e.clientY>18;
+  if(!tracking){if(commit)toHome();return}
+  closing=commit;
+  if(!commit&&motion[0].currentTime===0){finishMotion();return}
+  for(const fx of motion){
+   if(!commit)fx.playbackRate=-1;
+   fx.play();
+  }
+ }
+ handle.onpointerup=handle.onpointercancel=handle.onlostpointercapture=release;
  document.addEventListener('keydown',e=>{
-  if(e.key!=='Escape'||shell.hidden||e.defaultPrevented||document.querySelector('dialog[open],:popover-open'))return;
+  if(e.key!=='Escape'||shell.inert||e.defaultPrevented||document.querySelector('dialog[open],:popover-open'))return;
   e.preventDefault();
   if(source)toHome();else putDown();
  },{capture:true,signal});
- signal.addEventListener('abort',()=>{shell.remove();body.classList.remove('touch-app')});
+ signal.addEventListener('abort',()=>{clearMotion();shell.remove();body.classList.remove('touch-app')});
  return {sync,clock,focus(){(source?back:home.querySelector('button')).focus({preventScroll:true})}};
 }
