@@ -78,7 +78,7 @@ export function studioRenderer(T,{scene,camera,renderer,lights,mirror,contactMap
   }
   if(!output.isConnected||!output.clientWidth)return;
   // Frame the work surface below the HTML monitor at the current desk depth.
-  const depth=h-monitor.getBoundingClientRect().bottom+8;
+  const depth=document.body.dataset.device?h*.81:h-monitor.getBoundingClientRect().bottom+8;
   const height=Math.min(h,Math.max(depth,w*output.clientHeight/output.clientWidth));
   const width=Math.min(canvas.width,1280),rows=Math.round(height*width/w);
   if(output.width!==width||output.height!==rows){output.width=width;output.height=rows}

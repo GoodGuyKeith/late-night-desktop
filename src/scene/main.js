@@ -1,5 +1,7 @@
-import {studioRenderer} from './studio-render.js?v=studio1';
-import {setupTablet} from './tablet.js?v=studio1';
+import {overhead} from './touch-layout.js?v=touch2';
+import {setupDevice} from './device.js?v=touch2';
+import {studioRenderer} from './studio-render.js?v=touch2';
+import {setupTablet} from './tablet.js?v=touch2';
 import {outsideView} from './outside.js?v=outside4';
 import {pause} from './construction.js';
 import {nextFrame} from './frame-pacing.js';
@@ -66,7 +68,7 @@ async function start(){
  if(!gl)throw new Error('WebGL 2 unavailable');
  renderer=new T.WebGLRenderer({canvas,context:gl,antialias:true,alpha:true});renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.04;
  renderer.shadowMap.enabled=!mobile;renderer.shadowMap.type=T.PCFSoftShadowMap;
- const [{buildRoom},{prepareDeskProps},{prepareCity}]=await Promise.all([import('./room.js?v=studio1'),import('./props.js?v=pickup3'),import('./city.js?v=sky2')]);
+ const [{buildRoom},{prepareDeskProps},{prepareCity}]=await Promise.all([import('./room.js?v=touch2'),import('./props.js?v=pickup3'),import('./city.js?v=sky2')]);
  if(boot.mode!=='loading')return;
  boot.progress();
  const backdrop=new T.WebGLRenderer({antialias:true,alpha:false});
@@ -242,7 +244,7 @@ async function start(){
  // or retain characters. Pointer and physical holds can share the same cap.
  const keys=room.keyboard.userData,pointers=new Map();
  const listen=(target,type,fn)=>target.addEventListener(type,fn,{capture:true,passive:true,signal:listeners.signal});
- const deskActive=()=>!document.hidden&&!document.body.matches('.expanded,.plain-mode')&&!document.querySelector('dialog[open]');
+ const deskActive=()=>!document.body.dataset.device&&!document.hidden&&!document.body.matches('.expanded,.plain-mode')&&!document.querySelector('dialog[open]');
  function resetKeyboard(){pointers.clear();keys.resetKeys();dirty=true;renderer.shadowMap.needsUpdate=true}
  listen(window,'keydown',e=>{
    if(!e.repeat&&deskActive())keys.press(e.code,e.code,performance.now());
@@ -360,10 +362,20 @@ async function start(){
  const studio=studioRenderer(T,{scene,camera,renderer,lights:{lamp,glow,spill,ambient,fill},
    mirror:room.deskMirror,contactMap:aoPen.material.map,refreshMirror,monitor:monitorFrame,signal:listeners.signal});
  const pad=setupTablet(T,room.tablet,camera,reduce,listeners.signal,visible=>{
-   room.tablet.visible=visible;
+   room.tablet.visible=visible&&!document.body.dataset.device;
    renderer.shadowMap.needsUpdate=true;
    refreshMirror();renderer.render(scene,camera);
  },()=>{dirty=true},studio);
+ const cityLens=camera.clone();
+ const device=setupDevice(monitorFrame,reduce,listeners.signal,visible=>{
+   room.device.visible=visible;
+   renderer.shadowMap.needsUpdate=true;
+   refreshMirror();renderer.render(scene,camera);
+ },()=>{
+   // Outside owns the camera until we restore the tabletop. Do this before
+   // Studio snapshots visible meshes, including after a held rotation.
+   layout();renderAll();pad.openStudio();
+ },layout);
  function layout(){
   const outside=document.body.classList.contains('looking-out');
   room.room.visible=props.group.visible=!outside;
@@ -378,7 +390,7 @@ async function start(){
     city.fitWeather(true);resetKeyboard();dirty=true;return;
   }
   look.leave();
-  if(document.body.classList.contains('expanded')||document.body.classList.contains('plain-mode'))return;
+  if((document.body.classList.contains('expanded')&&!device.kind())||document.body.classList.contains('plain-mode'))return;
   // The desktop scales during Back to desk. Only its stationary frame defines the camera.
   const W=host.clientWidth,H=host.clientHeight,R=monitorFrame.getBoundingClientRect();if(R.width<1||R.height<1)return;
   // All desk meshes share this antialiased framebuffer. Supersample at 1x
@@ -386,14 +398,27 @@ async function start(){
   const ratio=deskRatio(W,H);
   if(renderer.getPixelRatio()!==ratio)renderer.setPixelRatio(ratio);
   renderer.setSize(W,H,false);
-  const h=.80*R.height/R.width;room.setScreen(h);calibrate(camera,W,H,R,room.screenCenter);city.fitWeather();
+  const kind=device.kind();
+  let touch;
+  if(kind){
+   // Keep city lights and rain in the strip above the tabletop.
+   const width=Math.max(.94*W,.74*H);
+   calibrate(camera,W,H,{width,height:0,left:(W-width)/2,top:H*.095},new T.Vector3(0,1.074,0));
+   city.fitWeather();cityLens.copy(camera);cityLens.layers.set(1);
+   touch=overhead(T,camera,room,W,H,kind,place,device);
+   room.device.visible=!document.body.matches('.expanded,.device-moving');
+  }else{
+   const h=.80*R.height/R.width;room.setScreen(h);
+   if(!document.querySelector("#ipad[open]"))room.tablet.visible=true;
+   calibrate(camera,W,H,R,room.screenCenter);city.fitWeather();
+  }
   // The solid desktop occludes the city below its rear edge.
   const rear=p.set(0,.75,-.175).project(camera);
   const bottom=Math.max(0,Math.floor((1+rear.y)*H/2)-2);
   backdrop.setScissor(0,bottom,W,H-bottom);backdrop.setScissorTest(true);
   const portrait=1-T.MathUtils.smoothstep(W/H,.64,1.38);
   // Fit the physical models to their projected lanes as the camera changes.
-  const scale=T.MathUtils.clamp(Math.min(.59*W/R.width,1.04*H/R.width),.43,1.21);
+  const scale=touch?.scale??T.MathUtils.clamp(Math.min(.59*W/R.width,1.04*H/R.width),.43,1.21);
   room.stand.scale.x=Math.min(1,.715*W/R.width);
   room.stand.scale.z=Math.min(1,.84*H/R.width);
   for(const [g,rest] of rests){g.position.copy(rest);g.scale.setScalar(scale)}
@@ -407,12 +432,13 @@ async function start(){
   const carRow=.309375+.045*portrait+.07*(1-portrait)*(1-T.MathUtils.smoothstep(H-R.bottom,150,190));
   for(const item of items){
     const {g,id,ao}=item;
-    const k=id==='watch'?Math.min(scale*(.61+.14*portrait),.565*H/R.width):scale*(id==='car'?1.012:1);
+    const k=touch?(id==='watch'?touch.watchScale:id==='car'?touch.carScale:scale):id==='watch'?Math.min(scale*(.61+.14*portrait),.565*H/R.width):scale*(id==='car'?1.012:1);
     const y=id==='pen'?.761:.75;
     g.scale.copy(propScales.get(g)).multiplyScalar(k);
     if(id==='watch'){
       cradle.root.scale.setScalar(k);
-      place(cradle.root,.229,row(.5-.055*tight),.75);
+      if(touch)place(cradle.root,...touch.watch,.75);
+      else place(cradle.root,.229,row(.5-.055*tight),.75);
       g.scale.setScalar(.029*k);
       cradle.root.position.y=.75;
       boxControl.seat();
@@ -425,16 +451,18 @@ async function start(){
     }
     g.position.y=.75+(y-.75)*scale+(rests.get(g).y-y)*k;
     g.quaternion.copy(item.rotation);
-    place(g,id==='pen'?.119:.822,row(id==='pen'?.78125:carRow),g.position.y);
+    if(touch)place(g,...touch[id],g.position.y);
+    else place(g,id==='pen'?.119:.822,row(id==='pen'?.78125:carRow),g.position.y);
     item.base=g.position.y;item.hover=0;item.shadowPose=0;
     ao.position.set(g.position.x,.7505+(y-.75)*scale,g.position.z);ao.scale.setScalar(k);
     ao.rotation.z=id==='pen'?.48:.30;
     ao.material.opacity=id==='pen'?.56:id==='car'?.92:.97;
   }
-  room.notes.scale.x=scale*.88;
+  room.notes.scale.x=scale*(touch?1.16:.88);
   room.notes.position.x=props.pen.position.x+.006*scale;room.notes.position.z=props.pen.position.z+.004*scale;
   clearBrush();room.plant.userData.flex(0,true);
-  place(room.plant,.078,row(.38125),.753);
+  if(touch){room.plant.scale.setScalar(touch.plantScale);place(room.plant,...touch.plant,.753)}
+  else place(room.plant,.078,row(.38125),.753);
   place(room.tablet,.887,row(.83125),.75);
   // Pin the front lip inside the viewport. Limit the rear row to the clear
   // strip below the trinkets, especially on short landscape screens.
@@ -465,7 +493,7 @@ async function start(){
  // at CSS resolution while the foreground retains full supersampling.
  function renderCity(){
    camera.layers.set(1);scene.environment=cityEnv.texture;
-   backdrop.render(scene,camera);
+   backdrop.render(scene,device.kind()&&room.room.visible?cityLens:camera);
    camera.layers.set(0);scene.environment=env.texture;
  }
  function renderAll(){

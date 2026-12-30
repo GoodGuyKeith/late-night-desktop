@@ -48,7 +48,7 @@ function fitFrom(el,before,ms=300){
   animate(el,[{transformOrigin:'0 0',transform},{transformOrigin:'0 0',transform:'none'}],ms);
 }
 const launcher=i=>i===13?files.children[7]:i===12?$("#preferences"):i===11?files.children[0]:i>=9?files.children[1]:i===8?files.children[6]:i===6||i===7?files.children[5]:files.children[i];
-function gameStates(){for(const win of windows.values()){const on=win===active&&!win.hidden&&!win.closing&&!document.hidden&&!document.body.classList.contains('plain-mode')&&!document.querySelector('dialog[open]');win.game?.setActive(on);win.terminal?.setActive(on)}}
+function gameStates(){for(const win of windows.values()){const on=!desktop.inert&&win===active&&!win.hidden&&!win.closing&&!document.hidden&&!document.body.classList.contains('plain-mode')&&!document.querySelector('dialog[open]');win.game?.setActive(on);win.terminal?.setActive(on)}}
 document.addEventListener('visibilitychange',gameStates);
 new MutationObserver(gameStates).observe(document.body,{attributes:true,subtree:true,attributeFilter:['open']});
 function syncWindows(){
@@ -499,13 +499,14 @@ function folderMode(mode){
   windows.get(0).querySelector('[data-action="'+mode+'"]').click();
 }
 document.addEventListener('keydown',e=>{
-  if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'&&!document.querySelector('dialog[open]')&&!document.body.matches('.plain-mode,.asleep,.looking-out')&&!e.target.closest('input,textarea,.terminal-stage')){
+  if(!desktop.inert&&(e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'&&!document.querySelector('dialog[open]')&&!document.body.matches('.plain-mode,.asleep,.looking-out')&&!e.target.closest('input,textarea,.terminal-stage')){
     e.preventDefault();spotlight();
   }
 });
 reflow();
 function setExpanded(on,manual=true){
   if(document.body.classList.contains('expanded')===on)return;
+  if(manual&&desktop.deviceTransition)return desktop.deviceTransition(on);
   const before=desktop.getBoundingClientRect();
   document.body.classList.toggle('expanded',on);
   const text=document.querySelector('.expand-project span');if(text)text.textContent=on?'Back to desk':'Focus';
@@ -513,6 +514,7 @@ function setExpanded(on,manual=true){
   if(manual)fitFrom(desktop,before,335);
 }
 function focusProjects(win){
+  if(desktop.deviceTransition)return expand();
   const start=win.getBoundingClientRect(),opening=!document.body.classList.contains('expanded');
   setExpanded(opening,false);
   fitFrom(win,start,335);
@@ -678,4 +680,4 @@ function time(){
  clock.dateTime=now.toISOString();
 }
 time();setInterval(time,30000);
-document.addEventListener('keydown',e=>{if(e.defaultPrevented||weatherPanel.matches(':popover-open')||e.isComposing||(e.target.closest('.terminal-stage')&&e.composedPath()[0]?.matches?.('input'))||e.target.closest('textarea,.game-stage')||document.querySelector('dialog[open]')||e.key!=='Escape')return;if(document.body.classList.contains('plain-mode'))plain(false);else if(active)hideWindow(active);else if(document.body.classList.contains('expanded'))expand()});
+document.addEventListener('keydown',e=>{if(desktop.inert||e.defaultPrevented||weatherPanel.matches(':popover-open')||e.isComposing||(e.target.closest('.terminal-stage')&&e.composedPath()[0]?.matches?.('input'))||e.target.closest('textarea,.game-stage')||document.querySelector('dialog[open]')||e.key!=='Escape')return;if(document.body.classList.contains('plain-mode'))plain(false);else if(active)hideWindow(active);else if(document.body.classList.contains('expanded'))expand()});

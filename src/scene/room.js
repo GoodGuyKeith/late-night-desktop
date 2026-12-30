@@ -82,6 +82,39 @@ const screenCenter=new T.Vector3(),monitor=new T.Group();
 monitor.name='Monitor · graphite unibody';room.add(monitor);
 const inclination=Math.PI/12;
 monitor.rotation.x=-inclination;
+// The dock shares the display plane with the monitor. Keep the milled
+// corners circular when the device rotates or switches form factor.
+const device=new T.Group();room.add(device);device.rotation.x=-inclination;
+let shellKey='';
+function fitDevice(h,kind){
+ monitor.visible=!kind;
+ if(!kind){device.visible=false;return}
+ const key=kind+':'+h.toFixed(2);
+ device.visible=true;
+ if(shellKey===key)return;
+ shellKey=key;
+ device.children.forEach(part=>part.geometry.dispose());
+ device.clear();
+ const phone=kind==='phone',wide=h<.8;
+ const unit=Math.min(.8,h),r=unit*(phone?.137:.043);
+ const border=unit*(phone?.036:.045),depth=unit*(phone?.092:.032);
+ const w=.8+2*border,b=h+2*border;
+ const panel=(name,width,height,z,d,radius,material)=>{
+  const part=softBox(device,0,0,z,width,d,height,radius,material,name);
+  part.rotation.x=Math.PI/2;
+ };
+ panel('Satin titanium band',w,b,-depth*.56,depth,r+border,brushed);
+ panel('Polished chamfer',w-.005,b-.005,-.006,.009,r+border-.002,edge);
+ panel('Ceramic glass border',w-.012,b-.012,-.002,.004,r+border-.006,rubber);
+ function rail(side,along,length,material,name){
+  const x=side*(w/2+.002),y=side*(b/2+.002);
+  softBox(device,wide?along*.8:x,wide?y:along*h,-depth*.5,
+    wide?length:.009,wide?.009:length,depth*.42,.004,material,name);
+ }
+ rail(1,.16,.19*unit,edge,'Sleep and wake');
+ for(const y of [.11,.21])rail(-1,y,.119*unit,edge,'Volume rocker');
+ if(phone)for(const side of [-1,1])for(const y of [-.36,.36])rail(side,y,.009*unit,dark,'Antenna break');
+}
 const edges=[];
 function panel(name,width,height,z,depth,radius,material,y=0){
  const piece=softBox(monitor,0,y,z,width,depth,height,radius,material,name);
@@ -120,6 +153,7 @@ neck.rotation.x=-.1;
 const insert=softBox(stand,0,.094,-.014,.065,.145,.002,.0008,brushed,'Brushed centre inlay');
 insert.rotation.x=-.1;
 const hinge=cyl(stand,0,.154,-.024,.026,.026,.113,gun,'Rear hinge');hinge.rotation.z=Math.PI/2;
+const windowStart=room.children.length;
 const winMat=mat(0x171b23,.38,.46),winLiner=mat(0x393e4b,.34,.62);
 for(let x of [-.748,.811]){box(room,x,1.25,-.65,.045,2.2,.047,winMat,'Window mullion');box(room,x+.019,1.25,-.623,.003,2.2,.007,winLiner,'Gasket lip');}
 box(room,0,.499,-.65,3,.057,.06,winMat,'Lower window rail');box(room,0,.530,-.625,3,.006,.015,winLiner,'Sill reflection');
@@ -144,6 +178,7 @@ const pane=new T.Mesh(new T.PlaneGeometry(2.75,1.45),new T.MeshBasicMaterial({
  map:reflection,transparent:true,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false
 }));
 pane.position.set(0,1.285,-.646);pane.name='Window interior reflections';room.add(pane);
+const windowParts=room.children.slice(windowStart);
 const notes=new T.Group();notes.name='Bound sketchbook';room.add(notes);notes.position.set(-.435,.75,.28);notes.rotation.y=-.13;
 const pageW=.276,pageD=.187;softBox(notes,0,.0025,0,pageW+.005,.005,pageD+.002,.006,mat(0x372b28,.66),'Linen notebook cover');
 softBox(notes,0,.0072,0,pageW,.006,pageD,.003,mat(0xd9c6a5,.9),'Ivory page block');
@@ -558,7 +593,7 @@ occlusion(stand,0,.00045,.066,.406,.054,.78);
 occlusion(notes,.012,.00042,.089,.342,.036,.66);
 occlusion(tablet,.005,.00047,.086,.343,.04,.76);
 occlusion(stand,0,.0007,.007,.365,.182,.93);
-return {room,deskMirror,stand,notes,plant,tablet,keyboard,occlusion,screenCenter,setScreen(h){
+return {room,device,deskMirror,stand,notes,plant,tablet,keyboard,occlusion,screenCenter,setScreen(h,kind){
 const delta=(h-.44)/2;
 for(const {piece,attr,original} of edges){
  for(let i=2;i<original.length;i+=3)attr.array[i]=original[i]+Math.sign(original[i])*delta;
@@ -567,5 +602,10 @@ for(const {piece,attr,original} of edges){
 chin.position.y=-h/2;
 screenCenter.set(0,.848+.5*h*Math.cos(inclination),.054-.5*h*Math.sin(inclination));
 monitor.position.copy(screenCenter);
+device.position.copy(screenCenter);
+fitDevice(h,kind);
+stand.visible=keyboard.visible=!kind;
+if(kind)tablet.visible=false;
+for(const piece of windowParts)piece.visible=!kind;
 }};
 }

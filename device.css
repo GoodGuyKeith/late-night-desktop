@@ -1,0 +1,137 @@
+/* Device measurements also drive the off-axis camera in main.js. */
+body.physical-room-on[data-device]:not(.expanded) .monitor-frame{
+ --ratio:.49;--limit:78vw;
+ --display-height:min(61dvh,calc(var(--limit)/var(--ratio)),calc(88dvh - var(--desk-depth)));
+ --display-width:calc(var(--display-height)*var(--ratio));
+ --desk-depth:min(27dvh,max(128px,22dvh,28vw));
+ top:50%;pointer-events:none;border-radius:0;z-index:5
+}
+body.physical-room-on[data-device=tablet]:not(.expanded) .monitor-frame{
+ --ratio:.745;--limit:81vw
+}
+@media(orientation:landscape){
+ body.physical-room-on[data-device]:not(.expanded) .monitor-frame{
+  --ratio:2.04;--limit:83vw;--desk-depth:clamp(32dvh,105px,35dvh);
+  --display-height:min(58dvh,calc(var(--limit)/var(--ratio)))
+ }
+ body.physical-room-on[data-device=tablet]:not(.expanded) .monitor-frame{
+  --ratio:1.342;--limit:82vw;--desk-depth:27dvh
+ }
+}
+body[data-device]:not(.expanded) .desktop-screen{visibility:hidden;pointer-events:none}
+body[data-device].physical-room-on:not(.expanded) .monitor-frame::before{display:none}
+#lift-device:not([hidden]){
+ position:absolute;inset:0;display:block;width:100%;height:100%;padding:0;border:none;
+ pointer-events:auto;background:linear-gradient(155deg,#15356640,transparent 54%,#031125a8),url('./scene-assets/rainy-hillside.webp') 20% top/auto 152%;
+ color:#fff;cursor:zoom-in;touch-action:none;overflow:hidden;
+ border-radius:13.7% / 6.71%;container:glass / size;
+ font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif;
+ box-shadow:inset 0 1px 2px #fffb,inset 0 -1px 2px #24142855;
+ -webkit-tap-highlight-color:transparent
+}
+[data-device=tablet] #lift-device:not([hidden]){border-radius:4.3% / 3.2%}
+#lift-device:focus-visible{outline:3px solid #bce5ff;outline-offset:5px}
+#lift-device span{display:block}
+#lift-device .island{
+ position:absolute;top:1.65%;height:4.2%;width:29%;left:35.5%;border-radius:100px;
+ background:radial-gradient(circle at 85% 50%,#151a40 1%,#0a0b14 5%,#020207 7%)
+}
+[data-device=tablet] #lift-device .island{display:none}
+#lift-device .device-clock{
+ position:absolute;inset:13% 0 auto;font-size:5.8cqmin;font-weight:520;letter-spacing:-.025em;
+ text-shadow:0 2px 14px #070b3226;line-height:1.15
+}
+#lift-device time{display:block;font-size:24cqmin;letter-spacing:-.065em;font-weight:620;font-variant-numeric:tabular-nums}
+#lift-device .device-prompt{position:absolute;inset:auto 0 6%;font-weight:560;font-size:clamp(11px,5.4cqmin,19px);text-shadow:0 1px 6px #090b33}
+#lift-device svg{display:block;width:1.7em;margin:0 auto;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#lift-device .device-line{position:absolute;bottom:1.65%;left:33%;width:34%;height:max(2px,.78cqh);border-radius:99px;background:white}
+@media(orientation:landscape){
+ #lift-device:not([hidden]){border-radius:6.71% / 13.7%}
+ [data-device=tablet] #lift-device:not([hidden]){border-radius:3.2% / 4.3%}
+ #lift-device .island{left:1.65%;top:35.5%;height:29%;width:4.2%;background:#020207}
+ #lift-device .device-clock{top:18%}
+ #lift-device .device-prompt{bottom:9%}
+}
+#device-shade{display:none}
+body.device-moving #device-shade{display:block;position:absolute;inset:0;z-index:4;background:#080c2244;pointer-events:auto}
+body[data-device].device-moving .monitor-frame{z-index:10}
+body.device-moving #lift-device{box-shadow:0 0 0 5px #090910,0 0 0 7px #979298,0 18px 45px #02051c88}
+[data-device=tablet] #lift-device time{font-size:19cqmin}
+[data-device=tablet] #lift-device .device-clock{font-size:4cqmin}
+body[data-device].expanded .menu #expand svg{display:none}
+body[data-device].expanded .menu #expand::after{content:"Desk";font:600 12px var(--desk-chrome-face)}
+body[data-device].expanded .menu #expand{padding-inline:4px}
+body.device-moving #discovery{visibility:hidden}
+
+body[data-device] #pickup-ipad,body[data-device] #discovery #try-key{display:none!important}
+body[data-device] #lift-device:not([hidden]){
+ box-shadow:inset 0 1px 2px #fff7,0 8px 18px 5px #10070988,0 18px 42px 6px #10070944;
+ background-color:#101b34
+}
+[data-device] #lift-device:before{
+ content:'';position:absolute;inset:0;background:linear-gradient(118deg,#ffce952f,transparent 24%,transparent 67%,#a2ccff1c 68%,transparent 87%)
+}
+body[data-device].device-moving #lift-device:not([hidden]){box-shadow:0 0 0 5px #090910,0 0 0 7px #979298,0 18px 45px #02051c88}
+body[data-device] #study-scene::after{
+ content:'';position:absolute;inset:0;pointer-events:none;
+ background:radial-gradient(ellipse at 33% 57%,transparent 28%,#0e0b1836 76%,#07071887),linear-gradient(100deg,#ffa94e16,transparent 46%,#29204638)
+}
+body[data-device]:not(.looking-out) #study-scene .city-view{filter:blur(1px)}
+body[data-device].looking-out #study-scene::after{display:none}
+
+/* Touch-only home and full-screen navigation. */
+#touch-shell{position:absolute;inset:0;z-index:20000;color:white;font:500 14px/1.24 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;pointer-events:none}
+#touch-shell button{border:0;background:none;color:inherit;font:inherit;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#touch-shell button:focus-visible{outline:2px solid #a1d9ff;outline-offset:2px}
+#touch-shell header{position:absolute;inset:0 0 auto;height:48px;display:flex;align-items:center;padding-inline:clamp(8px,4vw,28px);z-index:1;pointer-events:auto}
+#touch-shell header button{height:42px;min-width:52px;font-size:15px;font-weight:600}
+#touch-shell time{font-weight:650;letter-spacing:-.02em}
+#touch-shell [data-desk]{margin-left:auto}
+#touch-shell [data-desk] span{font-size:19px;vertical-align:2px}
+.touch-home{position:absolute;inset:0;overflow:auto;pointer-events:auto;
+ background:linear-gradient(#091b32a8,#0a143738 48%,#020819c9),url('./scene-assets/rainy-hillside.webp') 25% top/auto 155% #122236}
+.touch-page{width:min(100%,640px);margin:auto;min-height:100%;padding:clamp(55px,11dvh,110px) 6% max(24px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:clamp(20px,4dvh,48px)}
+.touch-owner{text-shadow:0 2px 12px #04112888}
+.touch-owner strong{display:block;font-weight:650;letter-spacing:-.047em;font-size:clamp(35px,10vw,64px)}
+.touch-owner span{font-size:clamp(14px,3vw,19px);font-weight:550}
+#touch-shell .touch-work,.touch-page nav:last-child{
+ border-radius:clamp(22px,7vw,36px);background:linear-gradient(145deg,#d7e7ff38,#8899bc29);
+ border:1px solid #f4fbff42;backdrop-filter:blur(24px) saturate(145%);box-shadow:0 10px 32px #05091830,inset 0 1px #fff1
+}
+#touch-shell .touch-work{display:grid;gap:14px;padding:clamp(12px,4vw,24px);text-align:left;font-size:clamp(16px,4vw,22px);font-weight:620;letter-spacing:-.02em}
+.touch-work b{float:right;font-weight:450}
+.touch-covers{display:grid;grid-template-columns:repeat(4,1fr);gap:2%}
+.touch-covers img{width:100%;aspect-ratio:.8;object-fit:cover;border-radius:10px;box-shadow:0 1px 5px #05092255}
+.touch-page nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:start}
+.touch-page nav:last-child{margin-top:auto;padding-block:16px}
+#touch-shell nav button{display:grid;justify-items:center;gap:7px;font-size:clamp(10px,3.15vw,15px);text-shadow:0 1px 4px #000}
+.touch-page svg{width:min(72%,76px);aspect-ratio:1;border-radius:23%;box-shadow:0 3px 8px #0306174a,inset 0 1px 1px #fff5}
+#touch-shell button:active{filter:brightness(.78)}
+#touch-shell .touch-handle{display:none}
+[data-device].expanded:not(.touch-app) .desktop-screen,.touch-app .touch-home,.touch-app #touch-shell time{visibility:hidden}
+.touch-app #touch-shell header{background:#1d1e22;color:#90c9ff}
+.touch-app #touch-shell .touch-handle{display:block;position:absolute;bottom:0;left:25%;width:50%;height:22px;pointer-events:auto;touch-action:none}
+.touch-handle:after{content:'';display:block;margin:auto;width:min(66%,150px);height:4px;border-radius:6px;background:#fff}
+body[data-device].expanded .desktop-screen{background:#121319}
+body[data-device].expanded .desktop-screen :is(.menu,#files,.player,#landscape,.grip,.lights,.expand-project,.file-window:not(.front)){display:none!important}
+body[data-device].expanded .desktop-screen .file-window.front{inset:48px 0 22px!important;width:auto!important;height:auto!important;border-radius:0;border:0;box-shadow:none}
+body[data-device].expanded .file-window .bar{cursor:default}
+body[data-device].expanded .viewer .preview-top{padding-inline:6px}
+body[data-device].expanded .viewer .preview-top strong span{display:inline}
+body[data-device].expanded .file-window .window-name{padding:0}
+@media(orientation:landscape) and (max-height:620px){
+ .touch-page{width:min(96vw,900px);padding:48px 2% 12px;display:grid;grid-template-columns:1fr 1fr;gap:14px 5%;align-content:center}
+ .touch-owner strong{font-size:clamp(22px,7dvh,38px)}
+ .touch-page nav{align-self:center}
+ .touch-page nav:last-child{margin:0;padding-block:10px}
+ .touch-page svg{width:min(62%,15dvh)}
+ .touch-work{grid-area:2/1}
+ .touch-covers img{aspect-ratio:1.1}
+ #touch-shell .touch-work{padding:12px;gap:8px}
+}
+#ipad.direct-studio{--wake:1;--light:1}
+#ipad.direct-studio .pad-device{width:100vw;height:100dvh;aspect-ratio:auto;box-shadow:none;border-radius:0}
+#ipad.direct-studio .pad-screen{inset:0;border-radius:0}
+#ipad.direct-studio :is(.pad-pencil,.pad-back),#ipad.direct-studio .pad-device:after{display:none}
+body[data-device]:has(#ipad.direct-studio.studio-live) #study-scene{visibility:visible;translate:0 -9dvh}
+body:has(#ipad.direct-studio.studio-live) .monitor-frame{visibility:hidden}

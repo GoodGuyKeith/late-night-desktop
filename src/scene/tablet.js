@@ -61,7 +61,7 @@ export function setupTablet(T,tablet,camera,reduce,signal,showMesh,repaint,engin
   rotation.copy(camera.quaternion).invert().multiply(tablet.quaternion).multiply(flat);
   const width=Math.max(44,Math.min(span*.94,2*(w-x))),height=Math.max(44,span*.29);
   hit.style.cssText=`left:${Math.min(w-width,x-width/2)}px;top:${Math.min(h-height,y-height/2)}px;width:${width}px;height:${height}px`;
-  if(dlg.open)pose(progress);
+  if(dlg.open&&!dlg.classList.contains('direct-studio'))pose(progress);
  }
  // Use the desk camera's off-axis projection for the glass. Rotate the plane
  // in camera space, then ease perspective away as it comes up to eye level.
@@ -177,7 +177,24 @@ export function setupTablet(T,tablet,camera,reduce,signal,showMesh,repaint,engin
   app.setAttribute('aria-label',info[0]);app.hidden=false;
   transition(true);$('home-link').focus({preventScroll:true});
  });
- function goHome(){if(selected&&!dlg.classList.contains('moving'))leaveStudio(()=>transition(false))}
+ function openStudio(){
+  if(dlg.open)return;
+  device.style.removeProperty('transform');
+  dlg.classList.add('direct-studio','unlocked');
+  dlg.classList.toggle('still',still());
+  dlg.showModal();lock.inert=true;
+  tiles[2].click();
+  launch?.cancel();
+ }
+ function goHome(){
+  if(dlg.classList.contains('direct-studio')){
+   leaveStudio(()=>{
+    dlg.close();dlg.classList.remove('direct-studio','unlocked');
+    selected=null;app.hidden=true;lock.inert=false;
+   });
+   return;
+  }
+  if(selected&&!dlg.classList.contains('moving'))leaveStudio(()=>transition(false))}
  $('home-link').onclick=$('indicator').onclick=goHome;
  dlg.oncancel=e=>{e.preventDefault();if(studio?.goBack())return;if(selected&&!dlg.classList.contains('moving'))goHome();else travel(false)};
  dlg.onpointerdown=e=>{swipe=e.target.closest('.pad-screen')&&!e.target.closest('.studio')?{id:e.pointerId,y:e.clientY}:null};
@@ -190,5 +207,5 @@ export function setupTablet(T,tablet,camera,reduce,signal,showMesh,repaint,engin
  signal.addEventListener('abort',()=>{
   clearInterval(clock);cancelAnimationFrame(flight);launch?.cancel();dlg.close();dlg.remove();hit.remove();
  });
- return {align};
+ return {align,openStudio};
 }
