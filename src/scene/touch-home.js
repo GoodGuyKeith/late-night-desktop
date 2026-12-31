@@ -15,7 +15,13 @@ export function touchHome(frame,desktop,signal,still,putDown,studio){
  shell.id='touch-shell';
  const icon=([name,top,bottom,drawing],i)=>`<button aria-label="${name}" data-launch="${i}"><svg aria-hidden="true" viewBox="0 0 64 64" fill="white" style="background:linear-gradient(${top},${bottom})">${drawing}</svg><span>${name}</span></button>`;
  shell.innerHTML=`
- <div class="touch-controls"><header><button data-home-button>‹ Home</button><time></time><button data-desk>Desk <span>⌄</span></button></header>
+ <div class="touch-controls"><header><button data-home-button>‹ Home</button><time></time>
+  <svg class="phone-status" aria-hidden="true" viewBox="0 0 69 14" fill="currentColor">
+   <path d="M1 12V9h3v3zm5 0V7h3v5zm5 0V4h3v8zm5 0V1h3v11z"/>
+   <path fill="none" stroke="currentColor" stroke-width="2.2" d="M24 5Q32-2 40 5M27 8q5-4 10 0m-7 3q2-2 4 0"/>
+   <rect x="45" y="2" width="21" height="10" rx="3" fill="none" stroke="currentColor" opacity=".72"/>
+   <rect x="47" y="4" width="17" height="6" rx="1.4"/><path d="M68 5v4q2-2 0-4"/>
+  </svg><button data-desk>Desk <span>⌄</span></button></header>
  <button class="touch-handle" aria-label="Home"></button></div>
  <div class="touch-home">
   <div class="touch-page">
@@ -47,8 +53,7 @@ export function touchHome(frame,desktop,signal,still,putDown,studio){
    row.prepend((target.querySelector('img')||target.querySelector('svg')).cloneNode(true));
    row.onclick=()=>{
     finder.close();
-    launch(target);
-    if(project!=null)desktop.querySelector('.front .work-index [data-project="'+project+'"]')?.click();
+    launch(target,true,project);
    };
    matches.push(row);
   }
@@ -97,7 +102,9 @@ export function touchHome(frame,desktop,signal,still,putDown,studio){
  let motion=[],closing=false;
  function clearMotion(){
   for(const fx of motion){fx.onfinish=null;fx.cancel()}
-  if(drag?.tracking)drag=null;
+  // A viewport change can finish a paused gesture before pointercancel.
+  // Only pointerup is allowed to commit the swipe.
+  if(drag?.tracking){closing=false;drag=null}
   motion=[];shell.classList.remove('in-flight');
  }
  function finishMotion(){
@@ -119,8 +126,9 @@ export function touchHome(frame,desktop,signal,still,putDown,studio){
   closing=exit;
   const r=(target===work?work:target.querySelector('svg')||target).getBoundingClientRect();
   const x=r.x+r.width/2-innerWidth/2,y=r.y+r.height/2-innerHeight/2;
-  const size=Math.max(.13,Math.min(.55,r.width/innerWidth,r.height/innerHeight));
-  const timing={duration:exit?310:400,easing:exit?'cubic-bezier(.55,0,.77,.81)':'cubic-bezier(.23,.81,.23,1)',direction:exit?'reverse':'normal',fill:'both'};
+  // Keep the opening and return silhouettes anchored to the actual icon.
+  const size=Math.max(.08,Math.min(.55,r.width/innerWidth,r.height/innerHeight));
+  const timing={duration:exit?330:410,easing:exit?'cubic-bezier(.36,0,.62,.72)':'cubic-bezier(.22,.78,.22,1)',direction:exit?'reverse':'normal',fill:'both'};
   const frames=[
    {transform:'translate3d('+x+'px,'+y+'px,0) scale('+size+')',opacity:0,borderRadius:'48px'},
    {opacity:1,offset:.36},
@@ -139,21 +147,37 @@ export function touchHome(frame,desktop,signal,still,putDown,studio){
   if(!still())home.animate([{transform:'scale(.94)',opacity:.35},{transform:'none',opacity:1}],{duration:245,easing:'ease-out'});
  }
  window.addEventListener('resize',finishMotion,{signal});
- function launch(button){
+ function launch(button,fromSearch=false,project){
   const key=button.dataset.launch;
   const action=key==='work'?key:icons[Number(key)][4];
   if(action==='outside'){document.querySelector('#outside').click();return}
   if(action==='studio'){studio();return}
   const r=button.getBoundingClientRect();
-  source=button;sync();
-  if(action==='work')portfolio('showcase');
+  // Keep Finder offstage while switching its shared project/files window.
+  // A second launch can arrive before the previous animation finishes.
+  if(phone()){
+   clearMotion();closing=false;drag=null;
+   if(source){source=null;sync()}
+  }else{source=button;sync()}
+  // Files and Selected Work share Finder. Resume only a mounted project,
+  // and always let an explicit search result choose its own destination.
+  if(action==='work'&&phone()&&!fromSearch&&desktop.querySelector('.viewer .project-content'))openFile(0);
+  else if(action==='work')portfolio('showcase');
   else if(action==='files')portfolio('gallery');
   else if(action==='settings')openSettings();
   else openFile(action);
+  if(project!=null)desktop.querySelector('.front .work-index [data-project="'+project+'"]')?.click();
   const win=desktop.querySelector('.front');
+  if(phone()){
+   if(!win)return;
+   win.getAnimations().forEach(a=>a.cancel());
+   source=button;sync();
+   if(win.terminal)win.terminal.focus();else win.focus({preventScroll:true});
+   if(!still())phoneMotion(button,false);
+   return;
+  }
   if(win&&!still()){
    win.getAnimations().forEach(a=>a.cancel());
-   if(phone()){phoneMotion(button,false);return}
    const x=r.x+r.width/2-innerWidth/2,y=r.y+r.height/2-innerHeight/2;
    win.animate([{transformOrigin:'center',transform:`translate(${x}px,${y}px) scale(.24)`,opacity:.1,borderRadius:'42px'},
     {transformOrigin:'center',transform:'none',opacity:1,borderRadius:'0'}],{duration:340,easing:'cubic-bezier(.2,.8,.18,1)'});
@@ -188,8 +212,13 @@ export function touchHome(frame,desktop,signal,still,putDown,studio){
  function release(e){
   if(drag?.id!==e.pointerId)return;
   const {y,tracking}=drag;drag=null;
-  const commit=e.type==='pointerup'&&y-e.clientY>18;
-  if(!tracking){if(commit)toHome();return}
+  const threshold=phone()?Math.min(56,innerHeight*.055):18;
+  const commit=e.type==='pointerup'&&y-e.clientY>threshold;
+  if(!tracking){
+   if(phone()&&Math.abs(y-e.clientY)>5)ignoreTap=true;
+   if(commit)toHome();
+   return;
+  }
   closing=commit;
   if(!commit&&motion[0].currentTime===0){finishMotion();return}
   for(const fx of motion){
