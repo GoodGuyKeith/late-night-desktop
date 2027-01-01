@@ -16,8 +16,7 @@ export function setupTablet(T,tablet,camera,reduce,signal,showMesh,repaint,engin
  const dlg=document.createElement('dialog');
  dlg.id='ipad';dlg.setAttribute('aria-label','iPad');
  dlg.innerHTML=`
-  <div class="pad-dim"></div>
-  <button class="pad-back">‹ &nbsp; Back to desk</button>
+  <button class="pad-dim" aria-label="Put iPad back on desk"></button>
   <div class="pad-device">
    <div class="pad-pencil"></div>
    <div class="pad-screen">
@@ -40,7 +39,7 @@ export function setupTablet(T,tablet,camera,reduce,signal,showMesh,repaint,engin
   </div>`;
  document.body.append(dlg);
  const $=s=>dlg.querySelector('.pad-'+s);
- const device=$('device'),lock=$('lock'),home=$('home'),app=$('app'),back=$('back');
+ const device=$('device'),lock=$('lock'),home=$('home'),app=$('app'),back=$('dim');
  let studio;
  const tiles=[...home.querySelectorAll('button')];
  const portrait=matchMedia('(orientation: portrait)');
@@ -141,7 +140,9 @@ export function setupTablet(T,tablet,camera,reduce,signal,showMesh,repaint,engin
   }
   studio?.close();next();
  }
- back.onclick=()=>leaveStudio(()=>travel(false));
+ back.onclick=()=>{
+  if(!dlg.matches('.moving,.direct-studio'))leaveStudio(()=>travel(false));
+ };
  function unlock(){
   if(dlg.classList.contains('moving')||lock.inert)return;
   dlg.classList.add('unlocked');lock.inert=true;home.inert=false;

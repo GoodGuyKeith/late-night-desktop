@@ -1,7 +1,11 @@
 // Studio shares the desk renderer. All overrides are scoped to a single pass
 // so the mirror, inspectors and regular scene always see the original meshes.
-export function studioRenderer(T,{scene,camera,renderer,lights,mirror,contactMap,refreshMirror,monitor,signal}){
- const {lamp,glow,spill,ambient,fill}=lights;
+export function studioRenderer(T,{scene,camera,renderer,lights,deskLevels,mirror,contactMap,refreshMirror,monitor,signal}){
+ const {lamp,glow,spill}=lights;
+ // Keep unscaled defaults across Studio visits, including a zero-shadow preset.
+ const base={color:lamp.color.clone(),glow:glow.intensity,spill:spill.intensity,
+  shadow:lamp.shadow.intensity,exposure:renderer.toneMappingExposure};
+ const opacityByMaterial=new WeakMap();
  const cache=new Map(),surfaces=[],contacts=new Set();
  let original,frame=0,output,settings;
  function material(mode,source){
@@ -50,13 +54,11 @@ export function studioRenderer(T,{scene,camera,renderer,lights,mirror,contactMap
  }
  function light(){
   const {power,warmth,screen,windowLight,ev,shadow,reflection}=settings;
-  lamp.intensity=original.lamp*power/100;
-  lamp.color.copy(original.color).lerp(new T.Color(warmth<0?0x99c8ff:0xff792e),Math.abs(warmth)/100);
-  fill.intensity=original.fill*windowLight/100;
-  ambient.intensity=original.ambient*windowLight/100;
-  glow.intensity=original.glow*screen/100;spill.intensity=original.spill*screen/100;
-  renderer.toneMappingExposure=original.exposure*2**ev;
-  lamp.shadow.intensity=original.shadow*shadow/100;
+  deskLevels(power/100,windowLight/100,shadow/100);
+  lamp.color.copy(base.color).lerp(new T.Color(warmth<0?0x99c8ff:0xff792e),Math.abs(warmth)/100);
+  glow.intensity=base.glow*screen/100;spill.intensity=base.spill*screen/100;
+  renderer.toneMappingExposure=base.exposure*2**ev;
+  lamp.shadow.intensity=base.shadow*shadow/100;
   for(const [m,opacity] of original.contacts)m.opacity=opacity*shadow/100;
   mirror.strength.value=reflection/100;
   mirror.screen.value=screen/100;
@@ -104,22 +106,21 @@ export function studioRenderer(T,{scene,camera,renderer,lights,mirror,contactMap
    surfaces.push([mesh,mesh.material]);
    if(mesh.material.map===contactMap)contacts.add(mesh.material);
   });
-  original={lamp:lamp.intensity,color:lamp.color.clone(),fill:fill.intensity,ambient:ambient.intensity,
-   glow:glow.intensity,spill:spill.intensity,shadow:lamp.shadow.intensity,exposure:renderer.toneMappingExposure,
-   clear:renderer.getClearColor(new T.Color()),alpha:renderer.getClearAlpha(),
-   contacts:Array.from(contacts,m=>[m,m.opacity])};
+  original={clear:renderer.getClearColor(new T.Color()),alpha:renderer.getClearAlpha(),
+   contacts:Array.from(contacts,m=>{
+    if(!opacityByMaterial.has(m))opacityByMaterial.set(m,m.opacity);
+    return [m,opacityByMaterial.get(m)];
+   })};
   update(state);
  }
  function close(){
   if(!original)return;
   observer.disconnect();cancelAnimationFrame(frame);frame=0;relight=false;
-  lamp.color.copy(original.color);lamp.shadow.intensity=original.shadow;
-  for(const [key,light] of Object.entries(lights))light.intensity=original[key];
-  for(const [m,opacity] of original.contacts)m.opacity=opacity;
-  mirror.strength.value=mirror.screen.value=mirror.window.value=1;
-  renderer.toneMappingExposure=original.exposure;
+  // Keep lighting on the desk. Flush a final slider move before retiring
+  // the preview and returning to the ordinary material pass.
+  if(!signal.aborted)light();
   original=output=null;surfaces.length=0;contacts.clear();
-  if(!signal.aborted){refreshMirror();renderer.render(scene,camera)}
+  if(!signal.aborted)renderer.render(scene,camera);
  }
  signal.addEventListener('abort',()=>{close();for(const m of cache.values())m.dispose()});
  return {open,update,close,resize(){if(original)update(settings)}};

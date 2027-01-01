@@ -132,7 +132,7 @@ body[data-device].expanded .file-window .window-name{padding:0}
 #ipad.direct-studio{--wake:1;--light:1}
 #ipad.direct-studio .pad-device{width:100vw;height:100dvh;aspect-ratio:auto;box-shadow:none;border-radius:0}
 #ipad.direct-studio .pad-screen{inset:0;border-radius:0}
-#ipad.direct-studio :is(.pad-pencil,.pad-back),#ipad.direct-studio .pad-device:after{display:none}
+#ipad.direct-studio :is(.pad-pencil,.pad-dim),#ipad.direct-studio .pad-device:after{display:none}
 body[data-device]:has(#ipad.direct-studio.studio-live) #study-scene{visibility:visible;translate:0 -9dvh}
 body:has(#ipad.direct-studio.studio-live) .monitor-frame{visibility:hidden}
 

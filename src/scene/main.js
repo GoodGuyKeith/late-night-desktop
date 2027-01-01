@@ -1,7 +1,7 @@
 import {overhead} from './touch-layout.js?v=audit2';
 import {setupDevice} from './device.js?v=side1';
-import {studioRenderer} from './studio-render.js?v=touch2';
-import {setupTablet} from './tablet.js?v=touch2';
+import {studioRenderer} from './studio-render.js?v=desklook1';
+import {setupTablet} from './tablet.js?v=desklook1';
 import {outsideView} from './outside.js?v=stack2';
 import {pause} from './construction.js';
 import {nextFrame} from './frame-pacing.js';
@@ -148,16 +148,23 @@ async function start(){
    target.set(+(name==='dusk'),+(name==='mist'),+(name==='storm'));
    canvas.dataset.weather=name;dirty=true;
  }
+ // Always mix Studio against the current weather, never the previous preset.
+ let powerScale=1,windowScale=1,contactScale=1;
+ function deskLevels(power=powerScale,windowLight=windowScale,shadow=contactScale){
+   powerScale=power;windowScale=windowLight;contactScale=shadow;
+   const {x:dusk,y:mist,z:storm}=weather;
+   fill.intensity=(.67+.60*dusk+.15*mist-.28*storm)*windowScale;
+   ambient.intensity=(.33+.19*dusk+.10*mist-.12*storm)*windowScale;
+   lamp.intensity=(3.85-.72*dusk+.24*storm)*powerScale;
+ }
  function illuminate(){
    const {x:dusk,y:mist,z:storm}=weather;
    city.setWeather(dusk,mist,storm);
    scene.fog.density=.036+.048*mist+.011*storm-.016*dusk;
    scene.fog.color.setHex(0x445575).lerp(amber,dusk*.53).lerp(fog,mist);
    fill.color.copy(eveningBlue).lerp(amber,dusk).lerp(fog,mist);
-   fill.intensity=.67+.60*dusk+.15*mist-.28*storm;
-   ambient.intensity=.33+.19*dusk+.10*mist-.12*storm;
+   deskLevels();
    scene.environmentIntensity=.53+.17*dusk-.15*storm;
-   lamp.intensity=3.85-.72*dusk+.24*storm;
  }
  chooseWeather();weather.copy(target);illuminate();
  const listeners=new AbortController();
@@ -335,7 +342,7 @@ async function start(){
         (H*(1+pose.cy)/2-y)*d/pose.focal,-d).applyMatrix4(camera.matrixWorld);
       const offset=id==='car'?.44:id==='pen'?.184:0;
       g.translateY(-offset*g.scale.x);
-      ao.material.opacity=contact*pose.contact*(1-mix);
+      ao.material.opacity=contactScale*contact*pose.contact*(1-mix);
     }
     renderer.shadowMap.needsUpdate=true;
     if(mix===0||mix===1)refreshMirror();
@@ -349,7 +356,7 @@ async function start(){
     item.hover=0;item.settled=true;
     g.visible=ao.visible=true;
     if(id==='watch')cradle.pressure.value=1;
-    ao.material.opacity=contact;
+    ao.material.opacity=contactScale*contact;
     g.position.y=item.base;g.quaternion.copy(item.rotation);
     renderer.shadowMap.needsUpdate=true;dirty=true;
   };
@@ -365,7 +372,7 @@ async function start(){
    calibrate(camera,w,h,{left:w/2+(324-x)*scale,top:h/2+(111-y)*scale,width:1024*scale,height:540*scale},eyeTarget);
    city.rebuildLight();
  },reduce,listeners.signal);
- const studio=studioRenderer(T,{scene,camera,renderer,lights:{lamp,glow,spill,ambient,fill},
+ const studio=studioRenderer(T,{scene,camera,renderer,lights:{lamp,glow,spill},deskLevels,
    mirror:room.deskMirror,contactMap:aoPen.material.map,refreshMirror,monitor:monitorFrame,signal:listeners.signal});
  const pad=setupTablet(T,room.tablet,camera,reduce,listeners.signal,visible=>{
    room.tablet.visible=visible&&!document.body.dataset.device;
@@ -466,7 +473,7 @@ async function start(){
     item.base=g.position.y;item.hover=0;item.shadowPose=0;
     ao.position.set(g.position.x,.7505+(y-.75)*scale,g.position.z);ao.scale.setScalar(k);
     ao.rotation.z=id==='pen'?.48:.30;
-    ao.material.opacity=id==='pen'?.56:id==='car'?.92:.97;
+    ao.material.opacity=contactScale*(id==='pen'?.56:id==='car'?.92:.97);
   }
   room.notes.scale.x=scale*(touch?1.16:.88);
   room.notes.position.x=props.pen.position.x+.006*scale;room.notes.position.z=props.pen.position.z+.004*scale;
@@ -641,7 +648,7 @@ async function start(){
       g.position.y=item.base+t*.009*ao.scale.x;g.quaternion.copy(item.rotation);
       if(id==='pen')g.rotateX(-.35*t);
       else if(id==='car'){g.rotateY(-.075*t);g.position.y=item.base+t*.002}
-      ao.material.opacity=(id==='pen'?.56:id==='car'?.92:.97)*(1-t*.55);
+      ao.material.opacity=contactScale*(id==='pen'?.56:id==='car'?.92:.97)*(1-t*.55);
       // The contact patch moves every frame. Refresh the cast shadow
       // after a visible change in pose and at the exact resting pose.
       if(Math.abs(aim-t)<.001||Math.abs(t-(item.shadowPose||0))>.38){

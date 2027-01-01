@@ -90,7 +90,6 @@
 #ipad{--strip:clamp(156px,26dvh,214px)}
 #ipad.studio-live .pad-device{translate:0 calc(50dvh + 44% - var(--strip))}
 #ipad.studio-live .pad-dim{opacity:0}
-#ipad.studio-live .pad-back{background:#121721db;border-radius:12px;padding-inline:14px}
 #ipad.studio-live .studio{height:var(--strip);padding-bottom:4px;grid-template-rows:var(--bar) auto minmax(0,1fr)}
 #ipad.studio-live :is(.mix-preview,.pad-indicator,.mix-looks,.mix-modes){display:none}
 #ipad.studio-live .studio[data-tab=light] .mix-presets{display:block}
