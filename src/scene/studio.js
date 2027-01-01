@@ -112,7 +112,7 @@ export function createStudio(dlg,engine){
   const {tab:next,mode,lookId,do:action}=button.dataset;
   if(next){
    tab=next;$('.mix-controls').scrollTop=0;
-   if(tab==='light'&&(settings.mode!=='Final'||settings.compare))change({mode:'Final',compare:false});
+   if(tab==='light'&&settings.compare)change({compare:false});
    else sync();
   }else if(mode)change({mode});
   else if(lookId!==undefined)preset(+lookId);

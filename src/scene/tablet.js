@@ -1,4 +1,4 @@
-import {createStudio} from './studio.js?v=studio1';
+import {createStudio} from './studio.js?v=padflight1';
 // The device stays in the room until the interactive surface takes its place.
 const apps=[
  ['Alveo','Notebook','#2353bb','<path fill="#fff" d="M17 16h30v34H17z"/><path stroke="#8ec5ff" stroke-width="3" d="M23 16v34m5-24h13m-13 6h9"/><path fill="#f9bd65" d="m32 41 2-7 16-16 5 5-16 16z"/>'],
@@ -20,7 +20,8 @@ export function setupTablet(T,tablet,camera,reduce,signal,showMesh,repaint,engin
   <div class="pad-device">
    <div class="pad-pencil"></div>
    <div class="pad-screen">
-    <div class="pad-wall"></div>
+    <div class="pad-display">
+    <img class="pad-wall" src="./desktop-assets/dusk-folds.svg" alt="" draggable="false">
     <div class="pad-status" aria-hidden="true"><span>iPad</span><svg viewBox="0 0 52 14"><path d="M1 4q9-7 18 0M4 7q6-5 12 0M7 10q3-3 6 0M9 12h2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="25" y="1" width="23" height="12" rx="3" fill="none" stroke="currentColor"/><path fill="currentColor" d="M27 3h18v8H27zM50 5h1v4h-1z"/></svg></div>
     <section class="pad-home" aria-label="Home screen" inert>
      <div class="pad-today"><time></time><span></span></div>
@@ -35,6 +36,7 @@ export function setupTablet(T,tablet,camera,reduce,signal,showMesh,repaint,engin
      <div></div>
      <button class="pad-indicator" aria-label="Return to Home Screen"></button>
     </section>
+    </div>
    </div>
   </div>`;
  document.body.append(dlg);

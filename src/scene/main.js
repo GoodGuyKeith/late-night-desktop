@@ -1,7 +1,7 @@
 import {overhead} from './touch-layout.js?v=audit2';
 import {setupDevice} from './device.js?v=side1';
-import {studioRenderer} from './studio-render.js?v=desklook1';
-import {setupTablet} from './tablet.js?v=desklook1';
+import {studioRenderer} from './studio-render.js?v=padflight1';
+import {setupTablet} from './tablet.js?v=padflight1';
 import {outsideView} from './outside.js?v=stack2';
 import {pause} from './construction.js';
 import {nextFrame} from './frame-pacing.js';
@@ -346,7 +346,7 @@ async function start(){
     }
     renderer.shadowMap.needsUpdate=true;
     if(mix===0||mix===1)refreshMirror();
-    renderer.render(scene,camera);
+    studio.renderDesk();
     g.position.copy(position);g.quaternion.copy(rotation);g.scale.setScalar(scale);
     if(!g.visible){
       item.hover=0;g.position.y=item.base;g.quaternion.copy(item.rotation);
@@ -372,12 +372,12 @@ async function start(){
    calibrate(camera,w,h,{left:w/2+(324-x)*scale,top:h/2+(111-y)*scale,width:1024*scale,height:540*scale},eyeTarget);
    city.rebuildLight();
  },reduce,listeners.signal);
- const studio=studioRenderer(T,{scene,camera,renderer,lights:{lamp,glow,spill},deskLevels,
+ const studio=studioRenderer(T,{scene,camera,renderer,lights:{lamp,glow,spill},deskLevels,room:room.room,
    mirror:room.deskMirror,contactMap:aoPen.material.map,refreshMirror,monitor:monitorFrame,signal:listeners.signal});
  const pad=setupTablet(T,room.tablet,camera,reduce,listeners.signal,visible=>{
    room.tablet.visible=visible&&!document.body.dataset.device;
    renderer.shadowMap.needsUpdate=true;
-   refreshMirror();renderer.render(scene,camera);
+   refreshMirror();studio.renderDesk();
  },()=>{dirty=true},studio);
  const cityLens=camera.clone();
  const device=setupDevice(monitorFrame,reduce,listeners.signal,visible=>{
@@ -387,7 +387,7 @@ async function start(){
     renderAll();return;
    }
    renderer.shadowMap.needsUpdate=true;
-   refreshMirror();renderer.render(scene,camera);
+   refreshMirror();studio.renderDesk();
  },()=>{
    // Outside owns the camera until we restore the tabletop. Do this before
    // Studio snapshots visible meshes, including after a held rotation.
@@ -515,7 +515,7 @@ async function start(){
  }
  function renderAll(){
    renderCity();
-   renderer.render(scene,camera);studio.resize();
+   studio.renderDesk();studio.resize();
  }
  function fitModelRegions(W,H){
    // The pen and watch share a region. Expand for hover travel,
@@ -547,7 +547,7 @@ async function start(){
    renderer.setScissor(item.rect);renderer.setScissorTest(true);
    // The shadow pass needs all casters, even beyond the scissor.
    if(!renderer.shadowMap.enabled||!renderer.shadowMap.needsUpdate)camera.layers.set(item.layer);
-   renderer.render(scene,camera);
+   studio.renderDesk();
    camera.layers.set(0);renderer.setScissorTest(false);
  }
  const change=()=>{layoutPending=true;dirty=true};
@@ -669,7 +669,7 @@ async function start(){
     if(region!==items[0]&&region!==lifting)dirty=true;
     region=lifting;renderer.shadowMap.needsUpdate=true;
   }
-  if(dirty||keyMotion||lightMotion)renderer.render(scene,camera);
+  if(dirty||keyMotion||lightMotion)studio.renderDesk();
   else if(room.room.visible){
     redrawRegion(region);
     // The car and watch sit on opposite ends of the desk. Skip the

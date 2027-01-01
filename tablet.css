@@ -36,9 +36,11 @@
  --tile-size:clamp(42px,8.4cqw,86px)
 }
 .pad-screen:after{content:"";position:absolute;inset:0;background:linear-gradient(117deg,#fff1,transparent 33%,transparent 74%,#cbdcfe08);pointer-events:none}
-.pad-screen>*{opacity:var(--wake)}
+/* Fade one opaque display so the wallpaper never bleeds through an app. */
+.pad-display{position:absolute;inset:0;opacity:var(--wake);overflow:hidden;border-radius:inherit;isolation:isolate}
+#ipad.moving .pad-display{will-change:opacity}
 #ipad.moving .pad-screen{pointer-events:none}
-.pad-wall{position:absolute;inset:0;background:center/cover url("./desktop-assets/dusk-folds.svg");transform:scale(1.12)}
+.pad-wall{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;transform:scale(1.12)}
 .pad-status{position:absolute;inset:2.6% 3% auto;display:flex;justify-content:space-between;align-items:center;font-size:clamp(10px,1.45cqw,14px);font-weight:600}
 .pad-status svg{width:3.65em}
 #ipad .pad-lock,.pad-home,.pad-app{position:absolute;inset:0;width:100%;height:100%}
@@ -63,7 +65,7 @@
 }
 #ipad nav button:active .pad-icon{transform:scale(.91);filter:brightness(.84)}
 #ipad.unlocked .pad-home,#ipad.unlocked .pad-wall{transform:none}
-#ipad.unlocked .pad-home{opacity:var(--wake)}
+#ipad.unlocked .pad-home{opacity:1}
 #ipad.unlocked .pad-lock{opacity:0;transform:translateY(-60%)}
 .pad-app{background:radial-gradient(ellipse at 50% 25%,color-mix(in srgb,var(--tile) 30%,#20233f),#101124 85%);text-align:center;overflow:hidden}
 .pad-app:not([hidden]){display:grid;place-items:center}

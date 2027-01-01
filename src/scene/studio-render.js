@@ -1,12 +1,26 @@
 // Studio shares the desk renderer. All overrides are scoped to a single pass
 // so the mirror, inspectors and regular scene always see the original meshes.
-export function studioRenderer(T,{scene,camera,renderer,lights,deskLevels,mirror,contactMap,refreshMirror,monitor,signal}){
+export function studioRenderer(T,{scene,camera,renderer,lights,deskLevels,room,mirror,contactMap,refreshMirror,monitor,signal}){
  const {lamp,glow,spill}=lights;
  // Keep unscaled defaults across Studio visits, including a zero-shadow preset.
  const base={color:lamp.color.clone(),glow:glow.intensity,spill:spill.intensity,
   shadow:lamp.shadow.intensity,exposure:renderer.toneMappingExposure};
  const opacityByMaterial=new WeakMap();
- const cache=new Map(),surfaces=[],contacts=new Set();
+ const cache=new Map(),contacts=new Set();
+ const surfaces=[],sources=[],clearColor=new T.Color();
+ let override;
+ function collect(mesh){
+  if(!mesh.material||!mesh.layers.test(camera.layers))return;
+  const source=mesh.material;
+  surfaces.push(mesh);sources.push(source);
+  if(source.transparent||mesh.isLine||mesh.isPoints)mesh.visible=false;
+  else mesh.material=material(override,source);
+ }
+ // The tablet and props come and go. Only override currently visible surfaces
+ // for this camera pass, leaving the exterior, mirror and inspectors alone.
+ function renderDesk(){
+  pass(room.visible&&settings?settings.mode:'Final');
+ }
  let original,frame=0,output,settings;
  function material(mode,source){
   const key=mode==='Materials'?source:mode;
@@ -28,12 +42,11 @@ export function studioRenderer(T,{scene,camera,renderer,lights,deskLevels,mirror
  }
  function pass(mode){
   if(mode==='Final'){renderer.render(scene,camera);return}
-  const clear=renderer.autoClear;
+  const clear=renderer.autoClear,alpha=renderer.getClearAlpha();
+  if(mode==='Wireframe')renderer.getClearColor(clearColor);
   try{
-   for(const [mesh,source] of surfaces){
-    if(source.transparent||mesh.isLine||mesh.isPoints)mesh.visible=false;
-    else mesh.material=material(mode,source);
-   }
+   override=mode;
+   scene.traverseVisible(collect);
    if(mode==='Wireframe'){
     // Depth first so the rear surfaces and internal triangles stay hidden.
     renderer.setClearColor(0x0e1928,1);
@@ -47,9 +60,12 @@ export function studioRenderer(T,{scene,camera,renderer,lights,deskLevels,mirror
    if(mode==='Wireframe'){
     scene.overrideMaterial=null;
     renderer.autoClear=clear;
-    renderer.setClearColor(original.clear,original.alpha);
+    renderer.setClearColor(clearColor,alpha);
    }
-   for(const [mesh,source] of surfaces){mesh.material=source;mesh.visible=true}
+   for(let i=0;i<surfaces.length;i++){
+    surfaces[i].material=sources[i];surfaces[i].visible=true;
+   }
+   surfaces.length=sources.length=0;
   }
  }
  function light(){
@@ -103,10 +119,9 @@ export function studioRenderer(T,{scene,camera,renderer,lights,deskLevels,mirror
   output=canvas;observer.observe(canvas);
   scene.traverseVisible(mesh=>{
    if(!mesh.material||!mesh.layers.isEnabled(0))return;
-   surfaces.push([mesh,mesh.material]);
    if(mesh.material.map===contactMap)contacts.add(mesh.material);
   });
-  original={clear:renderer.getClearColor(new T.Color()),alpha:renderer.getClearAlpha(),
+  original={
    contacts:Array.from(contacts,m=>{
     if(!opacityByMaterial.has(m))opacityByMaterial.set(m,m.opacity);
     return [m,opacityByMaterial.get(m)];
@@ -117,11 +132,11 @@ export function studioRenderer(T,{scene,camera,renderer,lights,deskLevels,mirror
   if(!original)return;
   observer.disconnect();cancelAnimationFrame(frame);frame=0;relight=false;
   // Keep lighting on the desk. Flush a final slider move before retiring
-  // the preview and returning to the ordinary material pass.
+  // the preview and returning to the selected desk mode.
   if(!signal.aborted)light();
-  original=output=null;surfaces.length=0;contacts.clear();
-  if(!signal.aborted)renderer.render(scene,camera);
+  original=output=null;contacts.clear();
+  if(!signal.aborted)renderDesk();
  }
  signal.addEventListener('abort',()=>{close();for(const m of cache.values())m.dispose()});
- return {open,update,close,resize(){if(original)update(settings)}};
+ return {open,update,close,renderDesk,resize(){if(original)update(settings)}};
 }
