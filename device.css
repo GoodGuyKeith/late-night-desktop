@@ -737,4 +737,4 @@ body[data-device=phone].expanded.switching-apps .desktop-screen .file-window[dat
  #city-view .outside-bar .outside-trigger{padding-inline:5px}
 }
 
-[data-device=phone] .file-window[data-switch-away]{pointer-events:none}
+[data-device=phone] .desktop-screen .file-window[data-switch-away]{display:flex!important;pointer-events:none}

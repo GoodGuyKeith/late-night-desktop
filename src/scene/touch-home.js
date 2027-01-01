@@ -238,7 +238,7 @@ export function touchHome(frame,desktop,signal,still,putDown,studio){
  function sync(){
   const held=!!body.dataset.device&&body.classList.contains('expanded');
   if(switcher.open&&(!held||!phone()))leaveSwitcher();
-  if(!held){clearTimeout(holdTimer);drag=null;if(motion.length)finishMotion()}
+  if(!held){clearTimeout(holdTimer);drag=null;if(motion.length||slide)finishMotion()}
   if(finder.open&&!held)finder.close();
   if(quick.open&&(!phone()||!held))quick.close();
   layoutPair();
@@ -261,13 +261,13 @@ export function touchHome(frame,desktop,signal,still,putDown,studio){
  // Keep the same app mounted until the last frame, even on a quick reversal.
  const controls=shell.querySelector('.touch-controls');
  let motion=[],closing=false;
- let slideAway;
+ let slide;
  function clearMotion(){
-  slideAway?.();
+  clearSlide();
   for(const fx of motion){fx.onfinish=null;fx.cancel()}
   // A viewport change can finish a paused gesture before pointercancel.
   // Only pointerup is allowed to commit the swipe.
-  if(drag?.tracking){closing=false;drag=null}
+  if(drag?.tracking||drag?.horizontal){closing=false;drag=null}
   motion=[];shell.classList.remove('in-flight');
  }
  function finishMotion(){
@@ -307,6 +307,7 @@ export function touchHome(frame,desktop,signal,still,putDown,studio){
  }
  function toHome(){
   if(!source||closing)return;
+  if(slide)clearMotion();
   if(!still()){appMotion(source,true);return}
   closing=true;finishMotion();
 
@@ -318,26 +319,64 @@ export function touchHome(frame,desktop,signal,still,putDown,studio){
   recentApps.unshift({win,button});
   for(let i=recentApps.length-1;i>=0;i--)if(!recentApps[i].win.isConnected)recentApps.splice(i,1);
  }
- function switchApp(direction){
-  const next=recentApps.find(entry=>entry.win.isConnected&&!entry.win.hidden&&!entry.win.closing&&!entry.win.matches('.front'));
-  if(!next)return;
-  clearMotion();
-  const previous=desktop.querySelector('.file-window.front');
-  openFile(next.win.state.index);
-  next.win.getAnimations().forEach(a=>a.cancel());
-  source=next.button;
-  recordApp(next.win,source);
-  if(still()||!previous)return;
-  previous.dataset.switchAway='';
-  const timing={duration:320,easing:'cubic-bezier(.25,.74,.25,1)'};
-  const side=sign=>({transform:`translateX(${sign*direction*104}%) scale(.96)`,borderRadius:'26px'});
-  const center={transform:'none',borderRadius:'0px'};
-  const out=previous.animate([center,side(-1)],timing);
-  const into=next.win.animate([side(1),center],timing);
-  slideAway=out.onfinish=()=>{
-   out.onfinish=null;out.cancel();into.cancel();
-   delete previous.dataset.switchAway;slideAway=null;
-  };
+ // Preview both live windows without changing focus or recency until release.
+ function clearSlide(){
+  if(!slide)return;
+  for(const fx of slide.effects){fx.onfinish=null;fx.cancel()}
+  delete slide.next.win.dataset.switchAway;
+  delete slide.current.dataset.switchAway;
+  slide=null;
+ }
+ function beginSlide(){
+  const next=recentApps.find(({win})=>win.isConnected&&!win.hidden&&!win.closing&&!win.matches('.front'));
+  const current=desktop.querySelector('.file-window.front');
+  if(!next||!current)return;
+  const effects=[];
+  if(!still()){
+   next.win.dataset.switchAway='';
+   for(const win of [current,next.win]){
+    const fx=win.animate([],{duration:1,fill:'both'});
+    fx.pause();fx.currentTime=0;effects.push(fx);
+   }
+  }
+  slide={current,next,effects,span:innerWidth+12};
+ }
+ function slideFrame(x){
+  return {transform:`translate3d(${x}px,0,0)`,borderRadius:Math.min(26,Math.abs(x)*.45)+'px'};
+ }
+ function moveSlide(dx,time){
+  if(!slide)return;
+  const {span,effects}=slide;
+  const dt=time-drag.time;
+  if(dt>0)drag.speed=(dx-drag.last)/dt;
+  drag.time=time;drag.last=dx;
+  slide.side=Math.sign(dx)||slide.side||1;
+  slide.frames=[slideFrame(dx),slideFrame(dx-slide.side*span)];
+  effects.forEach((fx,i)=>fx.effect.setKeyframes([slide.frames[i],slide.frames[i]]));
+ }
+ function settleSlide(gesture,e){
+  if(!slide)return;
+  const {next,current,side,span,effects,frames}=slide;
+  const distance=Math.abs(gesture.last);
+  const speed=e.timeStamp-gesture.time<90?gesture.speed*side:0;
+  const commit=e.type==='pointerup'&&distance>24&&speed>-.45&&
+   (distance>=Math.min(120,innerWidth*.29)||speed>.55);
+  if(commit){
+   if(effects.length)current.dataset.switchAway='';
+   delete next.win.dataset.switchAway;
+   openFile(next.win.state.index);
+   source=next.button;recordApp(next.win,source);
+  }
+  if(!effects.length){clearSlide();return}
+  const remaining=commit?span-distance:distance;
+  const duration=Math.min(295,135+remaining*.46)/(1+Math.min(.35,Math.abs(speed)*.12));
+  const end=commit?[side*span,0]:[0,-side*span];
+  effects.forEach((fx,i)=>{
+   fx.effect.setKeyframes([frames[i],slideFrame(end[i])]);
+   fx.effect.updateTiming({duration,easing:'cubic-bezier(.22,.76,.26,1)'});
+   fx.currentTime=0;fx.play();
+  });
+  effects[0].onfinish=clearSlide;
  }
  function launch(button,fromSearch=false,project){
   const key=project!=null?'work':button.dataset.launch??button.dataset.recent;
@@ -549,14 +588,18 @@ export function touchHome(frame,desktop,signal,still,putDown,studio){
  };
  handle.onpointerdown=e=>{
   if(!e.isPrimary||closing||(!source&&!phone()))return;
-  ignoreTap=false;
-  drag={id:e.pointerId,x:e.clientX,y:e.clientY,tracking:false};
+  clearSlide();ignoreTap=false;
+  drag={time:e.timeStamp,last:0,speed:0,id:e.pointerId,x:e.clientX,y:e.clientY,tracking:false};
   handle.setPointerCapture(e.pointerId);
  };
  handle.onpointermove=e=>{
   if(drag?.id!==e.pointerId)return;
   const dx=Math.abs(e.clientX-drag.x);
-  if(phone()&&!drag.tracking&&dx>10&&dx>Math.abs(drag.y-e.clientY)*1.4)drag.horizontal=true;
+  if(phone()&&!drag.tracking&&!drag.horizontal&&dx>8&&dx>Math.abs(drag.y-e.clientY)*1.2){
+   if(source){clearMotion();beginSlide()}
+   drag.horizontal=true;ignoreTap=true;
+  }
+  if(drag.horizontal)moveSlide(e.clientX-drag.x,e.timeStamp);
   const dy=Math.max(0,drag.y-e.clientY);
   if(phone()){
    if(drag.horizontal||dy<Math.min(62,innerHeight*.1)){
@@ -569,7 +612,7 @@ export function touchHome(frame,desktop,signal,still,putDown,studio){
   }
   if(drag.horizontal||still()||!source)return;
   if(!drag.tracking){
-   if(dy<5||motion.length)return;
+   if(dy<5||motion.length||(phone()&&dx>dy))return;
    appMotion(source,true);
    for(const fx of motion)fx.pause();
    drag.tracking=true;ignoreTap=true;
@@ -601,11 +644,12 @@ export function touchHome(frame,desktop,signal,still,putDown,studio){
  function release(e){
   if(drag?.id!==e.pointerId)return;
   clearTimeout(holdTimer);
-  const {x,y,tracking,horizontal,pose,wall,ends}=drag;drag=null;
+  const gesture=drag;drag=null;
+  const {y,tracking,horizontal,pose,wall,ends}=gesture;
   if(!source){ignoreTap=Math.abs(y-e.clientY)>5;return}
   if(horizontal){
    ignoreTap=true;
-   if(e.type==='pointerup'&&Math.abs(e.clientX-x)>48)switchApp(Math.sign(x-e.clientX));
+   settleSlide(gesture,e);
    return;
   }
   const threshold=Math.min(56,innerHeight*.055);

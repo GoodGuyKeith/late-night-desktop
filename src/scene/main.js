@@ -1,5 +1,5 @@
 import {overhead} from './touch-layout.js?v=audit2';
-import {setupDevice} from './device.js?v=stack2';
+import {setupDevice} from './device.js?v=side1';
 import {studioRenderer} from './studio-render.js?v=touch2';
 import {setupTablet} from './tablet.js?v=touch2';
 import {outsideView} from './outside.js?v=stack2';
