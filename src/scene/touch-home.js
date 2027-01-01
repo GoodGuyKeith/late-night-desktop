@@ -10,10 +10,17 @@ const icons=[
  ['Outside','#293d94','#68a9e5','<circle fill="#ffdb89" cx="24" cy="24" r="13"/><path d="M17 49a9 9 0 0 1 0-18 14 14 0 0 1 27 1 9 9 0 1 1 1 17Z"/>','outside'],
  ['Settings','#bfc7d6','#6a7586','<g fill="none" stroke="#303644"><circle cx="32" cy="32" r="18" stroke-width="9" stroke-dasharray="4 3.07"/><circle cx="32" cy="32" r="12" stroke-width="5"/></g>','settings']
 ];
+// Last field is the project viewer tab, independent of Home ordering.
+const projects=[
+ ['Alveo','#55dfd0','#087f94','<path d="M14 9h29l7 7v39H14Z"/><path stroke="#94ced0" stroke-width="3" d="M20 21h20m-20 7h16m-16 7h10"/><path fill="#304663" d="m29 46 2-8 19-19 6 6-19 19Z"/>','notes',1],
+ ['HangOut','#ffb45b','#ef5551','<rect x="10" y="15" width="44" height="40" rx="8"/><path stroke="#be423c" stroke-width="5" stroke-linecap="round" d="M21 11v9m22-9v9"/><path fill="none" stroke="#f37548" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" d="m21 36 8 8 14-15"/>','hang',2],
+ ['SMU Map','#87da78','#2fa676','<path d="m0 31 64 19v9L0 40Z" fill="#ffd46c"/><path d="M10 64 28 0h9L19 64Z"/><path fill="#ef454b" stroke="white" stroke-width="2" d="M39 47Q24 30 24 23a15 15 0 1 1 30 0q0 7-15 24Z"/><circle cx="39" cy="23" r="6"/>','map',0],
+ ['Desk 01','#786eca','#252351','<rect x="8" y="12" width="48" height="34" rx="5"/><path fill="#292954" d="M12 16h40v26H12Z"/><path d="M28 46h8l2 5h5v3H21v-3h5Z"/><path fill="#ffdb86" d="M35 20a10 10 0 1 0 8 14A10 10 0 0 1 35 20"/>','desk',3]
+];
 export function touchHome(frame,desktop,signal,still,putDown,studio){
  const shell=document.createElement('section');
  shell.id='touch-shell';
- const icon=([name,top,bottom,drawing],i)=>`<button aria-label="${name}" data-launch="${i}"><svg aria-hidden="true" viewBox="0 0 64 64" fill="white" style="background:linear-gradient(${top},${bottom})">${drawing}</svg><span>${name}</span></button>`;
+ const icon=([name,top,bottom,drawing],i,group)=>`<button aria-label="${name}" data-${group===projects?'shortcut':'launch'}="${i}"><svg aria-hidden="true" viewBox="0 0 64 64" fill="white" style="background:linear-gradient(${top},${bottom})">${drawing}</svg><span>${name}</span></button>`;
  shell.innerHTML=`
  <div class="touch-controls"><header><button data-home-button>‹ Home</button><time></time>
   <svg class="phone-status" aria-hidden="true" viewBox="0 0 69 14" fill="currentColor">
@@ -30,12 +37,13 @@ export function touchHome(frame,desktop,signal,still,putDown,studio){
     <span class="touch-covers">${[casebook.captures[1].image,casebook.demos.hang.image,casebook.demos.map.image,'./desktop-assets/desk-room.jpg'].map(src=>`<img src="${src}" alt="">`).join('')}</span>
    </button>
    <nav aria-label="Apps">${icons.map(icon).slice(0,4).join('')}</nav>
+   <nav class="phone-projects" aria-label="Projects">${projects.map(icon).join('')}</nav>
    <button class="phone-search" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>Search</button>
    <nav aria-label="Dock">${icons.map(icon).slice(4).join('')}</nav>
   </div>
  </div>
  <dialog aria-label="Search apps and projects" class="phone-finder">
-  <form method="dialog"><input aria-label="Search apps and projects" type="search" placeholder="Search" autofocus autocomplete="off"><button>Cancel</button></form>
+  <form method="dialog"><input aria-label="Search apps and projects" type="search" placeholder="Search" enterkeyhint="go" autofocus autocomplete="off"><button>Cancel</button></form>
   <div></div>
  </dialog>`;
  frame.append(shell);
@@ -49,23 +57,37 @@ export function touchHome(frame,desktop,signal,still,putDown,studio){
   function add(name,target,project){
    if(!name.toLowerCase().includes(query.value.trim().toLowerCase()))return;
    const row=document.createElement('button');
-   row.textContent=name;
+   const label=document.createElement('span');
+   label.textContent=name;
+   row.append(label);
+   if(project!=null){
+    const type=document.createElement('small');
+    type.textContent='Project';
+    row.append(type);
+   }
    row.prepend((target.querySelector('img')||target.querySelector('svg')).cloneNode(true));
    row.onclick=()=>{
     finder.close();
-    launch(target,true,project);
+    launch(target.offsetWidth?target:work,true,project);
    };
    matches.push(row);
   }
   add('Selected Work',work);
   icons.forEach(([name],i)=>add(name,home.querySelector('[data-launch="'+i+'"]')));
-  ['map','notes','hang','desk'].forEach((id,index)=>add(casebook.profiles.find(p=>p.id===id).title,work,index));
+  projects.forEach(([, , , ,id,tab],i)=>add(casebook.profiles.find(p=>p.id===id).title,home.querySelector('[data-shortcut="'+i+'"]'),tab));
   results.replaceChildren(...matches);
   if(!matches.length)results.textContent='No results';
+  results.scrollTop=0;
  }
  query.oninput=search;
- query.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();results.querySelector('button')?.click()}};
- home.querySelector('.phone-search').onclick=()=>{query.value='';search();finder.showModal();query.focus()};
+ query.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();results.querySelector('button')?.click()}};
+ function fitSearch(){
+  if(finder.open)finder.style.setProperty('--visible-height',(window.visualViewport?.height||innerHeight)+'px');
+ }
+ window.visualViewport?.addEventListener('resize',fitSearch,{signal});
+ home.querySelector('.phone-search').onclick=()=>{
+  query.value='';search();finder.showModal();fitSearch();query.focus();
+ };
  const phone=()=>body.dataset.device==='phone';
  let gesture;
  home.addEventListener('touchstart',e=>{
@@ -124,6 +146,7 @@ export function touchHome(frame,desktop,signal,still,putDown,studio){
    return;
   }
   closing=exit;
+  if(!target.offsetWidth)target=work;
   const r=(target===work?work:target.querySelector('svg')||target).getBoundingClientRect();
   const x=r.x+r.width/2-innerWidth/2,y=r.y+r.height/2-innerHeight/2;
   // Keep the opening and return silhouettes anchored to the actual icon.
@@ -148,7 +171,7 @@ export function touchHome(frame,desktop,signal,still,putDown,studio){
  }
  window.addEventListener('resize',finishMotion,{signal});
  function launch(button,fromSearch=false,project){
-  const key=button.dataset.launch;
+  const key=project!=null?'work':button.dataset.launch;
   const action=key==='work'?key:icons[Number(key)][4];
   if(action==='outside'){document.querySelector('#outside').click();return}
   if(action==='studio'){studio();return}
@@ -164,7 +187,10 @@ export function touchHome(frame,desktop,signal,still,putDown,studio){
   if(action==='work'&&phone()&&!fromSearch&&desktop.querySelector('.viewer .project-content'))openFile(0);
   else if(action==='work')portfolio('showcase');
   else if(action==='files')portfolio('gallery');
-  else if(action==='settings')openSettings();
+  else if(action==='settings'){
+   openSettings();
+   if(phone())desktop.querySelector('.front.settings-window .paper')?.classList.add('pref-list');
+  }
   else openFile(action);
   if(project!=null)desktop.querySelector('.front .work-index [data-project="'+project+'"]')?.click();
   const win=desktop.querySelector('.front');
@@ -183,7 +209,12 @@ export function touchHome(frame,desktop,signal,still,putDown,studio){
     {transformOrigin:'center',transform:'none',opacity:1,borderRadius:'0'}],{duration:340,easing:'cubic-bezier(.2,.8,.18,1)'});
   }
  }
- home.onclick=e=>{const target=e.target.closest('[data-launch]');if(target)launch(target)};
+ home.onclick=e=>{
+  const shortcut=e.target.closest('[data-shortcut]');
+  if(shortcut)return launch(shortcut,true,projects[shortcut.dataset.shortcut][5]);
+  const target=e.target.closest('[data-launch]');
+  if(target)launch(target);
+ };
  shell.querySelector('[data-desk]').onclick=putDown;
  back.onclick=toHome;
  const handle=shell.querySelector('.touch-handle');
