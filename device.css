@@ -113,8 +113,8 @@ body[data-device].looking-out #study-scene::after{display:none}
 .touch-app #touch-shell .touch-handle{display:block;position:absolute;bottom:0;left:25%;width:50%;height:22px;pointer-events:auto;touch-action:none}
 .touch-handle:after{content:'';display:block;margin:auto;width:min(66%,150px);height:4px;border-radius:6px;background:#fff}
 body[data-device].expanded .desktop-screen{background:#121319}
-body[data-device].expanded .desktop-screen :is(.menu,#files,.player,#landscape,.grip,.lights,.expand-project,.file-window:not(.front,[data-tile],[data-preview-card])){display:none!important}
-body[data-device].expanded .desktop-screen .file-window.front{inset:48px 0 22px!important;width:auto!important;height:auto!important;border-radius:0;border:0;box-shadow:none}
+body[data-device].expanded .desktop-screen :is(.menu,#files,.player,#landscape,.grip,.lights,.expand-project,.file-window:not(.front,[data-switch-away],[data-tile],[data-preview-card])){display:none!important}
+body[data-device].expanded .desktop-screen .file-window:is(.front,[data-switch-away]){inset:48px 0 22px!important;width:auto!important;height:auto!important;border-radius:0;border:0;box-shadow:none}
 body[data-device].expanded .file-window .bar{cursor:default}
 body[data-device].expanded .viewer .preview-top{padding-inline:6px}
 body[data-device].expanded .viewer .preview-top strong span{display:inline}
@@ -201,8 +201,8 @@ body:has(#ipad.direct-studio.studio-live) .monitor-frame{visibility:hidden}
 [data-device=phone] .touch-home{overscroll-behavior:contain}
 
 /* Use a single navigation bar for apps with no title-bar actions. */
-[data-device=phone].touch-app .front:is([aria-labelledby=title-1],[aria-labelledby=title-4],[aria-labelledby=title-8]) .bar,
-[data-device=phone].touch-app .front:is([aria-labelledby=title-1],[aria-labelledby=title-8]) .status,
+[data-device=phone].touch-app :is(.front,[data-switch-away]):is([aria-labelledby=title-1],[aria-labelledby=title-4],[aria-labelledby=title-8]) .bar,
+[data-device=phone].touch-app :is(.front,[data-switch-away]):is([aria-labelledby=title-1],[aria-labelledby=title-8]) .status,
 [data-device=phone].touch-app .is-readme .status span{display:none!important}
 [data-device=phone].touch-app:has(.front[aria-labelledby=title-1]){--app-title:'About'}
 [data-device=phone].touch-app:has(.front[aria-labelledby=title-4]){--app-title:'Notes'}
@@ -249,7 +249,7 @@ body[data-device=phone]{
  margin-left:auto;position:relative;isolation:isolate;
  text-shadow:0 1px 4px #07132e
 }
-body[data-device=phone].expanded .desktop-screen .file-window.front{
+body[data-device=phone].expanded .desktop-screen .file-window:is(.front,[data-switch-away]){
  top:var(--phone-nav)!important;bottom:var(--phone-return)!important
 }
 [data-device=phone].touch-app #touch-shell .touch-handle{
@@ -306,7 +306,7 @@ body[data-device=phone].expanded .desktop-screen .file-window.front{
 [data-device=phone].touch-app:has(.front.settings-window){--app-title:'Settings'}
 [data-device=phone].touch-app:has(.front.night-files:not(.viewer)){--app-title:'Files'}
 [data-device=phone].touch-app:has(.front.viewer){--app-title:'Work'}
-[data-device=phone].touch-app .front.settings-window .bar{display:none}
+[data-device=phone].touch-app :is(.front,[data-switch-away]).settings-window .bar{display:none}
 @media(orientation:portrait) and (min-width:300px){
  [data-device=phone] .settings-window .paper nav{background:#000;padding:8px 14px 16px;gap:0}
  [data-device=phone] .settings-window .pref-search{background:#1c1c1e;font-size:16px;padding:10px;border-radius:11px;box-shadow:none}
@@ -621,7 +621,7 @@ body[data-device=phone].expanded.switching-apps .desktop-screen .file-window:not
 body[data-device=phone].expanded.switching-apps .desktop-screen .file-window[data-preview-card]{
  display:flex!important;inset:0!important;width:100%!important;height:100%!important;
  border:0;border-radius:36px;box-shadow:0 15px 55px #03041970;
- transform-origin:top left;transform:var(--card-transform);pointer-events:none
+ z-index:var(--card-layer)!important;transform-origin:top left;transform:var(--card-transform);pointer-events:none
 }
 .switching-apps #touch-shell :is(.touch-controls,.touch-home){visibility:hidden}
 #touch-shell .phone-switcher{
@@ -630,11 +630,12 @@ body[data-device=phone].expanded.switching-apps .desktop-screen .file-window[dat
 }
 .phone-switcher::backdrop{background:transparent}
 .switch-track{
- height:100%;display:flex;align-items:center;gap:5vw;padding-inline:15vw;
+ height:100%;display:flex;align-items:center;gap:0;padding-inline:15vw;
  overflow:auto hidden;scroll-snap-type:x mandatory;overscroll-behavior:contain;scrollbar-width:none
 }
+.switch-slot{position:relative;flex:0 0 70vw;height:70dvh;scroll-snap-align:center;pointer-events:none}
 #touch-shell .switch-card{
- position:relative;flex:0 0 70vw;height:70dvh;scroll-snap-align:center;
+ position:relative;width:100%;height:100%;pointer-events:auto;
  touch-action:pan-x;border-radius:24px;outline-offset:2px
 }
 #touch-shell .switch-card span{position:absolute;bottom:calc(100% + 10px);left:4px;display:flex;align-items:center;gap:9px;
@@ -643,7 +644,7 @@ body[data-device=phone].expanded.switching-apps .desktop-screen .file-window[dat
 #touch-shell .switch-home{position:absolute;bottom:max(2dvh,env(safe-area-inset-bottom));left:50%;
  transform:translateX(-50%);border-radius:24px;background:#ffffff29;font-weight:600;min-height:44px;padding:0 24px}
 @media(orientation:landscape){
- #touch-shell .switch-card{height:60dvh;flex-basis:60vw}
+ .switch-slot{height:60dvh;flex-basis:60vw}
  .switch-track{padding-inline:20vw}
  #touch-shell .switch-home{bottom:1dvh}
 }
@@ -655,3 +656,85 @@ body[data-device=phone].expanded.switching-apps .desktop-screen .file-window[dat
  font:400 17px/1.42 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;letter-spacing:-.02em;padding:16px 10px
 }
 [data-device=phone] .phone-switcher .switch-track::-webkit-scrollbar{display:none}
+
+/* Projected phone face. Size type against the glass before pickup. */
+#lift-device :is(.lock-symbol,.lock-sky,.lock-alert){display:none}
+[data-device=phone] #lift-device .lock-symbol{display:block;position:absolute;top:8%;left:50%;transform:translateX(-50%);font-size:4.6cqmin}
+[data-device=phone] #lift-device .device-clock{top:14%;font-size:5.6cqmin;font-weight:550}
+[data-device=phone] #lift-device time{font-size:31cqmin;line-height:1.07;font-weight:520;letter-spacing:-.073em}
+[data-device=phone] #lift-device time.long-time{font-size:21cqmin}
+[data-device=phone] #lift-device .lock-sky,
+[data-device=phone].has-reminders #lift-device .lock-alert{
+ display:flex;align-items:center;gap:2cqmin;position:absolute;top:36%;left:50%;transform:translateX(-50%);
+ font-size:5cqmin;line-height:1.3;white-space:nowrap;padding:2cqmin 4cqmin;border-radius:20cqmin;
+ background:#10163150;box-shadow:inset 0 1px #ffffff50;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)
+}
+#lift-device .lock-sky svg{width:6cqmin}
+[data-device=phone].has-reminders #lift-device .lock-alert{top:auto;bottom:19%;background:#141524a6}
+#lift-device .lock-alert:before{content:'';width:3cqmin;height:3cqmin;background:#ff665b;border-radius:50%}
+[data-device=phone] #lift-device .device-prompt{bottom:5%;font-size:4.8cqmin;letter-spacing:-.015em}
+[data-device=phone] #lift-device .device-line{left:31%;width:38%;height:1.6cqmin}
+@media(orientation:landscape){
+ [data-device=phone] #lift-device .lock-symbol{display:none}
+ [data-device=phone] #lift-device .device-clock{top:8%}
+ [data-device=phone] #lift-device .lock-sky{top:52%}
+ [data-device=phone].has-reminders #lift-device .lock-alert{top:52%;bottom:auto;left:76%}
+ [data-device=phone].has-reminders #lift-device .lock-sky{left:29%}
+ [data-device=phone] #lift-device .device-prompt{bottom:8%}
+}
+
+/* Outside menu bar */
+#city-view{--bar:calc(34px + env(safe-area-inset-top))}
+#city-view .outside-bar{
+ min-height:var(--bar);flex-wrap:nowrap;justify-content:flex-start;gap:2px;
+ padding-inline:max(8px,env(safe-area-inset-left)) max(8px,env(safe-area-inset-right));
+ color:#fff;font:500 14px/1.25 var(--desk-chrome-face);letter-spacing:-.012em;
+ background:#17192499;backdrop-filter:blur(28px) saturate(165%);-webkit-backdrop-filter:blur(28px) saturate(165%);
+ box-shadow:0 1px #ffffff25,0 2px 10px #0002
+}
+#city-view[data-solid=true] .outside-bar{background:var(--surface)}
+#city-view .outside-title{font-size:15px;font-weight:700;padding-inline:10px}
+#city-view .outside-bar #back-inside{width:auto;padding-inline:8px;gap:2px;font-weight:500}
+#back-inside:after,.look-tools [data-look]:after{display:none}
+.physical-room-on #city-view .look-tools{
+ width:auto;order:0;margin:0;border:0;gap:0;padding:0
+}
+#city-view .outside-bar #place-trigger{min-width:0;margin:0;font-weight:500;padding-inline:9px;gap:5px}
+#city-view #place-trigger span{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#city-view .outside-bar .outside-trigger{font:inherit;min-width:0;padding-inline:10px}
+#city-view .outside-bar #city-weather{margin-left:auto}
+.outside-time{white-space:pre;font-variant-numeric:tabular-nums;margin:0 8px}
+#city-view :is(#place-menu,.outside-menu){
+ position:fixed;inset:var(--bar) auto auto 8px;transform:none;cursor:default;
+ margin:0;padding:5px;border:1px solid #ffffff40;border-radius:12px;color:#fff;
+ box-shadow:0 12px 38px #0005,0 1px 4px #0004;background:var(--panel);
+ backdrop-filter:blur(26px) saturate(155%);-webkit-backdrop-filter:blur(26px) saturate(155%);
+ font:500 14px/1.25 var(--desk-chrome-face);max-height:calc(100dvh - var(--bar) - 10px);
+ overflow:auto;touch-action:pan-y
+}
+#city-view:has(:popover-open) .look-tools small{visibility:hidden}
+#city-view .outside-menu{width:min(232px,100vw - 14px)}
+#city-view .outside-bar :is(#camera-menu,#explore-menu) button[data-look]{
+ width:100%;margin:0;display:flex;justify-content:flex-start;gap:10px;padding-inline:10px;font:inherit
+}
+#city-view .outside-menu [data-look] b{display:block!important;font:inherit}
+#city-view .outside-menu button:hover{background:#2274e2}
+.outside-menu kbd{margin-left:auto;font:inherit;opacity:.75}
+.outside-menu .zoom-level{display:flex;justify-content:space-between;padding:10px 12px 6px;color:#cbcdd7;border-top:1px solid #ffffff25}
+@media(pointer:coarse),(max-width:700px){
+ #city-view{--bar:calc(46px + env(safe-area-inset-top))}
+ #city-view .outside-bar button,#city-view #place-menu button{min-height:44px}
+}
+@media(max-width:760px){
+ #city-view .outside-title,.outside-time{display:none}
+ #city-view .outside-bar{font-size:13px;padding-inline:4px;gap:0}
+ #city-view .outside-bar #place-trigger{padding-inline:4px;gap:2px}
+ #city-view .outside-bar .outside-trigger{padding-inline:7px}
+ #city-view .outside-bar #back-inside{min-width:36px;padding-inline:4px}
+}
+@media(max-width:370px){
+ #city-weather span,#place-trigger .place-icon{display:none}
+ #city-view .outside-bar .outside-trigger{padding-inline:5px}
+}
+
+[data-device=phone] .file-window[data-switch-away]{pointer-events:none}

@@ -156,9 +156,41 @@ export function outsideView(dialog,city,project,reduce,signal){
  function pan(dx,dy){
   select('');x+=dx/(base*z);y+=dy/(base*z);bounds();
  }
+ // Anchor each native popover to its menu title, even on narrow touch screens.
+ const menus=[menu,...tools.querySelectorAll('.outside-menu')];
+ function alignMenus(){
+  for(const panel of menus){
+   if(!panel.matches(':popover-open'))continue;
+   const anchor=dialog.querySelector('[popovertarget="'+panel.id+'"]');
+   const left=anchor.getBoundingClientRect().left;
+   panel.style.left=clamp(left,6,innerWidth-panel.offsetWidth-6)+'px';
+   panel.style.top=tools.parentElement.getBoundingClientRect().bottom+3+'px';
+  }
+ }
+ for(const panel of menus){
+  const anchor=dialog.querySelector('[popovertarget="'+panel.id+'"]');
+  panel.addEventListener('toggle',()=>{
+   anchor.setAttribute('aria-expanded',String(panel.matches(':popover-open')));
+   alignMenus();
+  },{signal});
+  if(panel===menu)continue;
+  const buttons=[...panel.querySelectorAll('button')];
+  anchor.onkeydown=e=>{
+   if(e.key!=='ArrowDown')return;
+   e.preventDefault();panel.showPopover();buttons[0].focus();
+  };
+  panel.onkeydown=e=>{
+   if(!['ArrowUp','ArrowDown'].includes(e.key))return;
+   e.preventDefault();
+   const i=buttons.indexOf(document.activeElement);
+   buttons[(i+(e.key==='ArrowDown'?1:-1)+buttons.length)%buttons.length].focus();
+  };
+ }
+ window.addEventListener('resize',alignMenus,{signal});
  tools.onclick=e=>{
   const action=e.target.closest('button')?.dataset.look;
   if(!action)return;
+  if(action!=='in'&&action!=='out')e.target.closest('.outside-menu')?.hidePopover();
   if(action==='event')playEvent();
   else if(action==='in'||action==='out')zoom(action==='in'?1.4:1/1.4);
   else aim(action);

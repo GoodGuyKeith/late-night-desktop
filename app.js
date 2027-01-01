@@ -686,6 +686,9 @@ function time(){
  clock.querySelector('span').textContent=now.toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'});
  clock.querySelector('b').textContent=now.toLocaleTimeString([],{hour:'numeric',minute:'2-digit',hourCycle:cycle==='auto'?undefined:cycle});
  clock.dateTime=now.toISOString();
+ const outsideTime=cityView.querySelector('.outside-time');
+ outsideTime.dateTime=clock.dateTime;
+ outsideTime.textContent=clock.querySelector('span').textContent+'  '+clock.querySelector('b').textContent;
 }
 time();setInterval(time,30000);
 document.addEventListener('keydown',e=>{if(desktop.inert||e.defaultPrevented||weatherPanel.matches(':popover-open')||e.isComposing||(e.target.closest('.terminal-stage')&&e.composedPath()[0]?.matches?.('input'))||e.target.closest('textarea,.game-stage')||document.querySelector('dialog[open]')||e.key!=='Escape')return;if(document.body.classList.contains('plain-mode'))plain(false);else if(active)hideWindow(active);else if(document.body.classList.contains('expanded'))expand()});

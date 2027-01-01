@@ -261,7 +261,9 @@ export function touchHome(frame,desktop,signal,still,putDown,studio){
  // Keep the same app mounted until the last frame, even on a quick reversal.
  const controls=shell.querySelector('.touch-controls');
  let motion=[],closing=false;
+ let slideAway;
  function clearMotion(){
+  slideAway?.();
   for(const fx of motion){fx.onfinish=null;fx.cancel()}
   // A viewport change can finish a paused gesture before pointercancel.
   // Only pointerup is allowed to commit the swipe.
@@ -320,12 +322,22 @@ export function touchHome(frame,desktop,signal,still,putDown,studio){
   const next=recentApps.find(entry=>entry.win.isConnected&&!entry.win.hidden&&!entry.win.closing&&!entry.win.matches('.front'));
   if(!next)return;
   clearMotion();
+  const previous=desktop.querySelector('.file-window.front');
   openFile(next.win.state.index);
   next.win.getAnimations().forEach(a=>a.cancel());
   source=next.button;
   recordApp(next.win,source);
-  if(!still())next.win.animate([{transform:'translateX('+direction*85+'%)',opacity:.45},{transform:'none',opacity:1}],
-   {duration:270,easing:'cubic-bezier(.22,.78,.22,1)'});
+  if(still()||!previous)return;
+  previous.dataset.switchAway='';
+  const timing={duration:320,easing:'cubic-bezier(.25,.74,.25,1)'};
+  const side=sign=>({transform:`translateX(${sign*direction*104}%) scale(.96)`,borderRadius:'26px'});
+  const center={transform:'none',borderRadius:'0px'};
+  const out=previous.animate([center,side(-1)],timing);
+  const into=next.win.animate([side(1),center],timing);
+  slideAway=out.onfinish=()=>{
+   out.onfinish=null;out.cancel();into.cancel();
+   delete previous.dataset.switchAway;slideAway=null;
+  };
  }
  function launch(button,fromSearch=false,project){
   const key=project!=null?'work':button.dataset.launch??button.dataset.recent;
@@ -367,16 +379,34 @@ export function touchHome(frame,desktop,signal,still,putDown,studio){
  // A transparent modal supplies the scroll rail and shields the previews from taps.
  const switcher=shell.querySelector('.phone-switcher'),track=switcher.querySelector('.switch-track');
  let cards=[],holdTimer;
+ // Native scrolling owns inertia and snapping. Only the contents of each
+ // slot move, so the stack never changes its own scroll geometry.
  function positionCards(){
-  const width=innerWidth;
-  const rects=cards.map(({button,exit})=>exit?null:button.getBoundingClientRect());
-  cards.forEach(({win},i)=>{
-   const r=rects[i];
-   if(!r)return;
-   win.style.setProperty('--card-transform',`translate3d(${r.x}px,${r.y}px,0) scale(${r.width/width})`);
+  if(!cards.length)return;
+  const width=innerWidth,height=innerHeight,step=cards[0].slot.getBoundingClientRect().width;
+  if(!step)return;
+  const page=track.scrollLeft/step,base=step/width;
+  cards.forEach(({win,button,slot,exit,lift=0},i)=>{
+   if(exit)return;
+   const distance=i-page;
+   const depth=Math.max(0,distance);
+   const scale=base*(1-.15*(1-Math.exp(-depth*.6)));
+   const offset=distance<0?distance*(step+10):width*.195*(1-Math.exp(-depth*.96));
+   const x=width*(1-scale)/2+offset,y=height*(1-scale)/2+lift;
+   const layer=cards.length-i;
+   slot.style.zIndex=layer;
+   win.style.setProperty('--card-layer',layer);
+   win.style.setProperty('--card-transform',`translate3d(${x}px,${y}px,0) scale(${scale})`);
+   button.style.transform=`translate3d(${offset-distance*step}px,${lift}px,0) scale(${scale/base})`;
+   button.firstChild.style.opacity=Math.max(0,1-Math.abs(distance)*1.75);
   });
  }
  track.onscroll=positionCards;
+ function clearCard(win){
+  win.removeAttribute('data-preview-card');
+  win.style.removeProperty('--card-transform');
+  win.style.removeProperty('--card-layer');
+ }
  function leaveSwitcher(){
   clearTimeout(holdTimer);
   if(!switcher.open)return;
@@ -384,8 +414,7 @@ export function touchHome(frame,desktop,signal,still,putDown,studio){
   body.classList.remove('switching-apps');
   for(const {win,exit} of cards){
    exit?.cancel();
-   win.removeAttribute('data-preview-card');
-   win.style.removeProperty('--card-transform');
+   clearCard(win);
   }
   cards=[];track.replaceChildren();
  }
@@ -409,13 +438,20 @@ export function touchHome(frame,desktop,signal,still,putDown,studio){
   const {win,button}=card;
   const index=cards.indexOf(card);
   if(index<0)return;
+  const before=still()?null:cards.map(c=>c.win.style.getPropertyValue('--card-transform'));
+  before?.splice(index,1);
   cards.splice(index,1);
-  button.remove();win.removeAttribute('data-preview-card');win.style.removeProperty('--card-transform');
+  card.slot.remove();clearCard(win);
   hideWindow(win);
   if(!cards.length){switchHome();return}
   const next=cards[Math.min(index,cards.length-1)].button;
-  next.scrollIntoView({inline:'center',block:'nearest'});
+  next.parentElement.scrollIntoView({inline:'center',block:'nearest'});
   next.focus({preventScroll:true});positionCards();
+  before?.forEach((transform,i)=>{
+   const target=cards[i].win;
+   const end=target.style.getPropertyValue('--card-transform');
+   if(transform!==end)target.animate([{transform},{transform:end}],{duration:210,easing:'ease-out'});
+  });
  }
  function makeCard(win){
   const id=win.state.index;
@@ -428,7 +464,9 @@ export function touchHome(frame,desktop,signal,still,putDown,studio){
   const caption=document.createElement('span');
   caption.append(home.querySelector('[data-launch="'+tile+'"] svg').cloneNode(true),name);
   button.append(caption);
-  const card={win,button,origin};
+  const slot=document.createElement('div');
+  slot.className='switch-slot';slot.append(button);
+  const card={win,button,origin,slot};
   button.setAttribute('aria-keyshortcuts','Delete Backspace');
   win.dataset.previewCard='';
   win.getAnimations().forEach(a=>a.cancel());
@@ -441,7 +479,7 @@ export function touchHome(frame,desktop,signal,still,putDown,studio){
    if(start==null)return;
    const dy=Math.min(0,e.clientY-start);
    if(dy<-10)vertical=true;
-   if(vertical){button.style.transform='translateY('+dy+'px)';positionCards()}
+   if(vertical){card.lift=dy;positionCards()}
   };
   button.onpointerup=button.onpointercancel=e=>{
    if(start==null)return;
@@ -456,7 +494,7 @@ export function touchHome(frame,desktop,signal,still,putDown,studio){
     card.exit=win.animate([{translate:'0 0'},{translate:'0 -100dvh'}],timing);
     return;
    }
-   button.style.transform='';positionCards();
+   card.lift=0;positionCards();
   };
   button.onclick=e=>{if(!vertical||!e.detail)resumeCard(card)};
   button.onkeydown=e=>{
@@ -464,7 +502,7 @@ export function touchHome(frame,desktop,signal,still,putDown,studio){
    if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
     e.preventDefault();
     const next=cards[cards.indexOf(card)+(e.key==='ArrowRight'?1:-1)];
-    next?.button.focus({preventScroll:true});next?.button.scrollIntoView({inline:'center',block:'nearest'});
+    next?.button.focus({preventScroll:true});next?.slot.scrollIntoView({inline:'center',block:'nearest',behavior:still()?'instant':'smooth'});
    }
   };
   return card;
@@ -482,7 +520,7 @@ export function touchHome(frame,desktop,signal,still,putDown,studio){
   clearMotion();closing=false;drag=null;ignoreTap=true;
   open.sort((a,b)=>Number(b.style.zIndex)-Number(a.style.zIndex));
   cards=open.map(makeCard);
-  track.replaceChildren(...cards.map(card=>card.button));
+  track.replaceChildren(...cards.map(card=>card.slot));
   body.classList.add('switching-apps');
   switcher.showModal();desktop.inert=true;gameStates();
   track.scrollLeft=0;positionCards();

@@ -62,10 +62,10 @@ html.scene-opening #scene-loading{animation:lights-up .66s ease-in-out both}
  progress();
 })();
 </script><link rel="stylesheet" href="./styles.css?v=flow1"><link rel="stylesheet" href="./typography.css?v=mac1"><link rel="stylesheet" href="./explorer.css?v=flow1"><link rel="stylesheet" href="./settings.css?v=mac1"><link rel="stylesheet" href="./discover.css?v=phone1"><link rel="stylesheet" href="./project-viewer.css?v=glideMap1"><link rel="preload" as="script" href="./settings.js?v=ios5">
-<link rel="preload" as="script" href="./app.js?v=switch1">
-<link rel="modulepreload" href="./src/scene/main.js?v=glideMap1">
+<link rel="preload" as="script" href="./app.js?v=stack2">
+<link rel="modulepreload" href="./src/scene/main.js?v=stack2">
 <link rel="modulepreload" href="./vendor/three.module.min.js">
-<link rel="stylesheet" href="./device.css?v=glideMap1"><link rel="stylesheet" href="./tablet.css?v=pad1"><link rel="stylesheet" href="./studio.css?v=studio1"><link rel="stylesheet" href="./calendar.css?v=cal1"></head>
+<link rel="stylesheet" href="./device.css?v=stack2"><link rel="stylesheet" href="./tablet.css?v=pad1"><link rel="stylesheet" href="./studio.css?v=studio1"><link rel="stylesheet" href="./calendar.css?v=cal1"></head>
 <body><div id="scene-loading" role="status">
 <svg viewBox="0 0 320 134" aria-hidden="true">
  <path fill="#ffe0a3" d="M229 10a17 17 0 1 0 17 23 20 20 0 0 1-17-23"/>
@@ -87,17 +87,27 @@ html.scene-opening #scene-loading{animation:lights-up .66s ease-in-out both}
 <div class="weather-choices" aria-label="Choose conditions" role="group"></div>
 </section>
 <dialog id="city-view" aria-label="City view"><div class="outside-bar">
- <button type="button" id="back-inside" aria-label="Back to desk" autofocus><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m14 5-7 7 7 7"/></svg><span>Back to desk</span></button>
+ <button type="button" id="back-inside" aria-label="Back to desk" autofocus><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m14 5-7 7 7 7"/></svg><span>Desk</span></button>
+ <strong class="outside-title">Outside</strong>
  <button id="place-trigger" type="button" popovertarget="place-menu" aria-haspopup="menu" aria-controls="place-menu"><span></span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m7 9 5 5 5-5"/></svg></button>
 <div class="look-tools" role="group" aria-label="City camera">
  <small aria-live="polite">Drag to look around · Scroll or pinch to zoom</small>
+ <button class="outside-trigger" popovertarget="camera-menu">View</button>
+ <button class="outside-trigger" popovertarget="explore-menu">Explore</button>
+ <div class="outside-menu" id="explore-menu" popover>
  <button data-look="event" aria-label="See the constellation" title="See the constellation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3Q9 12 1 12Q9 12 9 21Q9 12 17 12Q9 12 9 3ZM18 2v6m-3-3h6"/></svg><b>Find stars</b></button>
  <button data-look="clock" aria-label="Visit the station clock" title="Station clock"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg><b>Station clock</b></button>
  <button data-look="train" aria-label="Follow train" aria-pressed="false" title="Follow train"><svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="16" rx="4"/><path d="M5 11h14M5 6h14M12 6v5M8 14h1m6 0h1M8 18l-3 4m11-4 3 4M7 20h10"/></svg><b>Follow train</b></button>
- <button data-look="reset" aria-label="Reset view" title="Reset view"><svg viewBox="0 0 24 24"><path d="M3 9V5a2 2 0 0 1 2-2h4m6 0h4a2 2 0 0 1 2 2v4m0 6v4a2 2 0 0 1-2 2h-4m-6 0H5a2 2 0 0 1-2-2v-4"/><circle cx="12" cy="12" r="3"/></svg></button>
- <button data-look="out" aria-label="Zoom out" title="Zoom out">−</button><output aria-label="Zoom">1×</output><button data-look="in" aria-label="Zoom in" title="Zoom in">+</button>
+ </div>
+ <div class="outside-menu" id="camera-menu" popover>
+ <button data-look="reset" aria-label="Reset view" title="Reset view"><svg viewBox="0 0 24 24"><path d="M3 9V5a2 2 0 0 1 2-2h4m6 0h4a2 2 0 0 1 2 2v4m0 6v4a2 2 0 0 1-2 2h-4m-6 0H5a2 2 0 0 1-2-2v-4"/><circle cx="12" cy="12" r="3"/></svg><b>Reset view</b><kbd>0</kbd></button>
+ <button data-look="in" aria-label="Zoom in"><b>Zoom in</b><kbd>+</kbd></button>
+ <button data-look="out" aria-label="Zoom out"><b>Zoom out</b><kbd>−</kbd></button>
+ <div class="zoom-level">Zoom <output aria-label="Zoom">1×</output></div>
+ </div>
 </div>
  <button id="city-weather" popovertarget="weather-panel" aria-label="Change weather"></button>
+ <time class="outside-time"></time>
 </div>
 <div id="place-menu" popover role="menu" aria-label="Outside environment"></div>
 <select hidden id="neighbourhood" aria-label="Outside environment"><option value="city">Station Quarter</option><option value="river">Japanese Riverside</option><option value="harbour">Coastal Harbour</option><option value="mountain">Mountain Observatory</option></select>
@@ -123,10 +133,10 @@ try{
  ].map(load));
  await load('./settings.js?v=ios5');
  await load('./calendar.js?v=cal1');
- await load('./app.js?v=switch1');
+ await load('./app.js?v=stack2');
  deskTasks.refresh();
  window.deskSceneBoot.progress();
- import('./src/scene/main.js?v=glideMap1').catch(window.deskSceneBoot.fallback);
+ import('./src/scene/main.js?v=stack2').catch(window.deskSceneBoot.fallback);
 }catch{
  const notice=document.createElement('dialog');
  notice.className='desk-retry';

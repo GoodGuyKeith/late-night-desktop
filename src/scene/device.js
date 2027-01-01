@@ -1,4 +1,4 @@
-import {touchHome} from './touch-home.js?v=glideMap1';
+import {touchHome} from './touch-home.js?v=stack2';
 import {glassTransform} from './touch-layout.js?v=audit2';
 // Classify the CSS viewport, not the user agent. Turning a handset sideways
 // keeps the handset; a narrow desktop window still gets the monitor.
@@ -16,10 +16,18 @@ export function setupDevice(frame,reduce,signal,showShell,studio,layout){
  face.id='lift-device';
  face.innerHTML=`
   <span class="island"></span>
+  <span class="lock-symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3"/><rect x="4" y="10" width="16" height="12" rx="3" fill="currentColor" stroke="none"/></svg></span>
   <span class="device-clock"><span></span><time></time></span>
+  <span class="lock-sky"></span><span class="lock-alert">Reminders due</span>
   <span class="device-prompt"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg>Tap to pick up</span>
   <span class="device-line"></span>`;
  frame.append(face);
+ function lockWeather(){
+  const [name,temp,,,,path]=conditions[document.documentElement.dataset.weather];
+  face.querySelector('.lock-sky').innerHTML=weatherIcon(path)+'<b>'+temp+'°</b> '+name;
+ }
+ lockWeather();
+ window.addEventListener('desk-weather',lockWeather,{signal});
  const shade=document.createElement('div');
  shade.id='device-shade';frame.before(shade);
  const veil=document.createElement('div');
@@ -119,6 +127,7 @@ export function setupDevice(frame,reduce,signal,showShell,studio,layout){
   clearInterval(timer);
   if(kind){
    body.dataset.device=kind;
+   face.querySelector('.device-prompt').lastChild.textContent=kind==='phone'?'Swipe up to open':'Tap to pick up';
    home??=touchHome(frame,desktop,signal,still,()=>travel(false),studio);
    face.setAttribute('aria-label',kind==='phone'?'Pick up iPhone':'Pick up iPad and open portfolio');
    desktop.deviceTransition=travel;
