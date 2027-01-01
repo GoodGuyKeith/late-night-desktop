@@ -488,6 +488,7 @@ nightFiles.menuBar(desktop,menu,{
     ['About Keith',()=>openFile(1)],
     ['System Settings…',()=>openSettings(),{divide:true}],
     ['Change Wallpaper…',()=>openSettings('wallpaper')],
+    ['Calendar & Notifications…',deskCalendar.open],
     ['Sleep',sleepDesktop,{divide:true}],
     ['Shut Down',()=>{sleepDesktop();window.close()}]
   ],

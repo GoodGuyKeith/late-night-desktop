@@ -22,6 +22,7 @@ function systemSearch(desktop,launch,visit){
  function add(name,kind,art,action,detail,terms='',image=''){
   entries.push({name,kind,art,action,detail,image,title:fold(name),words:fold([name,kind,terms,detail].join(' '))});
  }
+ add('Calendar','Reminders','tasks',deskCalendar.open,'View notifications and schedule a reminder.','date month time alerts');
  add('Projects','Finder','folder',()=>visit('showcase'),'Browse Selected Work.','portfolio gallery');
  add('About Keith','Profile','person',()=>launch(1),'Education, experience and selected work.','smu finance fintech');
  add('Résumé.pdf','Preview','doc',()=>launch(9),'One page · Open or save the PDF.','keith goh cv experience');

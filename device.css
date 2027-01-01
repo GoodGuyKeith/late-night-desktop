@@ -290,7 +290,7 @@ body[data-device=phone].expanded .desktop-screen .file-window.front{
 @media(orientation:portrait) and (min-height:700px) and (min-width:300px) and (max-aspect-ratio:2/3){
  [data-device=phone] .touch-page .phone-projects{display:grid}
 }
-[data-device=phone] #touch-shell header button{display:flex;align-items:center;justify-content:center;gap:4px}
+[data-device=phone] #touch-shell header button:not(.pad-multi){display:flex;align-items:center;justify-content:center;gap:4px}
 [data-device=phone] #touch-shell header button[hidden]{display:none}
 [data-device=phone] #touch-shell [data-desk] span{line-height:1;transform:translateY(-3px)}
 [data-device=phone] .phone-finder[open]{

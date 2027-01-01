@@ -51,6 +51,8 @@ export function touchHome(frame,desktop,signal,still,putDown,studio){
   <div></div>
  </dialog>`;
  frame.append(shell);
+ deskCalendar.bind(shell.querySelector('time'));
+ deskCalendar.bind(shell.querySelector('.touch-owner'));
  const home=shell.querySelector('.touch-home'),back=shell.querySelector('[data-home-button]');
  const body=document.body;
  let source,drag;
@@ -163,13 +165,17 @@ export function touchHome(frame,desktop,signal,still,putDown,studio){
    row.prepend((target.querySelector('img')||target.querySelector('svg')).cloneNode(true));
    row.onclick=()=>{
     finder.close();
+    if(target===calendarIcon){deskCalendar.open();return}
     launch(target.offsetWidth?target:work,true,project);
    };
    matches.push(row);
   }
+  const calendarIcon=document.createElement('span');
+  calendarIcon.innerHTML='<svg viewBox="0 0 32 32" style="background:white"><path fill="#ff514d" d="M0 0h32v8H0z"/><text x="16" y="27" font-size="18" text-anchor="middle">'+new Date().getDate()+'</text></svg>';
   add('Selected Work',work);
   icons.forEach(([name],i)=>add(name,home.querySelector('[data-launch="'+i+'"]')));
   projects.forEach(([, , , ,id,tab],i)=>add(casebook.profiles.find(p=>p.id===id).title,home.querySelector('[data-shortcut="'+i+'"]'),tab));
+  add('Calendar',calendarIcon);
   results.replaceChildren(...matches);
   if(!matches.length)results.textContent='No results';
   results.scrollTop=0;
