@@ -21,7 +21,7 @@ export function setupTablet(T,tablet,camera,reduce,signal,showMesh,repaint,engin
    <div class="pad-pencil"></div>
    <div class="pad-screen">
     <div class="pad-display">
-    <img class="pad-wall" src="./desktop-assets/dusk-folds.svg" alt="" draggable="false">
+    <img class="pad-wall" src="./desktop-assets/dusk-folds.webp" alt="" draggable="false">
     <div class="pad-status" aria-hidden="true"><span>iPad</span><svg viewBox="0 0 52 14"><path d="M1 4q9-7 18 0M4 7q6-5 12 0M7 10q3-3 6 0M9 12h2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="25" y="1" width="23" height="12" rx="3" fill="none" stroke="currentColor"/><path fill="currentColor" d="M27 3h18v8H27zM50 5h1v4h-1z"/></svg></div>
     <section class="pad-home" aria-label="Home screen" inert>
      <div class="pad-today"><time></time><span></span></div>

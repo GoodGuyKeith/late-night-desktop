@@ -354,7 +354,7 @@ body[data-device=phone].expanded .desktop-screen .file-window:is(.front,[data-sw
 
 /* Tablet Home uses the same dusk artwork as the desk iPad. */
 [data-device=tablet] #lift-device:not([hidden]),[data-device=tablet] .touch-home{
- background:linear-gradient(#10154029,transparent 45%,#0d0d4133),url('./desktop-assets/dusk-folds.svg') center/cover #31378b
+ background:linear-gradient(#10154029,transparent 45%,#0d0d4133),url('./desktop-assets/dusk-folds.webp') center/cover #31378b
 }
 [data-device=tablet] #touch-shell{z-index:auto;--tile:clamp(50px,8.5vmin,78px)}
 [data-device=tablet] .touch-home{z-index:0;overscroll-behavior:contain}
