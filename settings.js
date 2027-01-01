@@ -29,6 +29,9 @@ const deskSettings=(()=>{
   const field=screen.querySelector('[data-outside-place]');
   if(field)field.value=prefs.place;
  };
+ function persist(){
+  try{localStorage.setItem(key,JSON.stringify(prefs));stored=true}catch{stored=false}
+ }
  function apply(){
   place.value=prefs.place;
   if(previousPlace!==prefs.place){
@@ -83,6 +86,8 @@ const deskSettings=(()=>{
     <div class="pref-row"><button data-cancel>Cancel</button><button data-confirm>Restore Defaults</button></div></div>`
   };
   function sync(){
+   const volume=inner('[data-range=volume]');
+   if(volume){volume.value=prefs.volume;volume.nextElementSibling.textContent=prefs.volume+'%'}
    const sky=document.documentElement.dataset.weather;
    for(const b of content.querySelectorAll('[data-choice]')){
     const k=b.dataset.choice;
@@ -102,8 +107,7 @@ const deskSettings=(()=>{
   }
   function save(){
    apply();api.changed();
-   try{localStorage.setItem(key,JSON.stringify(prefs));stored=true}catch{stored=false}
-   sync();
+   persist();sync();
   }
   function show(id){
    host.dataset.page=id;
@@ -146,5 +150,9 @@ const deskSettings=(()=>{
   win.settingsPage=show;
   show('appearance');
  }
- return {prefs,mount};
+ function quickAdjust(volume,motion){
+  prefs.volume=volume;prefs.motion=motion;
+  apply();persist();screen.querySelector('.settings-window')?.refreshSettings();
+ }
+ return {prefs,mount,quickAdjust};
 })();

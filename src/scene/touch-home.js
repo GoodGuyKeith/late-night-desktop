@@ -24,6 +24,7 @@ export function touchHome(frame,desktop,signal,still,putDown,studio){
  shell.innerHTML=`
  <div class="touch-controls"><header><button data-home-button>‹ Home</button><time></time>
   <button class="pad-multi" aria-haspopup="dialog" aria-label="Multitasking"><svg viewBox="0 0 24 18" aria-hidden="true"><rect x="1" y="1" width="22" height="16" rx="4"/><path d="M12 1v16"/></svg>Split View</button>
+  <button class="quick-trigger" aria-label="Control Center" aria-haspopup="dialog"></button>
   <svg class="phone-status" aria-hidden="true" viewBox="0 0 69 14" fill="currentColor">
    <path d="M1 12V9h3v3zm5 0V7h3v5zm5 0V4h3v8zm5 0V1h3v11z"/>
    <path fill="none" stroke="currentColor" stroke-width="2.2" d="M24 5Q32-2 40 5M27 8q5-4 10 0m-7 3q2-2 4 0"/>
@@ -39,6 +40,10 @@ export function touchHome(frame,desktop,signal,still,putDown,studio){
    </button>
    <nav aria-label="Apps">${icons.map(icon).slice(0,4).join('')}</nav>
    <nav class="phone-projects" aria-label="Projects">${projects.map(icon).join('')}</nav>
+   <div class="phone-widgets">
+    <button class="day-widget" aria-haspopup="dialog"><small></small><strong></strong><span></span></button>
+    <button class="sky-widget" aria-haspopup="dialog"><small>Desk weather</small><strong></strong><span></span></button>
+   </div>
    <button class="phone-search" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>Search</button>
    <nav aria-label="Dock">${icons.map(icon).slice(4).join('')}</nav>
   </div>
@@ -190,6 +195,20 @@ export function touchHome(frame,desktop,signal,still,putDown,studio){
   query.value='';search();finder.showModal();fitSearch();query.focus();
  };
  const phone=()=>body.dataset.device==='phone';
+ const quick=phoneControls(shell,signal,still);
+ const day=home.querySelector('.day-widget'),sky=home.querySelector('.sky-widget');
+ day.onclick=deskCalendar.open;
+ sky.onclick=()=>shell.querySelector('.quick-trigger').click();
+ function updateSky(){
+  const mode=document.documentElement.dataset.weather;
+  const [name,temp,,,,path]=conditions[mode];
+  sky.dataset.skyMode=mode;
+  sky.querySelector('strong').textContent=temp+'°';
+  sky.querySelector('span').innerHTML=weatherIcon(path)+name;
+ }
+ updateSky();
+ window.addEventListener('desk-weather',updateSky,{signal});
+ const recentApps=[];
  let gesture;
  home.addEventListener('touchstart',e=>{
   gesture=e.touches.length===1&&home.scrollTop===0?e.touches[0]:null;
@@ -203,6 +222,9 @@ export function touchHome(frame,desktop,signal,still,putDown,studio){
  },{passive:true});
  function clock(now,time){
   shell.querySelector('time').textContent=time;
+  day.querySelector('small').textContent=now.toLocaleDateString([],{weekday:'long'});
+  day.querySelector('strong').textContent=now.getDate();
+  day.querySelector('span').textContent=now.toLocaleDateString([],{month:'long'});
   const widget=shell.querySelector('.touch-owner');
   widget.querySelector('small').textContent=now.toLocaleDateString([],{weekday:'long'});
   widget.querySelector('span').textContent=now.toLocaleDateString([],{day:'numeric',month:'short'});
@@ -213,6 +235,7 @@ export function touchHome(frame,desktop,signal,still,putDown,studio){
   const held=!!body.dataset.device&&body.classList.contains('expanded');
   if(!held){drag=null;if(motion.length)finishMotion()}
   if(finder.open&&!held)finder.close();
+  if(quick.open&&(!phone()||!held))quick.close();
   layoutPair();
   if(!held||!source){
    if(picker.open)picker.close();
@@ -281,6 +304,23 @@ export function touchHome(frame,desktop,signal,still,putDown,studio){
 
  }
  window.addEventListener('resize',finishMotion,{signal});
+ function recordApp(win,button){
+  const index=recentApps.findIndex(entry=>entry.win===win);
+  if(index>=0)recentApps.splice(index,1);
+  recentApps.unshift({win,button});
+  recentApps.length=Math.min(2,recentApps.length);
+ }
+ function switchApp(direction){
+  const next=recentApps.find(entry=>entry.win.isConnected&&!entry.win.matches('.front'));
+  if(!next)return;
+  clearMotion();
+  openFile(next.win.state.index);
+  next.win.getAnimations().forEach(a=>a.cancel());
+  source=next.button;
+  recordApp(next.win,source);
+  if(!still())next.win.animate([{transform:'translateX('+direction*85+'%)',opacity:.45},{transform:'none',opacity:1}],
+   {duration:270,easing:'cubic-bezier(.22,.78,.22,1)'});
+ }
  function launch(button,fromSearch=false,project){
   const key=project!=null?'work':button.dataset.launch??button.dataset.recent;
   const action=key==='work'?key:icons[Number(key)][4];
@@ -304,6 +344,7 @@ export function touchHome(frame,desktop,signal,still,putDown,studio){
   const win=desktop.querySelector('.front');
   if(!win)return;
   win.getAnimations().forEach(a=>a.cancel());
+  if(phone())recordApp(win,button);
   source=button;sync();
   if(win.terminal)win.terminal.focus();else win.focus({preventScroll:true});
   if(!still())appMotion(button,false);
@@ -324,11 +365,14 @@ export function touchHome(frame,desktop,signal,still,putDown,studio){
  handle.onpointerdown=e=>{
   if(!e.isPrimary||closing||!source)return;
   ignoreTap=false;
-  drag={id:e.pointerId,y:e.clientY,tracking:false};
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY,tracking:false};
   handle.setPointerCapture(e.pointerId);
  };
  handle.onpointermove=e=>{
-  if(drag?.id!==e.pointerId||still())return;
+  if(drag?.id!==e.pointerId)return;
+  const dx=Math.abs(e.clientX-drag.x);
+  if(phone()&&!drag.tracking&&dx>10&&dx>Math.abs(drag.y-e.clientY)*1.4)drag.horizontal=true;
+  if(drag.horizontal||still())return;
   const dy=Math.max(0,drag.y-e.clientY);
   if(!drag.tracking){
    if(dy<5||motion.length)return;
@@ -341,7 +385,12 @@ export function touchHome(frame,desktop,signal,still,putDown,studio){
  };
  function release(e){
   if(drag?.id!==e.pointerId)return;
-  const {y,tracking}=drag;drag=null;
+  const {x,y,tracking,horizontal}=drag;drag=null;
+  if(horizontal){
+   ignoreTap=true;
+   if(e.type==='pointerup'&&Math.abs(e.clientX-x)>48)switchApp(Math.sign(x-e.clientX));
+   return;
+  }
   const threshold=Math.min(56,innerHeight*.055);
   const commit=e.type==='pointerup'&&y-e.clientY>threshold;
   if(!tracking){
@@ -366,4 +415,88 @@ export function touchHome(frame,desktop,signal,still,putDown,studio){
  },{capture:true,signal});
  signal.addEventListener('abort',()=>{clearMotion();shell.remove();body.classList.remove('touch-app')});
  return {sync,clock,focus(){(source?back:home.querySelector('button')).focus({preventScroll:true})}};
+}
+
+// Phone-only quick controls. Brightness affects the simulated display only.
+function phoneControls(shell,signal,still){
+ const panel=document.createElement('dialog');
+ panel.className='quick-panel';
+ panel.setAttribute('aria-label','Control Center');
+ const glyph=path=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+path+'"/></svg>';
+ const sun=glyph('M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.5 1.5m13 13L20 20M4 20l1.5-1.5m13-13L20 4');
+ const speaker=glyph('M3 9h4l5-4v14l-5-4H3ZM16 9q3 3 0 6m3-9q6 6 0 12');
+ panel.innerHTML=`
+ <form method="dialog"><strong>Control Center</strong><button aria-label="Close Control Center">×</button></form>
+ <div class="quick-grid">
+  <button data-sound>${speaker}<span>Sound</span></button>
+  <button data-motion>${glyph('M15 3a9 9 0 1 0 6 12A10 10 0 0 1 15 3Z')}<span>Reduce Motion</span></button>
+  <label class="quick-bright">${sun}<input aria-label="Phone brightness" type="range" min="0" max="100" value="100"></label>
+  <label class="quick-volume">${speaker}<input aria-label="Keyboard volume" type="range" min="0" max="100"></label>
+  <section><strong>Desk weather</strong><div>${Object.entries(conditions).map(([id,[label,,,,,path]])=>`<button data-sky="${id}">${glyph(path)}${label}</button>`).join('')}</div></section>
+  <section><strong>Wallpaper</strong><div>${['Tidal Glass','Dusk Folds','Night Train'].map((name,i)=>`<button data-art="${i}"><i></i>${name}</button>`).join('')}</div></section>
+ </div>
+ <button data-calendar>${glyph('M4 5h16v16H4ZM4 10h16M8 3v4m8-4v4')}Calendar & Notifications</button>
+ <button class="quick-home" aria-label="Dismiss Control Center"></button>`;
+ shell.append(panel);
+ const get=s=>panel.querySelector(s),sound=get('[data-sound]'),motion=get('[data-motion]');
+ const [brightness,volume]=panel.querySelectorAll('input');
+ const arts=['tidal-glass.svg','dusk-folds.svg','midnight-viaduct.webp'];
+ function wallpaper(index){
+  document.body.style.setProperty('--phone-art','url("./desktop-assets/'+arts[index]+'")');
+  for(const b of panel.querySelectorAll('[data-art]'))b.setAttribute('aria-pressed',String(+b.dataset.art===index));
+ }
+ for(const b of panel.querySelectorAll('[data-art]')){
+  b.querySelector('i').style.backgroundImage='url("./desktop-assets/'+arts[b.dataset.art]+'")';
+  b.onclick=()=>{
+   wallpaper(+b.dataset.art);
+   try{localStorage.setItem('desk01.phone.art',b.dataset.art)}catch{}
+  };
+ }
+ try{wallpaper(Math.max(0,['0','1','2'].indexOf(localStorage.getItem('desk01.phone.art'))))}catch{wallpaper(0)}
+ function update(){
+  sound.setAttribute('aria-pressed',document.querySelector('#sound').getAttribute('aria-pressed'));
+  motion.setAttribute('aria-pressed',String(deskSettings.prefs.motion));
+  volume.value=deskSettings.prefs.volume;
+  for(const input of [brightness,volume])input.parentElement.style.setProperty('--level',input.value+'%');
+  for(const b of panel.querySelectorAll('[data-sky]'))b.setAttribute('aria-pressed',String(document.documentElement.dataset.weather===b.dataset.sky));
+ }
+ sound.onclick=()=>{soundToggle();update()};
+ motion.onclick=()=>{deskSettings.quickAdjust(+volume.value,!deskSettings.prefs.motion);update()};
+ volume.oninput=()=>{deskSettings.quickAdjust(+volume.value,deskSettings.prefs.motion);update()};
+ brightness.oninput=()=>{
+  document.body.style.setProperty('--phone-dim',.7*(1-brightness.value/100));
+  brightness.parentElement.style.setProperty('--level',brightness.value+'%');
+ };
+ for(const b of panel.querySelectorAll('[data-sky]'))b.onclick=()=>{selectWeather(b.dataset.sky);update()};
+ get('[data-calendar]').onclick=()=>{panel.close();deskCalendar.open()};
+ const bar=get('.quick-home');
+ let down;
+ bar.onclick=()=>panel.close();
+ bar.onpointerdown=e=>{down=e.clientY;bar.setPointerCapture(e.pointerId)};
+ bar.onpointerup=e=>{if(down-e.clientY>30)panel.close()};
+ panel.addEventListener('click',e=>{
+  if(e.target!==panel)return;
+  const r=panel.getBoundingClientRect();
+  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)panel.close();
+ });
+ const trigger=shell.querySelector('.quick-trigger');
+ trigger.onclick=()=>{
+  if(panel.open)return;
+  update();panel.showModal();panel.scrollTop=0;
+  if(!still())panel.animate([{opacity:0,transform:'translateY(-32px) scale(.97)'},{opacity:1,transform:'none'}],{duration:230,easing:'ease-out'});
+ };
+ let start;
+ const header=shell.querySelector('header');
+ header.addEventListener('touchstart',e=>{
+  start=document.body.dataset.device==='phone'&&e.touches.length===1?e.touches[0]:null;
+ },{passive:true,signal});
+ header.addEventListener('touchend',e=>{
+  if(!start)return;
+  const end=e.changedTouches[0],from=start;start=null;
+  if(end.clientY-from.clientY<52||Math.abs(end.clientX-from.clientX)>60)return;
+  if(from.clientX>innerWidth*.65)trigger.click();
+  else deskCalendar.open();
+ },{passive:true,signal});
+
+ return panel;
 }
