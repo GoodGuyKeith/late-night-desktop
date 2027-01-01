@@ -113,7 +113,7 @@ body[data-device].looking-out #study-scene::after{display:none}
 .touch-app #touch-shell .touch-handle{display:block;position:absolute;bottom:0;left:25%;width:50%;height:22px;pointer-events:auto;touch-action:none}
 .touch-handle:after{content:'';display:block;margin:auto;width:min(66%,150px);height:4px;border-radius:6px;background:#fff}
 body[data-device].expanded .desktop-screen{background:#121319}
-body[data-device].expanded .desktop-screen :is(.menu,#files,.player,#landscape,.grip,.lights,.expand-project,.file-window:not(.front)){display:none!important}
+body[data-device].expanded .desktop-screen :is(.menu,#files,.player,#landscape,.grip,.lights,.expand-project,.file-window:not(.front,[data-tile])){display:none!important}
 body[data-device].expanded .desktop-screen .file-window.front{inset:48px 0 22px!important;width:auto!important;height:auto!important;border-radius:0;border:0;box-shadow:none}
 body[data-device].expanded .file-window .bar{cursor:default}
 body[data-device].expanded .viewer .preview-top{padding-inline:6px}
@@ -351,3 +351,140 @@ body[data-device=phone].expanded .desktop-screen .file-window.front{
  [data-device=phone] .viewer-body footer nav button{min-height:44px;font-size:13px}
  [data-device=phone] .viewer-body .launch{min-height:44px;border-radius:12px;padding-inline:16px;font-size:15px}
 }
+
+/* Tablet Home uses the same dusk artwork as the desk iPad. */
+[data-device=tablet] #lift-device:not([hidden]),[data-device=tablet] .touch-home{
+ background:linear-gradient(#10154029,transparent 45%,#0d0d4133),url('./desktop-assets/dusk-folds.svg') center/cover #31378b
+}
+[data-device=tablet] #touch-shell{z-index:auto;--tile:clamp(50px,8.5vmin,78px)}
+[data-device=tablet] .touch-home{z-index:0;overscroll-behavior:contain}
+[data-device=tablet] #touch-shell.in-flight .touch-home{visibility:visible;pointer-events:none}
+[data-device=tablet].expanded .desktop-screen{z-index:1}
+[data-device=tablet] .touch-controls{position:absolute;inset:0;z-index:2;pointer-events:none}
+[data-device=tablet] #touch-shell header{padding-inline:max(20px,env(safe-area-inset-left));gap:16px}
+[data-device=tablet] #touch-shell header button{min-height:44px}
+[data-device=tablet] .phone-status{display:block;order:2;width:65px;color:white}
+[data-device=tablet].touch-app #touch-shell time{visibility:visible;color:white;position:absolute;left:50%;transform:translateX(-50%)}
+[data-device=tablet].touch-app #touch-shell .touch-handle{height:44px;display:grid;place-items:center}
+[data-device=tablet] .touch-handle:after{width:min(36vw,275px);height:5px}
+body[data-device=tablet].expanded .desktop-screen .file-window.front{bottom:44px!important}
+[data-device=tablet] .touch-page{
+ display:grid;width:min(88%,1120px);padding:clamp(60px,10dvh,130px) 0 max(16px,env(safe-area-inset-bottom));
+ grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:clamp(134px,25vmin,240px) auto 1fr auto auto;
+ gap:clamp(16px,4dvh,54px) 4%;align-content:stretch
+}
+[data-device=tablet] .touch-owner,[data-device=tablet] #touch-shell .touch-work{
+ margin-inline:5%;border-radius:clamp(24px,4vmin,38px);box-shadow:0 8px 25px #0b0e4938,inset 0 1px 1px #ffffff42
+}
+[data-device=tablet] .touch-owner{
+ display:flex;justify-content:space-evenly;align-items:center;background:linear-gradient(145deg,#282842ed,#101120ed);
+ font-size:clamp(30px,5.5vmin,60px);letter-spacing:-.045em
+}
+[data-device=tablet] .touch-owner small{display:block;color:#ff8179;font-size:.42em;letter-spacing:0}
+[data-device=tablet] .touch-owner span{font-size:inherit;white-space:nowrap}
+.pad-dial{width:min(39%,19vmin);aspect-ratio:1;border-radius:50%;position:relative;background:#fafaff;color:#141425}
+.pad-dial:before{
+ content:'';position:absolute;inset:4%;border-radius:50%;
+ background:repeating-conic-gradient(currentColor -1deg 1deg,transparent 1deg 30deg),repeating-conic-gradient(#aaa -.6deg .6deg,transparent .6deg 6deg);
+ mask:radial-gradient(closest-side,transparent 87%,black 88%)
+}
+.pad-dial i,.pad-dial b{position:absolute;bottom:50%;left:48.5%;width:3%;height:28%;border-radius:10px;background:currentColor;transform-origin:bottom;transform:rotate(var(--hour))}
+.pad-dial b{height:40%;transform:rotate(var(--minute))}
+.pad-dial:after{content:'';position:absolute;inset:46%;border-radius:50%;background:#ff834d}
+[data-device=tablet] #touch-shell .touch-work{
+ grid-area:1/2;align-items:end;padding:6%;font-size:clamp(19px,3.5vmin,34px);letter-spacing:-.035em;
+ background:linear-gradient(transparent 25%,#08091deb),url('./desktop-assets/desk-room.jpg') center/cover
+}
+[data-device=tablet] .work-title small{display:block;font-size:.6em;font-weight:500;letter-spacing:0}
+[data-device=tablet] .touch-covers,[data-device=tablet] .touch-page nav:last-child span{display:none}
+[data-device=tablet] .touch-page nav{display:grid;align-self:center}
+[data-device=tablet] .touch-page nav svg{width:var(--tile);border-radius:24%}
+[data-device=tablet] #touch-shell nav button{font-size:clamp(12px,1.8vmin,15px);gap:6px}
+[data-device=tablet] .touch-page nav:last-child{
+ grid-column:1/-1;grid-row:5;justify-self:center;gap:clamp(14px,3vmin,30px);padding:14px 20px;margin:0;
+ background:linear-gradient(120deg,#ffffff57,#ffffff28);backdrop-filter:blur(24px) saturate(155%);border-radius:calc(var(--tile)*.52)
+}
+[data-device=tablet] #touch-shell .phone-search{
+ display:flex;isolation:isolate;position:relative;align-items:center;justify-content:center;gap:5px;
+ grid-column:1/-1;grid-row:4;place-self:center;width:96px;height:44px;margin-bottom:-12px;font-size:13px;text-shadow:0 1px 3px #171633
+}
+[data-device=tablet] .phone-search svg{width:14px;box-shadow:none}
+[data-device=tablet] .phone-search:before{background:#15173255}
+[data-device=tablet] .phone-finder[open]{display:flex;flex-direction:column;padding:4px;overflow:hidden;max-height:calc(var(--visible-height,100dvh) - 10dvh)}
+[data-device=tablet] .phone-finder form button{min-height:44px}
+@media(orientation:portrait),(max-width:730px){
+ [data-device=tablet] .touch-page{grid-template-rows:24vmin auto auto 1fr auto auto;row-gap:3.6dvh}
+ [data-device=tablet] .touch-page nav{grid-column:1/-1}
+ [data-device=tablet] .touch-page nav:last-child{grid-row:6}
+ [data-device=tablet] #touch-shell .phone-search{grid-row:5}
+}
+#touch-shell nav button[data-recent]{display:none}
+[data-device=tablet] .touch-page nav:last-child{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:auto;gap:clamp(12px,2.6vmin,28px)}
+[data-device=tablet] #touch-shell nav button[data-recent]{display:grid}
+[data-device=tablet] #touch-shell nav [data-launch]+[data-recent]{padding-left:clamp(12px,2.6vmin,28px);border-left:1px solid #ffffff62}
+@media(max-height:680px) and (max-width:730px){
+ [data-device=tablet] .touch-page{row-gap:12px;padding-block:52px 14px;grid-template-rows:21vmin auto auto 1fr auto auto}
+ [data-device=tablet] #touch-shell{--tile:46px}
+}
+
+/* Split View keeps both real app windows mounted. */
+#touch-shell .pad-multi{display:none}
+.pad-picker{pointer-events:auto;width:min(440px,90vw);margin:58px auto auto;padding:16px;border:1px solid #ffffff29;
+ border-radius:24px;background:#20212bef;color:white;backdrop-filter:blur(32px);font:inherit}
+.pad-picker::backdrop{background:#06091f55}
+.pad-picker form{display:flex;align-items:center;justify-content:space-between;padding:0 8px 10px;font-size:17px}
+#touch-shell .pad-picker form button{color:#6db8ff;min-height:40px}
+.pad-picker section{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#touch-shell .pad-picker section button{display:flex;align-items:center;gap:10px;padding:12px;border-radius:14px;background:#ffffff10;min-height:52px;text-align:left}
+#touch-shell .pad-picker section button:is(:hover,:focus-visible){background:#3371cf}
+.pad-picker :is(svg,img){width:36px;height:36px;border-radius:9px;object-fit:cover}
+@media(min-width:640px){
+ [data-device=tablet].touch-app #touch-shell .pad-multi{
+  display:flex;align-items:center;gap:7px;position:absolute;left:50%;transform:translateX(-50%);padding-inline:14px;color:#94cbff
+ }
+ [data-device=tablet] .pad-multi svg{width:21px;fill:none;stroke:currentColor;stroke-width:1.7}
+ [data-device=tablet].touch-app #touch-shell time{position:static;transform:none;font-size:13px}
+ [data-device=tablet] .desktop-screen[data-split]{--divide:var(--pad-split,50%);background:#090a10}
+ body[data-device=tablet].expanded .desktop-screen[data-split] .file-window[data-tile]:not([hidden]){
+  display:flex!important;inset:48px 0 44px!important;width:auto!important;height:auto!important;
+  min-width:0;max-width:none;border:0;border-radius:16px;box-shadow:none
+ }
+ body[data-device=tablet].expanded .desktop-screen[data-split] .file-window[data-tile=left]:not([hidden]){right:calc(100% - var(--divide) + 5px)!important}
+ body[data-device=tablet].expanded .desktop-screen[data-split] .file-window[data-tile=right]:not([hidden]){left:calc(var(--divide) + 5px)!important}
+}
+[data-device=tablet] .desktop-screen .settings-window .paper nav{padding:10px;background:#202129;gap:4px}
+[data-device=tablet] .settings-window .paper nav button{min-height:44px;font-size:15px;gap:10px;padding:8px;border-radius:11px}
+[data-device=tablet] .settings-window .paper nav button[aria-current=true]{background:var(--selection)}
+[data-device=tablet] .settings-window nav i{width:27px;height:27px}
+[data-device=tablet] .settings-window .pref-search{font-size:16px;padding:9px}
+[data-device=tablet] .settings-window .pref-row{font-size:14px;min-height:48px}
+[data-device=tablet] .settings-window .paper .pref-back{width:44px;height:44px}
+[data-device=tablet] .settings-window .paper [role=switch]{width:48px;height:28px}
+[data-device=tablet] .settings-window [role=switch]:before{width:24px;height:24px}
+[data-device=tablet] .desktop-screen .night-files .file-browser aside button{min-height:44px;padding-inline:8px;font-size:14px;gap:8px;white-space:normal}
+[data-device=tablet] .desktop-screen .night-files .file-browser aside button[aria-current]{background:#3979d7;color:white}
+[data-device=tablet] .desktop-screen .night-files .file-browser aside button[aria-current] svg{color:white}
+[data-device=tablet] .desktop-screen .night-files .file-browser aside strong{font-size:13px;margin:16px 8px 6px}
+@container viewer (min-width:720px){
+ [data-device=tablet] .viewer-body .project-content{flex-direction:row-reverse}
+ [data-device=tablet] .project-content main{min-width:0}
+ [data-device=tablet] .viewer-body footer{
+  flex:0 0 clamp(174px,22cqw,238px);flex-direction:column;align-items:stretch;gap:8px;
+  padding:16px 10px;background:#22232b;border:0;border-right:1px solid #ffffff15;overflow:auto
+ }
+ [data-device=tablet] .viewer-body footer:before{content:'Projects';font-size:21px;font-weight:650;margin:0 8px 8px}
+ [data-device=tablet] .viewer-body footer nav{display:flex;flex-direction:column;align-items:stretch;margin:0 0 auto}
+ [data-device=tablet] .viewer-body footer nav button{min-height:52px;font-size:15px;gap:10px;border-radius:11px}
+ [data-device=tablet] .viewer-body footer nav button[aria-pressed=true]{background:#3070d4}
+ [data-device=tablet] .viewer-body footer nav button :is(img,svg){display:block;width:32px;height:32px;border-radius:7px;object-fit:cover}
+}
+.pad-divider{display:none}
+[data-device=tablet].touch-app .monitor-frame:has(.desktop-screen[data-split]) .pad-divider{
+ display:grid;place-items:center;position:absolute;top:calc(50% - 52px);left:var(--pad-split);
+ width:32px;height:104px;transform:translateX(-50%);z-index:3;pointer-events:auto;touch-action:none;cursor:col-resize
+}
+.pad-divider:after{content:'';height:56px;width:4px;border-radius:4px;background:#92929c}
+.pad-divider:active:after,.pad-divider:focus-visible:after{background:#69b5ff}
+[data-device=tablet] .desktop-screen .is-readme .note-field{font:16px/1.55 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;letter-spacing:normal;caret-color:#af7400}
+[data-device=tablet] .is-readme .window-name{font-size:0}
+[data-device=tablet] .is-readme .window-name:after{content:'Notes';font-size:15px}

@@ -53,6 +53,11 @@ document.addEventListener('visibilitychange',gameStates);
 new MutationObserver(gameStates).observe(document.body,{attributes:true,subtree:true,attributeFilter:['open']});
 function syncWindows(){
   const single=desktop.classList.contains('single-pane');
+  // A link that opens a third window leaves the pair before focus moves.
+  if(desktop.hasAttribute('data-split')&&(!active?.dataset.tile||active.hidden||active.closing)){
+    desktop.removeAttribute('data-split');
+    for(const win of windows.values())delete win.dataset.tile;
+  }
   // A maximised window still masks the desktop even when a smaller app is raised over it.
   const maxLayer=single?0:Math.max(0,...[...windows.values()].filter(win=>!win.hidden&&!win.closing&&win.state.maximized).map(win=>Number(win.style.zIndex)));
   const covered=maxLayer>0;
@@ -61,7 +66,7 @@ function syncWindows(){
   desktop.classList.toggle('window-covered',covered);
   files.inert=covered;$('.player').inert=covered;
   for(const win of windows.values()){
-    win.inert=win.hidden||win.closing||(win!==active&&(single||Number(win.style.zIndex)<maxLayer));
+    win.inert=win.hidden||win.closing||(win!==active&&!win.dataset.tile&&(single||Number(win.style.zIndex)<maxLayer));
     win.classList.toggle('front',win===active&&!win.hidden);
   }
   const index=active?.state.index;

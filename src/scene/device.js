@@ -1,4 +1,4 @@
-import {touchHome} from './touch-home.js?v=phone4';
+import {touchHome} from './touch-home.js?v=pad3';
 import {glassTransform} from './touch-layout.js?v=audit2';
 // Classify the CSS viewport, not the user agent. Turning a handset sideways
 // keeps the handset; a narrow desktop window still gets the monitor.

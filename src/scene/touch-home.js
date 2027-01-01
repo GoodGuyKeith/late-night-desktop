@@ -23,6 +23,7 @@ export function touchHome(frame,desktop,signal,still,putDown,studio){
  const icon=([name,top,bottom,drawing],i,group)=>`<button aria-label="${name}" data-${group===projects?'shortcut':'launch'}="${i}"><svg aria-hidden="true" viewBox="0 0 64 64" fill="white" style="background:linear-gradient(${top},${bottom})">${drawing}</svg><span>${name}</span></button>`;
  shell.innerHTML=`
  <div class="touch-controls"><header><button data-home-button>‹ Home</button><time></time>
+  <button class="pad-multi" aria-haspopup="dialog" aria-label="Multitasking"><svg viewBox="0 0 24 18" aria-hidden="true"><rect x="1" y="1" width="22" height="16" rx="4"/><path d="M12 1v16"/></svg>Split View</button>
   <svg class="phone-status" aria-hidden="true" viewBox="0 0 69 14" fill="currentColor">
    <path d="M1 12V9h3v3zm5 0V7h3v5zm5 0V4h3v8zm5 0V1h3v11z"/>
    <path fill="none" stroke="currentColor" stroke-width="2.2" d="M24 5Q32-2 40 5M27 8q5-4 10 0m-7 3q2-2 4 0"/>
@@ -32,7 +33,7 @@ export function touchHome(frame,desktop,signal,still,putDown,studio){
  <button class="touch-handle" aria-label="Home"></button></div>
  <div class="touch-home">
   <div class="touch-page">
-   <div class="touch-owner"><span></span><strong>Keith Goh</strong></div>
+   <div class="touch-owner"><div class="pad-dial" aria-hidden="true"><i></i><b></b></div><div><small></small><span></span></div></div>
    <button class="touch-work" data-launch="work"><span class="work-title"><small>Keith Goh</small>Selected Work <svg aria-hidden="true" viewBox="0 0 16 16"><path d="M3 13 13 3M4 3h9v9" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></span>
     <span class="touch-covers">${[casebook.captures[1].image,casebook.demos.hang.image,casebook.demos.map.image,'./desktop-assets/desk-room.jpg'].map(src=>`<img src="${src}" alt="">`).join('')}</span>
    </button>
@@ -42,6 +43,9 @@ export function touchHome(frame,desktop,signal,still,putDown,studio){
    <nav aria-label="Dock">${icons.map(icon).slice(4).join('')}</nav>
   </div>
  </div>
+ <div class="pad-divider" role="separator" tabindex="0" aria-label="Resize Split View" aria-orientation="vertical" aria-valuenow="50"></div>
+ <dialog class="pad-picker" aria-label="Multitasking"><form method="dialog">
+  <strong>Split View</strong><button>Cancel</button></form><section></section></dialog>
  <dialog aria-label="Search apps and projects" class="phone-finder">
   <form method="dialog"><input aria-label="Search apps and projects" type="search" placeholder="Search" enterkeyhint="go" autofocus autocomplete="off"><button>Cancel</button></form>
   <div></div>
@@ -52,6 +56,97 @@ export function touchHome(frame,desktop,signal,still,putDown,studio){
  let source,drag;
  const finder=shell.querySelector('.phone-finder'),query=finder.querySelector('input'),results=finder.querySelector('div');
  const work=home.querySelector('.touch-work');
+ const picker=shell.querySelector('.pad-picker');
+ const splitButton=shell.querySelector('.pad-multi');
+ const divider=shell.querySelector('.pad-divider');
+ function resizePair(percent){
+  const limit=Math.max(25,31000/innerWidth);
+  const value=Math.max(limit,Math.min(100-limit,percent));
+  frame.style.setProperty('--pad-split',value+'%');
+  divider.setAttribute('aria-valuenow',Math.round(value));
+ }
+ divider.onpointerdown=e=>{
+  if(e.isPrimary)divider.setPointerCapture(e.pointerId);
+ };
+ divider.onpointermove=e=>{
+  if(divider.hasPointerCapture(e.pointerId))resizePair(100*e.clientX/innerWidth);
+ };
+ divider.onkeydown=e=>{
+  if(!['ArrowLeft','ArrowRight'].includes(e.key))return;
+  e.preventDefault();
+  resizePair(Number(divider.getAttribute('aria-valuenow'))+(e.key==='ArrowLeft'?-5:5));
+ };
+ const paired=()=>desktop.hasAttribute('data-split');
+ function unpair(){
+  if(!paired())return;
+  desktop.removeAttribute('data-split');
+  desktop.querySelectorAll('[data-tile]').forEach(win=>delete win.dataset.tile);
+  syncWindows();
+ }
+ function layoutPair(){
+  if(paired())resizePair(Number(divider.getAttribute('aria-valuenow')));
+  if(innerWidth<640||body.dataset.device!=='tablet'){
+   if(picker.open)picker.close();
+   unpair();
+  }
+ }
+ window.addEventListener('resize',layoutPair,{signal});
+ splitButton.onclick=()=>{
+  const first=desktop.querySelector('.file-window.front');
+  if(!first)return;
+  const list=picker.querySelector('section');
+  list.replaceChildren();
+  function option(label,run,art){
+   const b=document.createElement('button');
+   b.textContent=label;
+   if(art)b.prepend(art.cloneNode(true));
+   b.onclick=()=>{picker.close();run()};
+   list.append(b);
+  }
+  if(paired()){
+   const left=desktop.querySelector('[data-tile=left]'),right=desktop.querySelector('[data-tile=right]');
+   option('Swap sides',()=>{left.dataset.tile='right';right.dataset.tile='left'});
+   option('Equal widths',()=>resizePair(50));
+   option('Wider left',()=>resizePair(62));
+   option('Wider right',()=>resizePair(38));
+   for(const win of [left,right])option('Keep '+win.dataset.tile+' only',()=>{
+    raise(win);unpair();win.focus({preventScroll:true});
+   });
+  }else{
+   for(const [label,id,tile,page] of [
+    ['Notes',4,1],['Selected Work',0,'work','showcase'],['Files',0,4,'gallery'],
+    ['Settings',12,7],['About',1,0],['Terminal',8,3]
+   ]){
+    if(first.state.index===id)continue;
+    option(label,()=>{
+     if(page)portfolio(page);else openFile(id);
+     const second=desktop.querySelector('.file-window.front');
+     if(!second||first===second)return;
+     second.getAnimations().forEach(fx=>fx.cancel());
+     first.dataset.tile='left';second.dataset.tile='right';
+     desktop.dataset.split='';resizePair(50);
+     syncWindows();
+    },home.querySelector('[data-launch="'+tile+'"] '+(page==='showcase'?'img':'svg')));
+   }
+  }
+  picker.showModal();
+ };
+ const dock=home.querySelector('nav:last-child');
+ function remember(button){
+  if(phone()||button===work||Number(button.dataset.launch)>=4)return;
+  const key=button.dataset.recent??(button.dataset.shortcut!=null?'project-'+button.dataset.shortcut:button.dataset.launch);
+  let recent=dock.querySelector('[data-recent="'+key+'"]');
+  if(!recent){
+   recent=document.createElement('button');
+   recent.dataset.recent=key;
+   recent.setAttribute('aria-label',button.getAttribute('aria-label'));
+   recent.append(button.querySelector('svg').cloneNode(true));
+   recent.onclick=()=>launch(recent,true,projects[button.dataset.shortcut]?.[5]);
+  }
+  dock.append(recent);
+  const items=dock.querySelectorAll('[data-recent]');
+  if(items.length>2)items[0].remove();
+ }
  function search(){
   const matches=[];
   function add(name,target,project){
@@ -91,7 +186,7 @@ export function touchHome(frame,desktop,signal,still,putDown,studio){
  const phone=()=>body.dataset.device==='phone';
  let gesture;
  home.addEventListener('touchstart',e=>{
-  gesture=phone()&&e.touches.length===1&&home.scrollTop===0?e.touches[0]:null;
+  gesture=e.touches.length===1&&home.scrollTop===0?e.touches[0]:null;
  },{passive:true});
  home.addEventListener('touchend',e=>{
   if(!gesture||e.touches.length)return;
@@ -102,12 +197,21 @@ export function touchHome(frame,desktop,signal,still,putDown,studio){
  },{passive:true});
  function clock(now,time){
   shell.querySelector('time').textContent=time;
-  shell.querySelector('.touch-owner span').textContent=now.toLocaleDateString([],{weekday:'long',day:'numeric',month:'long'});
+  const widget=shell.querySelector('.touch-owner');
+  widget.querySelector('small').textContent=now.toLocaleDateString([],{weekday:'long'});
+  widget.querySelector('span').textContent=now.toLocaleDateString([],{day:'numeric',month:'short'});
+  widget.style.setProperty('--hour',(now.getHours()*30+now.getMinutes()/2)+'deg');
+  widget.style.setProperty('--minute',now.getMinutes()*6+'deg');
  }
  function sync(){
   const held=!!body.dataset.device&&body.classList.contains('expanded');
   if(!held){drag=null;if(motion.length)finishMotion()}
-  if(finder.open&&(!held||!phone()))finder.close();
+  if(finder.open&&!held)finder.close();
+  layoutPair();
+  if(!held||!source){
+   if(picker.open)picker.close();
+   unpair();
+  }
   // Lay out the phone launcher once while it is offstage. Waiting for
   // pickup to remove display:none forces text and icon layout at handoff.
   shell.hidden=!held&&!phone();
@@ -134,12 +238,13 @@ export function touchHome(frame,desktop,signal,still,putDown,studio){
   if(!closing)return;
   closing=false;
   const target=source;source=null;sync();
+  if(target)remember(target);
   // Blur from the newly inert app may be deferred until after this frame.
   const active=document.activeElement;
   if(target&&!shell.inert&&(active===body||desktop.contains(active)||controls.contains(active)))
    target.focus({preventScroll:true});
  }
- function phoneMotion(target,exit){
+ function appMotion(target,exit){
   if(exit&&motion.length){
    closing=true;
    for(const fx of motion)fx.reverse();
@@ -165,26 +270,23 @@ export function touchHome(frame,desktop,signal,still,putDown,studio){
  }
  function toHome(){
   if(!source||closing)return;
-  if(phone()&&!still()){phoneMotion(source,true);return}
+  if(!still()){appMotion(source,true);return}
   closing=true;finishMotion();
-  if(!still())home.animate([{transform:'scale(.94)',opacity:.35},{transform:'none',opacity:1}],{duration:245,easing:'ease-out'});
+
  }
  window.addEventListener('resize',finishMotion,{signal});
  function launch(button,fromSearch=false,project){
-  const key=project!=null?'work':button.dataset.launch;
+  const key=project!=null?'work':button.dataset.launch??button.dataset.recent;
   const action=key==='work'?key:icons[Number(key)][4];
   if(action==='outside'){document.querySelector('#outside').click();return}
   if(action==='studio'){studio();return}
-  const r=button.getBoundingClientRect();
   // Keep Finder offstage while switching its shared project/files window.
   // A second launch can arrive before the previous animation finishes.
-  if(phone()){
-   clearMotion();closing=false;drag=null;
-   if(source){source=null;sync()}
-  }else{source=button;sync()}
+  clearMotion();closing=false;drag=null;
+  if(source){source=null;sync()}
   // Files and Selected Work share Finder. Resume only a mounted project,
   // and always let an explicit search result choose its own destination.
-  if(action==='work'&&phone()&&!fromSearch&&desktop.querySelector('.viewer .project-content'))openFile(0);
+  if(action==='work'&&!fromSearch&&desktop.querySelector('.viewer .project-content'))openFile(0);
   else if(action==='work')portfolio('showcase');
   else if(action==='files')portfolio('gallery');
   else if(action==='settings'){
@@ -194,20 +296,11 @@ export function touchHome(frame,desktop,signal,still,putDown,studio){
   else openFile(action);
   if(project!=null)desktop.querySelector('.front .work-index [data-project="'+project+'"]')?.click();
   const win=desktop.querySelector('.front');
-  if(phone()){
-   if(!win)return;
-   win.getAnimations().forEach(a=>a.cancel());
-   source=button;sync();
-   if(win.terminal)win.terminal.focus();else win.focus({preventScroll:true});
-   if(!still())phoneMotion(button,false);
-   return;
-  }
-  if(win&&!still()){
-   win.getAnimations().forEach(a=>a.cancel());
-   const x=r.x+r.width/2-innerWidth/2,y=r.y+r.height/2-innerHeight/2;
-   win.animate([{transformOrigin:'center',transform:`translate(${x}px,${y}px) scale(.24)`,opacity:.1,borderRadius:'42px'},
-    {transformOrigin:'center',transform:'none',opacity:1,borderRadius:'0'}],{duration:340,easing:'cubic-bezier(.2,.8,.18,1)'});
-  }
+  if(!win)return;
+  win.getAnimations().forEach(a=>a.cancel());
+  source=button;sync();
+  if(win.terminal)win.terminal.focus();else win.focus({preventScroll:true});
+  if(!still())appMotion(button,false);
  }
  home.onclick=e=>{
   const shortcut=e.target.closest('[data-shortcut]');
@@ -229,11 +322,11 @@ export function touchHome(frame,desktop,signal,still,putDown,studio){
   handle.setPointerCapture(e.pointerId);
  };
  handle.onpointermove=e=>{
-  if(drag?.id!==e.pointerId||!phone()||still())return;
+  if(drag?.id!==e.pointerId||still())return;
   const dy=Math.max(0,drag.y-e.clientY);
   if(!drag.tracking){
    if(dy<5||motion.length)return;
-   phoneMotion(source,true);
+   appMotion(source,true);
    for(const fx of motion)fx.pause();
    drag.tracking=true;ignoreTap=true;
   }
@@ -243,10 +336,10 @@ export function touchHome(frame,desktop,signal,still,putDown,studio){
  function release(e){
   if(drag?.id!==e.pointerId)return;
   const {y,tracking}=drag;drag=null;
-  const threshold=phone()?Math.min(56,innerHeight*.055):18;
+  const threshold=Math.min(56,innerHeight*.055);
   const commit=e.type==='pointerup'&&y-e.clientY>threshold;
   if(!tracking){
-   if(phone()&&Math.abs(y-e.clientY)>5)ignoreTap=true;
+   if(Math.abs(y-e.clientY)>5)ignoreTap=true;
    if(commit)toHome();
    return;
   }
