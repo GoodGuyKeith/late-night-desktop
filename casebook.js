@@ -20,7 +20,7 @@ const casebook=(()=>{
    detail:'If you ask for a step-free route, the map rules out inaccessible entrances before it compares times.',
    follow:'Where the estimate can be wrong',
    tradeoff:'The outdoor leg uses straight-line distance. If a fence forces a detour, the walk can take longer than the estimate. Inside, the router has a floor plan to work with and can trace a path around walls and rooms.',
-   action:'View the illustrative route example'
+   action:'Explore the campus map'
   },
   {
    id:'hang',title:'HangOut w Me',category:'Coordination tools',status:'Scheduling prototype',role:'React / TypeScript · Cloudflare Workers / D1',
@@ -70,16 +70,16 @@ const casebook=(()=>{
  ].map(([label,file,alt])=>({label,image:'./desktop-assets/'+file,alt}));
  const demos=Object.freeze({
   hang:{name:'HangOut w Me',url:'./demos/hangout.html?v=pages1',image:'./desktop-assets/project-hangout-heatmap.webp',alt:'HangOut’s original heatmap showing four sample responses across four December dates.',short:'Original app capture',caption:'Dinner poll with four sample replies.',hint:'Sample poll with the original ranking rules. Choose My Times, mark Tuesday dinner Free for Maya, then compare the top three.'},
-  map:{illustrative:true,name:'SMU Interactive Map',url:'./demos/map.html?v=study4',image:'./desktop-assets/project-map-campus.webp',alt:'Original SMU Interactive Map homepage showing a campus overview and building outlines.',short:'Original map homepage',caption:'Original homepage rendered locally from the project source.',attribution:true,hint:'Fictional route study. Use Find a room, then follow the route from the upstairs studio.'},
+  map:{name:'SMU Interactive Map',url:'https://goodguykeith.github.io/SMU-Map/',image:'./desktop-assets/smu-live.jpg',alt:'Campus map showing SMU buildings and entrances.',short:'SMU campus',caption:'Campus overview from the SMU map.',attribution:true,hint:'Select a building or use the map menu to explore its floors.'},
   notes:{name:'Alveo',url:'./demos/alveo.html?v=portrait1',image:captures[0].image,second:captures[1].image,alt:captures[0].alt,secondAlt:captures[1].alt,short:'Native iPad capture',caption:'Alveo on iPad. Select a view to inspect the original capture.',hint:'Browser study, not the native app. Open Library to search or create a note. On wide screens, pin it while you draw.'},
  });
- function cta(id){const d=demos[id];return d?'<a class="demo-link" data-demo="'+id+'" href="'+d.url+'" target="_blank" rel="noopener noreferrer">Open browser example <span aria-hidden="true">↗</span><span class="sr-only">: '+d.name+'</span></a>':''}
+ function cta(id){const d=demos[id];return d?'<a class="demo-link" data-demo="'+id+'" href="'+d.url+'" target="_blank" rel="noopener noreferrer">'+(id==='map'?'Open live map':'Open browser example')+' <span aria-hidden="true">↗</span><span class="sr-only">: '+d.name+'</span></a>':''}
  function credit(d){return d.attribution?' · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a>':''}
  function productShot(id){
   const d=demos[id];if(!d||!d.image)return '';
   return '<figure class="product-shot" data-product="'+id+'"><a href="'+d.image+'" target="_blank" rel="noopener noreferrer" aria-label="View full-size '+d.name+' capture"><img loading="lazy" src="'+d.image+'" alt="'+d.alt+'"></a><figcaption>'+d.caption+credit(d)+'</figcaption>'+(d.second?'<div class="shot-options" role="group" aria-label="Alveo views">'+captures.map((c,i)=>'<button type="button" data-shot="'+(i===0?'first':i===1?'second':i)+'" aria-pressed="'+(!i)+'">'+c.label+'</button>').join('')+'</div>':'')+'</figure>';
  }
- const exhibitLabel={notes:'Interface study',map:'Illustrative map',hang:'Sample heatmap'};
+ const exhibitLabel={notes:'Interface study',map:'Live campus map',hang:'Sample heatmap'};
  function exhibit(id){const d=demos[id];if(d?.image)return '<span class="gallery-art product-art"><img loading="lazy" src="'+d.image+'" alt="'+d.alt+'"><span>'+d.short+'</span></span>';return '<span class="gallery-art art-'+id+'"><svg aria-hidden="true" focusable="false" viewBox="0 0 280 130">'+marks[id]+'</svg><span>'+exhibitLabel[id]+'</span></span>'}
  function gallery(){
   return '<section class="work-gallery"><header><small>PORTFOLIO / 01–03</small><h2>Selected projects</h2></header><div class="work-spread">'+profiles.slice(0,3).map((p,i)=>'<article class="gallery-entry entry-'+p.id+'"><button class="exhibit exhibit-'+p.id+'" data-case="'+p.id+'" aria-label="Open '+p.title+' case file">'+exhibit(p.id)+'<span class="exhibit-copy"><small>0'+(i+1)+' / '+p.category+'</small><strong>'+p.title+'</strong><em>'+p.lead+'</em><span class="exhibit-credit">'+({notes:'Solo · iPad app',map:'Solo · campus map',hang:'Group scheduling prototype'})[p.id]+'</span><span class="open-case">Open case →</span></span></button><div class="gallery-actions">'+cta(p.id)+(demos[p.id]?.attribution?'<span class="gallery-credit">'+credit(demos[p.id]).slice(3)+'</span>':'')+'</div></article>').join('')+'</div><button class="desk-credit" data-case="desk">Behind this desk <span>Design &amp; development notes ↗</span></button></section>'

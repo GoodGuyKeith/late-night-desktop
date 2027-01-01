@@ -621,7 +621,7 @@ body[data-device=phone].expanded.switching-apps .desktop-screen .file-window:not
 body[data-device=phone].expanded.switching-apps .desktop-screen .file-window[data-preview-card]{
  display:flex!important;inset:0!important;width:100%!important;height:100%!important;
  border:0;border-radius:36px;box-shadow:0 15px 55px #03041970;
- transform-origin:top left;transform:var(--card-transform)!important;pointer-events:none
+ transform-origin:top left;transform:var(--card-transform);pointer-events:none
 }
 .switching-apps #touch-shell :is(.touch-controls,.touch-home){visibility:hidden}
 #touch-shell .phone-switcher{

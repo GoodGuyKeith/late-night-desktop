@@ -476,6 +476,9 @@ export function touchHome(frame,desktop,signal,still,putDown,studio){
    closing=false;clearMotion();drag=null;ignoreTap=true;
    return;
   }
+  // Measure before switching layout so the same window can settle into its card.
+  const lifted=drag?.pose?desktop.querySelector('.front'):null;
+  const before=lifted?.getBoundingClientRect();
   clearMotion();closing=false;drag=null;ignoreTap=true;
   open.sort((a,b)=>Number(b.style.zIndex)-Number(a.style.zIndex));
   cards=open.map(makeCard);
@@ -485,9 +488,12 @@ export function touchHome(frame,desktop,signal,still,putDown,studio){
   track.scrollLeft=0;positionCards();
   if(!still()){
    for(const {win,button} of cards){
-    const frames=[{scale:'1.06',opacity:.7},{scale:'1',opacity:1}];
-    const timing={duration:190,easing:'ease-out'};
-    win.animate(frames,timing);button.animate([{opacity:0},{opacity:1}],timing);
+    const timing={duration:310,easing:'cubic-bezier(.2,.85,.26,1)'};
+    if(win===lifted){
+     const from=`translate3d(${before.left}px,${before.top}px,0) scale(${before.width/innerWidth},${before.height/innerHeight})`;
+     win.animate([{transform:from},{transform:win.style.getPropertyValue('--card-transform')}],timing);
+    }else win.animate([{translate:'12vw 0',opacity:0},{translate:'0 0',opacity:1}],timing);
+    button.animate([{opacity:0},{opacity:1}],timing);
    }
   }
  }
@@ -530,13 +536,34 @@ export function touchHome(frame,desktop,signal,still,putDown,studio){
    for(const fx of motion)fx.pause();
    drag.tracking=true;ignoreTap=true;
   }
+  if(phone()){
+   // Pin the grabbed point to the finger. Shrink around it instead of
+   // scrubbing the launch animation towards an unrelated Home icon.
+   const scale=Math.max(.58,1-dy/(innerHeight*.86));
+   const x=e.clientX-drag.x+(drag.x-innerWidth/2)*(1-scale);
+   const y=-dy+(drag.y-innerHeight/2)*(1-scale);
+   const radius=Math.min(42,dy*.48);
+   drag.pose={transform:`translate3d(${x}px,${y}px,0) scale(${scale})`,borderRadius:radius+'px',opacity:1};
+   drag.wall={transform:'scale('+(1+.075*Math.max(0,1-dy/180))+')'};
+   motion.forEach((fx,i)=>{
+    if(!drag.ends)drag.ends=[];
+    if(!drag.ends[i]){
+     const frames=fx.effect.getKeyframes();
+     drag.ends[i]=[frames[0],frames.at(-1)].map(({transform,opacity,borderRadius})=>
+      i===2?{transform}:{transform,opacity,borderRadius});
+    }
+    const frame=i===2?drag.wall:drag.pose;
+    fx.effect.setKeyframes([frame,frame]);
+   });
+   return;
+  }
   const progress=Math.min(.83,dy/(innerHeight*.75));
   for(const fx of motion)fx.currentTime=progress*fx.effect.getTiming().duration;
  };
  function release(e){
   if(drag?.id!==e.pointerId)return;
   clearTimeout(holdTimer);
-  const {x,y,tracking,horizontal}=drag;drag=null;
+  const {x,y,tracking,horizontal,pose,wall,ends}=drag;drag=null;
   if(!source){ignoreTap=Math.abs(y-e.clientY)>5;return}
   if(horizontal){
    ignoreTap=true;
@@ -551,6 +578,14 @@ export function touchHome(frame,desktop,signal,still,putDown,studio){
    return;
   }
   closing=commit;
+  if(pose){
+   motion.forEach((fx,i)=>{
+    fx.effect.setKeyframes([i===2?wall:pose,ends[i][commit?0:1]]);
+    fx.effect.updateTiming({direction:'normal',duration:commit?285:245,easing:'cubic-bezier(.2,.78,.24,1)'});
+    fx.currentTime=0;fx.play();
+   });
+   return;
+  }
   if(!commit&&motion[0].currentTime===0){finishMotion();return}
   for(const fx of motion){
    if(!commit)fx.playbackRate=-1;

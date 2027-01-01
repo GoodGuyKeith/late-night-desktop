@@ -4,7 +4,7 @@
 function projectViewer(win,visit){
  const profiles=['map','notes','hang','desk'].map(id=>casebook.profiles.find(p=>p.id===id));
  const short=['SMU Map','Alveo','HangOut','Desk 01'];
- const actions=[casebook.demos.map.illustrative?'View route example':'Open map','Try handwriting','Open poll','Build notes'];
+ const actions=['Open live map','Try handwriting','Open poll','Build notes'];
  const bar=win.querySelector('.bar');
  const top=document.createElement('div');top.className='preview-top';
  const body=document.createElement('section');body.className='viewer-body';
@@ -65,7 +65,7 @@ function projectViewer(win,visit){
  }
  function render(){
   const p=profiles[selected],d=casebook.demos[p.id],live=mode===2,notes=p.id==='notes';
-  const tabs=['Overview','Design notes',...(d?[notes?'Sketchpad':p.id==='hang'?'Try poll':d.illustrative?'Example':'Live map']:[])];
+  const tabs=['Overview','Design notes',...(d?[notes?'Sketchpad':p.id==='hang'?'Try poll':'Live map']:[])];
   top.innerHTML='<button data-home title="Selected Work" aria-label="Back to Selected Work"><svg viewBox="0 0 18 18"><path d="M11 3 5 9l6 6"/></svg></button><strong>'+p.title+'</strong><nav aria-label="Project view">'+tabs.map((label,i)=>'<button aria-label="'+label+'" aria-pressed="'+(mode===i)+'" data-mode="'+i+'"><span>'+label+'</span><span class="short-tab">'+['Overview','Notes',notes?'Sketch':label][i]+'</span></button>').join('')+'</nav>';
   const strip=profiles.map((e,i)=>'<button data-project="'+i+'" aria-pressed="'+(selected===i)+'">'+art(e)+'<span>'+short[i]+'</span></button>').join('');
   const page=notes||selected===3?pages()[slide]:d;
@@ -73,7 +73,7 @@ function projectViewer(win,visit){
   const picture=page?'<figure class="media"><button class="shot" data-full title="Enlarge screenshot">'+image(page.image,page.alt)+'</button>'+gallery+'</figure>':'';
   const more=mode===1?'<details class="case-more"><summary>'+p.follow+'</summary><p>'+p.tradeoff+'</p></details>':'';
   const compare=notes&&mode===1?'<button class="compare" data-compare>'+(slide===1?'Show library':'Hide library')+'</button>':'';
-  const hint=!mode&&notes?'<small class="medium-note">Browser sketchpad</small>':selected===2?'<button data-film class="compare">Watch a reply · 10s</button>':'';
+  const hint=p.id==='map'?'<a class="map-site" href="'+d.url+'" target="_blank" rel="noopener noreferrer">Full site ↗</a>':!mode&&notes?'<small class="medium-note">Browser sketchpad</small>':selected===2?'<button data-film class="compare">Watch a reply · 10s</button>':'';
   const action=compare||'<button class="launch" data-open>'+actions[selected]+'</button>'+hint;
   const main=live?'<main class="live-body"><span class="loader">Opening '+p.title+'…</span></main>':
     '<main class="project-page '+p.id+'">'+picture+'<article><h1>'+(mode?p.heading:p.title)+'</h1><p>'+(mode?p.story:p.lead)+'</p><small>'+(mode?p.detail:p.role)+'</small><div>'+action+'</div>'+more+'</article></main>';
