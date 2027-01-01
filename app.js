@@ -343,6 +343,8 @@ function openFile(index,focus=true){
   win.hidden=false;win.closing=false;
   win.minimised=false;
   layoutWindow(win);raise(win);gameStates();
+  // The automatic welcome window is not a user-launched app.
+  if(focus)win.dataset.launched='';
   if(focus)discovered('app:'+index);
   if(index===6||index===7)discovered('game');
   if(focus){

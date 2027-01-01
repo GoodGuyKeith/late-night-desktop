@@ -113,7 +113,7 @@ body[data-device].looking-out #study-scene::after{display:none}
 .touch-app #touch-shell .touch-handle{display:block;position:absolute;bottom:0;left:25%;width:50%;height:22px;pointer-events:auto;touch-action:none}
 .touch-handle:after{content:'';display:block;margin:auto;width:min(66%,150px);height:4px;border-radius:6px;background:#fff}
 body[data-device].expanded .desktop-screen{background:#121319}
-body[data-device].expanded .desktop-screen :is(.menu,#files,.player,#landscape,.grip,.lights,.expand-project,.file-window:not(.front,[data-tile])){display:none!important}
+body[data-device].expanded .desktop-screen :is(.menu,#files,.player,#landscape,.grip,.lights,.expand-project,.file-window:not(.front,[data-tile],[data-preview-card])){display:none!important}
 body[data-device].expanded .desktop-screen .file-window.front{inset:48px 0 22px!important;width:auto!important;height:auto!important;border-radius:0;border:0;box-shadow:none}
 body[data-device].expanded .file-window .bar{cursor:default}
 body[data-device].expanded .viewer .preview-top{padding-inline:6px}
@@ -603,3 +603,55 @@ body[data-device=tablet].expanded .desktop-screen .file-window.front{bottom:44px
  [data-device=phone] .touch-page nav svg{width:min(15vw,8dvh)}
  [data-device=phone] .touch-page nav:last-child{padding-block:10px}
 }
+
+/* Phone App Switcher. The transparent track scrolls above inert, live windows. */
+[data-device=phone] :is(.switch-track,.touch-handle){-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+[data-device=phone].expanded:not(.touch-app) #touch-shell .touch-handle{
+ display:grid;place-items:center;pointer-events:auto;touch-action:none;
+ position:absolute;bottom:0;left:28%;width:44%;height:max(26px,var(--phone-bottom))
+}
+[data-device=phone]:not(.touch-app) .touch-handle:after{height:4px;opacity:.9}
+body[data-device=phone].expanded.switching-apps .desktop-screen{
+ visibility:visible;background:linear-gradient(#080d2399,#100d2e77),var(--phone-art) center/cover
+}
+.switching-apps .desktop-screen:before{
+ content:'';position:absolute;inset:0;pointer-events:none;backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px)
+}
+body[data-device=phone].expanded.switching-apps .desktop-screen .file-window:not([data-preview-card]){visibility:hidden}
+body[data-device=phone].expanded.switching-apps .desktop-screen .file-window[data-preview-card]{
+ display:flex!important;inset:0!important;width:100%!important;height:100%!important;
+ border:0;border-radius:36px;box-shadow:0 15px 55px #03041970;
+ transform-origin:top left;transform:var(--card-transform)!important;pointer-events:none
+}
+.switching-apps #touch-shell :is(.touch-controls,.touch-home){visibility:hidden}
+#touch-shell .phone-switcher{
+ position:fixed;inset:0;margin:0;border:0;padding:0;width:100vw;height:100dvh;max-width:none;max-height:none;
+ background:transparent;color:white;font:inherit;pointer-events:auto;overflow:hidden
+}
+.phone-switcher::backdrop{background:transparent}
+.switch-track{
+ height:100%;display:flex;align-items:center;gap:5vw;padding-inline:15vw;
+ overflow:auto hidden;scroll-snap-type:x mandatory;overscroll-behavior:contain;scrollbar-width:none
+}
+#touch-shell .switch-card{
+ position:relative;flex:0 0 70vw;height:70dvh;scroll-snap-align:center;
+ touch-action:pan-x;border-radius:24px;outline-offset:2px
+}
+#touch-shell .switch-card span{position:absolute;bottom:calc(100% + 10px);left:4px;display:flex;align-items:center;gap:9px;
+ font-size:16px;font-weight:600;white-space:nowrap;text-shadow:0 1px 5px #08071c66}
+.switch-card svg{width:30px;height:30px;border-radius:24%}
+#touch-shell .switch-home{position:absolute;bottom:max(2dvh,env(safe-area-inset-bottom));left:50%;
+ transform:translateX(-50%);border-radius:24px;background:#ffffff29;font-weight:600;min-height:44px;padding:0 24px}
+@media(orientation:landscape){
+ #touch-shell .switch-card{height:60dvh;flex-basis:60vw}
+ .switch-track{padding-inline:20vw}
+ #touch-shell .switch-home{bottom:1dvh}
+}
+
+.switching-apps #touch-shell .touch-controls :is(time,header){visibility:hidden!important}
+[data-device=phone] [data-preview-card]:is([aria-labelledby=title-1],[aria-labelledby=title-4],[aria-labelledby=title-8]) .bar,
+[data-device=phone] [data-preview-card]:is([aria-labelledby=title-1],[aria-labelledby=title-8]) .status{display:none!important}
+[data-device=phone] [data-preview-card].is-readme .note-field{
+ font:400 17px/1.42 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;letter-spacing:-.02em;padding:16px 10px
+}
+[data-device=phone] .phone-switcher .switch-track::-webkit-scrollbar{display:none}

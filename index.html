@@ -62,10 +62,10 @@ html.scene-opening #scene-loading{animation:lights-up .66s ease-in-out both}
  progress();
 })();
 </script><link rel="stylesheet" href="./styles.css?v=flow1"><link rel="stylesheet" href="./typography.css?v=mac1"><link rel="stylesheet" href="./explorer.css?v=flow1"><link rel="stylesheet" href="./settings.css?v=mac1"><link rel="stylesheet" href="./discover.css?v=phone1"><link rel="stylesheet" href="./project-viewer.css?v=flow1"><link rel="preload" as="script" href="./settings.js?v=ios5">
-<link rel="preload" as="script" href="./app.js?v=cal1">
-<link rel="modulepreload" href="./src/scene/main.js?v=ios5">
+<link rel="preload" as="script" href="./app.js?v=switch1">
+<link rel="modulepreload" href="./src/scene/main.js?v=switch1">
 <link rel="modulepreload" href="./vendor/three.module.min.js">
-<link rel="stylesheet" href="./device.css?v=ios5"><link rel="stylesheet" href="./tablet.css?v=pad1"><link rel="stylesheet" href="./studio.css?v=studio1"><link rel="stylesheet" href="./calendar.css?v=cal1"></head>
+<link rel="stylesheet" href="./device.css?v=switch1"><link rel="stylesheet" href="./tablet.css?v=pad1"><link rel="stylesheet" href="./studio.css?v=studio1"><link rel="stylesheet" href="./calendar.css?v=cal1"></head>
 <body><div id="scene-loading" role="status">
 <svg viewBox="0 0 320 134" aria-hidden="true">
  <path fill="#ffe0a3" d="M229 10a17 17 0 1 0 17 23 20 20 0 0 1-17-23"/>
@@ -123,10 +123,10 @@ try{
  ].map(load));
  await load('./settings.js?v=ios5');
  await load('./calendar.js?v=cal1');
- await load('./app.js?v=cal1');
+ await load('./app.js?v=switch1');
  deskTasks.refresh();
  window.deskSceneBoot.progress();
- import('./src/scene/main.js?v=ios5').catch(window.deskSceneBoot.fallback);
+ import('./src/scene/main.js?v=switch1').catch(window.deskSceneBoot.fallback);
 }catch{
  const notice=document.createElement('dialog');
  notice.className='desk-retry';

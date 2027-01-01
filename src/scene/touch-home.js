@@ -48,6 +48,10 @@ export function touchHome(frame,desktop,signal,still,putDown,studio){
    <nav aria-label="Dock">${icons.map(icon).slice(4).join('')}</nav>
   </div>
  </div>
+ <dialog class="phone-switcher" aria-label="App Switcher">
+  <div class="switch-track"></div>
+  <button class="switch-home">Home</button>
+ </dialog>
  <div class="pad-divider" role="separator" tabindex="0" aria-label="Resize Split View" aria-orientation="vertical" aria-valuenow="50"></div>
  <dialog class="pad-picker" aria-label="Multitasking"><form method="dialog">
   <strong>Split View</strong><button>Cancel</button></form><section></section></dialog>
@@ -233,7 +237,8 @@ export function touchHome(frame,desktop,signal,still,putDown,studio){
  }
  function sync(){
   const held=!!body.dataset.device&&body.classList.contains('expanded');
-  if(!held){drag=null;if(motion.length)finishMotion()}
+  if(switcher.open&&(!held||!phone()))leaveSwitcher();
+  if(!held){clearTimeout(holdTimer);drag=null;if(motion.length)finishMotion()}
   if(finder.open&&!held)finder.close();
   if(quick.open&&(!phone()||!held))quick.close();
   layoutPair();
@@ -246,9 +251,10 @@ export function touchHome(frame,desktop,signal,still,putDown,studio){
   shell.hidden=!held&&!phone();
   shell.inert=!held;
   const app=held&&!!source;
+  shell.querySelector('.touch-handle').setAttribute('aria-label',phone()?'App Switcher':'Home');
   home.inert=app;back.hidden=!app;
   body.classList.toggle('touch-app',app);
-  desktop.inert=!!body.dataset.device&&!app;
+  desktop.inert=!!body.dataset.device&&(!app||switcher.open);
   gameStates();
  }
  // The app and its controls travel together above a stationary wallpaper.
@@ -308,10 +314,10 @@ export function touchHome(frame,desktop,signal,still,putDown,studio){
   const index=recentApps.findIndex(entry=>entry.win===win);
   if(index>=0)recentApps.splice(index,1);
   recentApps.unshift({win,button});
-  recentApps.length=Math.min(2,recentApps.length);
+  for(let i=recentApps.length-1;i>=0;i--)if(!recentApps[i].win.isConnected)recentApps.splice(i,1);
  }
  function switchApp(direction){
-  const next=recentApps.find(entry=>entry.win.isConnected&&!entry.win.matches('.front'));
+  const next=recentApps.find(entry=>entry.win.isConnected&&!entry.win.hidden&&!entry.win.closing&&!entry.win.matches('.front'));
   if(!next)return;
   clearMotion();
   openFile(next.win.state.index);
@@ -357,13 +363,148 @@ export function touchHome(frame,desktop,signal,still,putDown,studio){
  };
  shell.querySelector('[data-desk]').onclick=putDown;
  back.onclick=toHome;
+ // Keep real windows mounted, including the text selection, project and scroll state.
+ // A transparent modal supplies the scroll rail and shields the previews from taps.
+ const switcher=shell.querySelector('.phone-switcher'),track=switcher.querySelector('.switch-track');
+ let cards=[],holdTimer;
+ function positionCards(){
+  const width=innerWidth;
+  const rects=cards.map(({button,exit})=>exit?null:button.getBoundingClientRect());
+  cards.forEach(({win},i)=>{
+   const r=rects[i];
+   if(!r)return;
+   win.style.setProperty('--card-transform',`translate3d(${r.x}px,${r.y}px,0) scale(${r.width/width})`);
+  });
+ }
+ track.onscroll=positionCards;
+ function leaveSwitcher(){
+  clearTimeout(holdTimer);
+  if(!switcher.open)return;
+  switcher.close();
+  body.classList.remove('switching-apps');
+  for(const {win,exit} of cards){
+   exit?.cancel();
+   win.removeAttribute('data-preview-card');
+   win.style.removeProperty('--card-transform');
+  }
+  cards=[];track.replaceChildren();
+ }
+ function switchHome(){
+  leaveSwitcher();source=null;sync();
+  work.focus({preventScroll:true});
+ }
+ switcher.querySelector('.switch-home').onclick=switchHome;
+ switcher.oncancel=e=>{e.preventDefault();switchHome()};
+ track.onclick=e=>{if(e.target===track)switchHome()};
+ function resumeCard(card){
+  const {win,button,origin}=card,r=button.getBoundingClientRect();
+  leaveSwitcher();source=origin;sync();
+  openFile(win.state.index);
+  win.getAnimations().forEach(a=>a.cancel());
+  recordApp(win,origin);
+  if(!still())win.animate([{transformOrigin:'top left',transform:`translate(${r.x}px,${r.y-win.offsetTop}px) scale(${r.width/innerWidth})`,borderRadius:'32px'},
+   {transformOrigin:'top left',transform:'none',borderRadius:'0'}],{duration:270,easing:'cubic-bezier(.22,.78,.22,1)'});
+ }
+ function dismissCard(card){
+  const {win,button}=card;
+  const index=cards.indexOf(card);
+  if(index<0)return;
+  cards.splice(index,1);
+  button.remove();win.removeAttribute('data-preview-card');win.style.removeProperty('--card-transform');
+  hideWindow(win);
+  if(!cards.length){switchHome();return}
+  const next=cards[Math.min(index,cards.length-1)].button;
+  next.scrollIntoView({inline:'center',block:'nearest'});
+  next.focus({preventScroll:true});positionCards();
+ }
+ function makeCard(win){
+  const id=win.state.index;
+  const tile=({0:4,1:0,4:1,5:2,6:2,7:2,8:3,12:7})[id]??4;
+  const origin=recentApps.find(entry=>entry.win===win)?.button||home.querySelector('[data-launch="'+tile+'"]');
+  const name=({0:win.matches('.viewer')?'Selected Work':'Files',4:'Notes',12:'Settings'})[id]||items[id][0];
+  const button=document.createElement('button');
+  button.className='switch-card';button.dataset.window=id;
+  button.setAttribute('aria-label','Open '+name);
+  const caption=document.createElement('span');
+  caption.append(home.querySelector('[data-launch="'+tile+'"] svg').cloneNode(true),name);
+  button.append(caption);
+  const card={win,button,origin};
+  button.setAttribute('aria-keyshortcuts','Delete Backspace');
+  win.dataset.previewCard='';
+  win.getAnimations().forEach(a=>a.cancel());
+  let start,vertical=false;
+  button.onpointerdown=e=>{
+   if(!e.isPrimary)return;
+   start=e.clientY;vertical=false;button.setPointerCapture(e.pointerId);
+  };
+  button.onpointermove=e=>{
+   if(start==null)return;
+   const dy=Math.min(0,e.clientY-start);
+   if(dy<-10)vertical=true;
+   if(vertical){button.style.transform='translateY('+dy+'px)';positionCards()}
+  };
+  button.onpointerup=button.onpointercancel=e=>{
+   if(start==null)return;
+   const remove=e.type==='pointerup'&&start-e.clientY>Math.min(94,innerHeight*.15);
+   start=null;
+   if(remove){
+    if(still()){dismissCard(card);return}
+    const timing={duration:160,easing:'ease-in',fill:'forwards'};
+    button.animate([{translate:'0 0'},{translate:'0 -100dvh'}],timing).onfinish=()=>{
+     if(switcher.open)dismissCard(card);
+    };
+    card.exit=win.animate([{translate:'0 0'},{translate:'0 -100dvh'}],timing);
+    return;
+   }
+   button.style.transform='';positionCards();
+  };
+  button.onclick=e=>{if(!vertical||!e.detail)resumeCard(card)};
+  button.onkeydown=e=>{
+   if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();dismissCard(card)}
+   if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
+    e.preventDefault();
+    const next=cards[cards.indexOf(card)+(e.key==='ArrowRight'?1:-1)];
+    next?.button.focus({preventScroll:true});next?.button.scrollIntoView({inline:'center',block:'nearest'});
+   }
+  };
+  return card;
+ }
+ function showSwitcher(){
+  if(!phone()||shell.inert||switcher.open||document.querySelector('dialog[open]'))return;
+  const open=[...desktop.querySelectorAll('.file-window[data-launched]')].filter(win=>!win.hidden&&!win.closing);
+  if(!open.length){
+   closing=false;clearMotion();drag=null;ignoreTap=true;
+   return;
+  }
+  clearMotion();closing=false;drag=null;ignoreTap=true;
+  open.sort((a,b)=>Number(b.style.zIndex)-Number(a.style.zIndex));
+  cards=open.map(makeCard);
+  track.replaceChildren(...cards.map(card=>card.button));
+  body.classList.add('switching-apps');
+  switcher.showModal();desktop.inert=true;gameStates();
+  track.scrollLeft=0;positionCards();
+  if(!still()){
+   for(const {win,button} of cards){
+    const frames=[{scale:'1.06',opacity:.7},{scale:'1',opacity:1}];
+    const timing={duration:190,easing:'ease-out'};
+    win.animate(frames,timing);button.animate([{opacity:0},{opacity:1}],timing);
+   }
+  }
+ }
+ window.addEventListener('resize',()=>{
+  clearTimeout(holdTimer);
+  if(switcher.open)positionCards();
+ },{signal});
  const handle=shell.querySelector('.touch-handle');
  // Scrub the same return animation used by Home, so release and
  // cancellation both continue from the frame under the finger.
  let ignoreTap=false;
- handle.onclick=e=>{if(!ignoreTap||!e.detail)toHome()};
+ handle.onclick=e=>{
+  if(ignoreTap&&e.detail)return;
+  if(!source||(!e.detail&&phone()))showSwitcher();else toHome();
+ };
  handle.onpointerdown=e=>{
-  if(!e.isPrimary||closing||!source)return;
+  if(!e.isPrimary||closing||(!source&&!phone()))return;
   ignoreTap=false;
   drag={id:e.pointerId,x:e.clientX,y:e.clientY,tracking:false};
   handle.setPointerCapture(e.pointerId);
@@ -372,8 +513,17 @@ export function touchHome(frame,desktop,signal,still,putDown,studio){
   if(drag?.id!==e.pointerId)return;
   const dx=Math.abs(e.clientX-drag.x);
   if(phone()&&!drag.tracking&&dx>10&&dx>Math.abs(drag.y-e.clientY)*1.4)drag.horizontal=true;
-  if(drag.horizontal||still())return;
   const dy=Math.max(0,drag.y-e.clientY);
+  if(phone()){
+   if(drag.horizontal||dy<Math.min(62,innerHeight*.1)){
+    clearTimeout(holdTimer);drag.pauseY=null;
+   }else if(drag.pauseY==null||Math.abs(e.clientY-drag.pauseY)>10){
+    drag.pauseY=e.clientY;
+    clearTimeout(holdTimer);
+    holdTimer=setTimeout(showSwitcher,260);
+   }
+  }
+  if(drag.horizontal||still()||!source)return;
   if(!drag.tracking){
    if(dy<5||motion.length)return;
    appMotion(source,true);
@@ -385,7 +535,9 @@ export function touchHome(frame,desktop,signal,still,putDown,studio){
  };
  function release(e){
   if(drag?.id!==e.pointerId)return;
+  clearTimeout(holdTimer);
   const {x,y,tracking,horizontal}=drag;drag=null;
+  if(!source){ignoreTap=Math.abs(y-e.clientY)>5;return}
   if(horizontal){
    ignoreTap=true;
    if(e.type==='pointerup'&&Math.abs(e.clientX-x)>48)switchApp(Math.sign(x-e.clientX));
@@ -413,7 +565,7 @@ export function touchHome(frame,desktop,signal,still,putDown,studio){
   e.preventDefault();e.stopPropagation();
   if(source)toHome();else putDown();
  },{capture:true,signal});
- signal.addEventListener('abort',()=>{clearMotion();shell.remove();body.classList.remove('touch-app')});
+ signal.addEventListener('abort',()=>{leaveSwitcher();clearMotion();shell.remove();body.classList.remove('touch-app')});
  return {sync,clock,focus(){(source?back:home.querySelector('button')).focus({preventScroll:true})}};
 }
 
