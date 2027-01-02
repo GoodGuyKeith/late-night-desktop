@@ -564,8 +564,37 @@ async function start(){
  let watchSecond=-1;
  const mq=()=>{canvas.dataset.motion=reduce.matches?'reduced':'ambient';change();};reduce.addEventListener('change',mq);mq();let visible=!document.hidden;
  const vis=()=>{visible=!document.hidden;prev=-1;dirty=true};document.addEventListener('visibilitychange',vis);
+ // Bring up the desk lights as Studio Reveal hands off to the live scene.
+ // Off-axis projection keeps the monitor registered during the short camera move.
+ let openingStart=null;
+ function openingPass(ms){
+  const t=Math.min(1,Math.max(0,(ms-openingStart)/1350));
+  if(t===1||reduce.matches||deskSettings.prefs.motion){
+   openingStart=null;
+   studio.renderDesk();
+   return;
+  }
+  const ease=t*t*(3-2*t),shift=device.kind()?0:.068*(1-ease);
+  const light=lamp.intensity,exposure=renderer.toneMappingExposure;
+  const x=camera.position.x,projection=camera.projectionMatrix.elements;
+  const center=projection[8];
+  try{
+   lamp.intensity=light*(.15+.85*ease);
+   renderer.toneMappingExposure=exposure*(.65+.35*ease);
+   camera.position.x=x+shift;
+   projection[8]=center-projection[0]*shift/D;
+   studio.renderDesk();
+  }finally{
+   camera.position.x=x;projection[8]=center;camera.updateMatrixWorld();
+   renderer.toneMappingExposure=exposure;lamp.intensity=light;
+  }
+ }
  function markRendered(){
-  if(canvas.dataset.drawCalls===undefined){boot.ready();window.dispatchEvent(new Event('desk-visible'))}
+  if(canvas.dataset.drawCalls===undefined){
+   boot.ready();
+   if(document.documentElement.classList.contains('scene-opening'))openingStart=performance.now();
+   window.dispatchEvent(new Event('desk-visible'));
+  }
   const desk=renderer.info.render,view=backdrop.info.render;
   canvas.dataset.drawCalls=view.calls+(room.room.visible?desk.calls:0);
   canvas.dataset.triangles=view.triangles+(room.room.visible?desk.triangles:0);
@@ -578,6 +607,7 @@ async function start(){
   if(document.body.matches('[data-device=phone].device-moving')){prev=-1;return}
   const hidden=document.body.classList.contains('asleep')||document.body.matches('.expanded:not(.looking-out)')||document.body.classList.contains('plain-mode')||document.querySelector('dialog.wi-inspect[open],#ipad[open]');
   if(hidden){
+    openingStart=null;
     if(!wasHidden)resetKeyboard();
     if(layoutPending&&document.querySelector('dialog.wi-inspect[open],#ipad[open]')){
       layoutPending=false;layout();renderAll();markRendered();
@@ -591,10 +621,13 @@ async function start(){
     wasHidden=true;prev=-1;return
   }if(wasHidden){wasHidden=false;layoutPending=true;dirty=true}
   if(layoutPending){layoutPending=false;layout()}
+  if(!room.room.visible)openingStart=null;
+  if(openingStart!==null)dirty=true;
   const deadline=nextFrame(ms,prev<0||dirty?ms:due);
   if(deadline===null)return;
   due=deadline;
-  const frameDelta=prev<0?0:Math.min(.125,(ms-prev)/1000);
+  // The first RAF timestamp can precede the synchronous startup draw.
+  const frameDelta=prev<0?0:Math.max(0,Math.min(.125,(ms-prev)/1000));
   if(!room.room.visible&&look.step(ms,elapsed,reduce.matches?0:frameDelta))dirty=true;
   const caseMotion=room.room.visible&&boxControl.step(ms);
   if(caseMotion){
@@ -669,7 +702,8 @@ async function start(){
     if(region!==items[0]&&region!==lifting)dirty=true;
     region=lifting;renderer.shadowMap.needsUpdate=true;
   }
-  if(dirty||keyMotion||lightMotion)studio.renderDesk();
+  if(openingStart!==null&&room.room.visible)openingPass(ms);
+  else if(dirty||keyMotion||lightMotion)studio.renderDesk();
   else if(room.room.visible){
     redrawRegion(region);
     // The car and watch sit on opposite ends of the desk. Skip the
