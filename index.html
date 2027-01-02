@@ -3,15 +3,45 @@
 html.scene-await,html.scene-await body{background:#182333}
 html.scene-await :is(#desk,#study-scene),html.scene-await :is(#desk,#study-scene) *{visibility:hidden!important}
 #scene-loading{display:none}
-html.scene-await #scene-loading,html.scene-opening #scene-loading{position:fixed;inset:0;z-index:2147483646;display:grid;place-content:center;justify-items:center;background:radial-gradient(ellipse at 50% 57%,#20314b,#0a1220 68%);color:#f2e8d6;font:500 13px/1.4 system-ui;letter-spacing:.08em;pointer-events:none}
-#scene-loading svg{width:min(74vw,314px);margin-bottom:16px}
-#scene-loading .train{animation:commute 3s linear infinite}
-#scene-loading .lamps{animation:lamps 2.2s ease-in-out infinite alternate}
-html.scene-opening #scene-loading{animation:lights-up .66s ease-in-out both}
-@keyframes commute{from{transform:translateX(-120px)}to{transform:translateX(330px)}}
-@keyframes lamps{from{opacity:.34}to{opacity:1}}
-@keyframes lights-up{to{opacity:0;visibility:hidden}}
-@media(prefers-reduced-motion:reduce){#scene-loading *{animation:none!important}}
+html:is(.scene-await,.scene-opening) #scene-loading{
+ position:fixed;inset:0;z-index:2147483646;display:block;overflow:hidden;pointer-events:none;
+ color:#fff5de;font:500 13px/1.4 system-ui;--plate:url('./desktop-assets/reveal-desk.webp');--heading:39%
+}
+@media(max-aspect-ratio:11/10){
+ html:is(.scene-await,.scene-opening) #scene-loading{--plate:url('./desktop-assets/reveal-narrow.webp')}
+}
+@media(pointer:coarse) and (max-width:1500px) and (max-height:1500px){
+ html:is(.scene-await,.scene-opening) #scene-loading{--plate:url('./desktop-assets/reveal-tablet.webp');--heading:9%}
+ @media(orientation:landscape){
+  html:is(.scene-await,.scene-opening) #scene-loading{--plate:url('./desktop-assets/reveal-tablet-wide.webp');--heading:7%}
+ }
+ @media(max-width:480px),(max-width:540px) and (max-aspect-ratio:20/29){
+  html:is(.scene-await,.scene-opening) #scene-loading{--plate:url('./desktop-assets/reveal-phone.webp')}
+ }
+ @media(max-height:480px) and (orientation:landscape),(max-height:540px) and (min-aspect-ratio:29/20){
+  html:is(.scene-await,.scene-opening) #scene-loading{--plate:url('./desktop-assets/reveal-landscape.webp')}
+ }
+}
+#scene-loading:before{content:"";position:absolute;inset:0;background:#0d1927 var(--plate) center/100% 100% no-repeat}
+#scene-loading .boot-label{
+ position:absolute;top:var(--heading);left:50%;transform:translate(-50%,-50%);text-align:center;
+ width:min(220px,62vw);text-shadow:0 1px 8px #091427
+}
+.boot-label strong{font-size:clamp(18px,3vmin,30px);font-weight:550;letter-spacing:-.04em}
+.boot-label span{display:block;color:#b9cde2;font-size:12px;margin-top:6px}
+.boot-label i{display:block;height:2px;margin:14px auto 0;background:#bed7fe38;border-radius:2px;overflow:hidden}
+.boot-label i:before{content:"";display:block;height:100%;background:#ffe6b8;transform-origin:left;transform:scaleX(var(--done,.05));transition:transform .3s ease}
+html.scene-opening .boot-label{animation:label-out .16s ease-out both}
+html.scene-opening #scene-loading:before{animation:unveil .95s cubic-bezier(.55,.04,.32,1) both}
+html.scene-opening #scene-loading:after{
+ content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent calc(50% - 16px),#ffdb9f55 calc(50% - 2px),#fff6db 50%,#ffdb9f55 calc(50% + 2px),transparent calc(50% + 16px));
+ animation:seam .95s cubic-bezier(.55,.04,.32,1) both
+}
+@keyframes label-out{to{opacity:0}}
+@keyframes unveil{from{clip-path:inset(0 0 0 0)}to{clip-path:inset(0 0 0 100%)}}
+@keyframes seam{from{transform:translateX(-50%);opacity:0}8%,92%{opacity:1}to{transform:translateX(50%);opacity:0}}
+@media(max-height:520px) and (pointer:coarse){.boot-label span{display:none}.boot-label i{margin-top:3px}}
+@media(prefers-reduced-motion:reduce){.boot-label i:before{transition:none}}
 </style><script>
 (()=>{
  const root=document.documentElement;
@@ -28,16 +58,32 @@ html.scene-opening #scene-loading{animation:lights-up .66s ease-in-out both}
    document.removeEventListener('visibilitychange',progress);
    if(!root.classList.contains('scene-await'))return;
    if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    const loader=document.getElementById('scene-loading');
+    const finish=()=>{
+     loader.removeEventListener('animationend',end);
+     root.classList.remove('scene-opening');
+     clearTimeout(deadline);
+    };
+    const end=e=>{if(e.animationName==='unveil')finish()};
+    const deadline=setTimeout(finish,3200);
+    loader.addEventListener('animationend',end);
     root.classList.add('scene-opening');
-    setTimeout(()=>root.classList.remove('scene-opening'),700);
    }
    root.classList.remove('scene-await');
  };
  // Decide once per navigation. A slow 3D module must never replace an
  // illustrated desk the visitor has already started using.
+ let completed=0;
+ const stages=['Preparing the desktop','Building the room','Placing the desk','Lighting the city','Finishing materials','Rendering the desk'];
  const boot=window.deskSceneBoot={
   mode:'loading',
-  progress,
+  progress(){
+   progress();
+   const label=document.querySelector('#scene-loading .boot-label');
+   if(!label||boot.mode!=='loading')return;
+   label.querySelector('span').textContent=stages[completed]||stages.at(-1);
+   label.style.setProperty('--done',Math.min(.96,++completed/(stages.length+1)));
+  },
   ready(){
    if(boot.mode!=='loading')return;
    boot.mode='physical';clearTimeout(watchdog);reveal();
@@ -67,15 +113,8 @@ html.scene-opening #scene-loading{animation:lights-up .66s ease-in-out both}
 <link rel="modulepreload" href="./vendor/three.module.min.js">
 <link rel="stylesheet" href="./device.css?v=folds2"><link rel="stylesheet" href="./tablet.css?v=padflight1"><link rel="stylesheet" href="./studio.css?v=desklook1"><link rel="stylesheet" href="./calendar.css?v=cal1"></head>
 <body><div id="scene-loading" role="status">
-<svg viewBox="0 0 320 134" aria-hidden="true">
- <path fill="#ffe0a3" d="M229 10a17 17 0 1 0 17 23 20 20 0 0 1-17-23"/>
- <path fill="#435473" d="M24 103V76H50V49H72V71H98V23H124V60H153V42H183V75H211V56H233V73H267V49H284V103Z"/>
- <path class="lamps" stroke="#ffcf87" stroke-width="6" stroke-dasharray="5 6" d="M56 56h12M104 37h16m-16 12h16m39 5h19m39 10h14m41 2h9"/>
- <path fill="#142037" d="M2 109V81H38V68H83V89H121V69H166V84H197V73H245V90H279V72H310V109Z"/>
- <path stroke="#dcaf79" stroke-width="5" stroke-dasharray="4 5" d="M54 76h22m54 0h20m53 6h30m52-3h16"/>
- <g class="train"><path fill="#adbacc" d="M0 96h102l8 9H0z"/><path stroke="#ffe4ae" stroke-width="4" stroke-dasharray="6 3" d="M3 100h99"/><path stroke="#b54c37" d="M0 104h108"/></g>
- <path stroke="#667d98" stroke-width="2" d="M0 107h320M30 108v9m48-9v14m48-14v18m48-18v18m48-18v14m48-14v9"/>
-</svg>Preparing the desk…</div><div id="study-scene" aria-hidden="true"></div><main id="desk"><section class="monitor-frame" aria-label="Portfolio monitor"><div class="desktop-screen">
+<div class="boot-label"><strong>Desk 01</strong><span>Preparing the desk</span><i aria-hidden="true"></i></div>
+</div><div id="study-scene" aria-hidden="true"></div><main id="desk"><section class="monitor-frame" aria-label="Portfolio monitor"><div class="desktop-screen">
 <div class="wallpaper" id="landscape" aria-hidden="true"></div>
 <header class="menu"><button id="power" type="button" title="System menu" aria-label="System menu"><svg viewBox="0 0 22 24" aria-hidden="true"><path d="M11.1 5.7c-.25-2.8 2.15-5.1 4.7-5.4.22 2.67-2.08 5.47-4.7 5.4ZM20.35 8.2c-4.4 2.72-3.23 8.04.68 9.48-1.06 2.72-3.08 6.02-5.23 6.02-1.62 0-2.45-1.02-4.45-1.02-1.92 0-3.01 1.02-4.43 1.02C3.99 23.7.8 17.28.8 12.6c0-4.08 2.72-6.84 6-6.84 1.78 0 3.22 1.08 4.36 1.08 1.25 0 2.9-1.26 4.96-1.15 1.54.06 3.16.8 4.23 2.51Z"/></svg></button><button id="app-name" title="Application menu">Finder</button><div id="menu-tools"><button id="find-file" title="Spotlight Search" aria-label="Spotlight Search"></button><button id="weather" aria-label="Change weather" popovertarget="weather-panel"></button><button id="outside" type="button" title="Look outside" aria-label="Look outside" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 10h18M12 10v11M7 6.5h.1m2.4 0h.1"/></svg><span>Outside</span></button><button id="sound" title="Sound muted" aria-label="Unmute sound" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="mute-mark" d="m15 9 6 6m0-6-6 6"/><path class="wave-mark" d="M15 8q4 4 0 8m3-11q7 7 0 14"/></svg></button><button id="preferences" title="System Settings" aria-label="System Settings"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65"><rect x="2" y="3" width="20" height="7" rx="3.5"/><rect x="2" y="14" width="20" height="7" rx="3.5"/><circle cx="6" cy="6.5" r="1.35" fill="currentColor"/><circle cx="18" cy="17.5" r="1.35" fill="currentColor"/></svg></button><button id="expand" type="button" title="Expand desktop" aria-label="Expand desktop" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="expand-corners" d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/><path class="restore-corners" d="M4 9h5V4m11 5h-5V4M9 20v-5H4m11 5v-5h5"/></svg></button><time id="clock"><span></span><b></b></time></div></header>
 <nav id="files" aria-label="Desktop files"></nav><section class="player"><button id="record" title="Silent record · no track loaded" aria-label="Turn record on" aria-pressed="false"><span class="disc"></span><span class="playmark" aria-hidden="true"></span></button><span id="record-label" role="status" class="sr-only">Record stopped. No track loaded.</span></section>
