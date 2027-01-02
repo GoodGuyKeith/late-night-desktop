@@ -1,6 +1,6 @@
 import {overhead} from './touch-layout.js?v=audit2';
 import {setupDevice} from './device.js?v=side1';
-import {studioRenderer} from './studio-render.js?v=padflight1';
+import {studioRenderer} from './studio-render.js?v=live1';
 import {setupTablet} from './tablet.js?v=folds2';
 import {outsideView} from './outside.js?v=stack2';
 import {pause} from './construction.js';
@@ -514,8 +514,9 @@ async function start(){
    camera.layers.set(0);scene.environment=env.texture;
  }
  function renderAll(){
-   renderCity();
-   studio.renderDesk();studio.resize();
+   if(opening)openingPass(opening.last);
+   else{renderCity();studio.renderDesk()}
+   studio.resize();
  }
  function fitModelRegions(W,H){
    // The pen and watch share a region. Expand for hover travel,
@@ -564,35 +565,69 @@ async function start(){
  let watchSecond=-1;
  const mq=()=>{canvas.dataset.motion=reduce.matches?'reduced':'ambient';change();};reduce.addEventListener('change',mq);mq();let visible=!document.hidden;
  const vis=()=>{visible=!document.hidden;prev=-1;dirty=true};document.addEventListener('visibilitychange',vis);
- // Bring up the desk lights as Studio Reveal hands off to the live scene.
- // Off-axis projection keeps the monitor registered during the short camera move.
- let openingStart=null;
- function openingPass(ms){
-  const t=Math.min(1,Math.max(0,(ms-openingStart)/1350));
-  if(t===1||reduce.matches||deskSettings.prefs.motion){
-   openingStart=null;
-   studio.renderDesk();
-   return;
+ // Studio Reveal runs on the live room, after layout and shader preparation.
+ // The final camera pose is the actual desk pose, including after a resize.
+ const root=document.documentElement,loader=document.querySelector('#scene-loading');
+ const deskElement=document.getElementById('desk');
+ const startPosition=new T.Vector3();
+ let opening=null;
+ function skipOpening(){
+  if(opening)opening.elapsed=1550;
+ }
+ loader.addEventListener('pointerdown',skipOpening,{signal:listeners.signal});
+ window.addEventListener('keydown',skipOpening,{signal:listeners.signal});
+ function finishOpening(){
+  opening=null;
+  root.classList.remove('scene-opening');
+  loader.style.removeProperty('--edge');
+  loader.style.removeProperty('--veil');
+  loader.style.removeProperty('--glint');
+  deskElement.style.removeProperty('--screen');
+ }
+ function openingPass(now){
+  const state=opening;
+  // Don't let shader compilation or a background tab skip the sweep.
+  state.elapsed+=Math.min(80,Math.max(0,now-state.last));
+  state.last=now;
+  const t=state.elapsed/1550;
+  if(t>=1||reduce.matches||deskSettings.prefs.motion||!room.room.visible){
+   finishOpening();renderCity();studio.renderDesk();return;
   }
-  const ease=t*t*(3-2*t),shift=device.kind()?0:.068*(1-ease);
+  const ramp=(a,b)=>T.MathUtils.smoothstep(t,a,b);
+  const edge=ramp(.18,.83),dolly=1-ramp(0,.77),warm=ramp(.24,.89);
   const light=lamp.intensity,exposure=renderer.toneMappingExposure;
-  const x=camera.position.x,projection=camera.projectionMatrix.elements;
-  const center=projection[8];
+  startPosition.copy(camera.position);
   try{
-   lamp.intensity=light*(.15+.85*ease);
-   renderer.toneMappingExposure=exposure*(.65+.35*ease);
-   camera.position.x=x+shift;
-   projection[8]=center-projection[0]*shift/D;
-   studio.renderDesk();
+   const touch=!!device.kind();
+   camera.translateZ(-(touch ? .16 : .32)*dolly);
+   camera.translateX((touch ? .032 : .118)*dolly);
+   camera.translateY(-(touch ? .025 : .075)*dolly);
+   camera.updateMatrixWorld();
+   lamp.intensity=light*(.2+.8*warm);
+   renderer.toneMappingExposure=exposure*(.75+.25*warm);
+   // The near edge of the table moves during the dolly.
+   backdrop.setScissorTest(false);
+   if(edge>0)renderCity();
+   studio.reveal(edge);
   }finally{
-   camera.position.x=x;projection[8]=center;camera.updateMatrixWorld();
-   renderer.toneMappingExposure=exposure;lamp.intensity=light;
+   backdrop.setScissorTest(true);
+   camera.position.copy(startPosition);camera.updateMatrixWorld();
+   lamp.intensity=light;renderer.toneMappingExposure=exposure;
   }
+  loader.style.setProperty('--edge',edge*100+'%');
+  loader.style.setProperty('--veil',1-ramp(0,.19));
+  loader.style.setProperty('--glint',ramp(.18,.26)*(1-ramp(.73,.83)));
+  deskElement.style.setProperty('--screen',ramp(.77,.99));
  }
  function markRendered(){
   if(canvas.dataset.drawCalls===undefined){
+   if(!reduce.matches&&!deskSettings.prefs.motion&&boot.mode==='loading'){
+    root.classList.add('scene-opening');
+    opening={last:0,elapsed:0};
+    openingPass(0);
+    opening.last=performance.now();
+   }
    boot.ready();
-   if(document.documentElement.classList.contains('scene-opening'))openingStart=performance.now();
    window.dispatchEvent(new Event('desk-visible'));
   }
   const desk=renderer.info.render,view=backdrop.info.render;
@@ -607,7 +642,7 @@ async function start(){
   if(document.body.matches('[data-device=phone].device-moving')){prev=-1;return}
   const hidden=document.body.classList.contains('asleep')||document.body.matches('.expanded:not(.looking-out)')||document.body.classList.contains('plain-mode')||document.querySelector('dialog.wi-inspect[open],#ipad[open]');
   if(hidden){
-    openingStart=null;
+    if(opening)finishOpening();
     if(!wasHidden)resetKeyboard();
     if(layoutPending&&document.querySelector('dialog.wi-inspect[open],#ipad[open]')){
       layoutPending=false;layout();renderAll();markRendered();
@@ -621,8 +656,7 @@ async function start(){
     wasHidden=true;prev=-1;return
   }if(wasHidden){wasHidden=false;layoutPending=true;dirty=true}
   if(layoutPending){layoutPending=false;layout()}
-  if(!room.room.visible)openingStart=null;
-  if(openingStart!==null)dirty=true;
+  if(opening)dirty=true;
   const deadline=nextFrame(ms,prev<0||dirty?ms:due);
   if(deadline===null)return;
   due=deadline;
@@ -691,7 +725,7 @@ async function start(){
   }
   if(room.plant.userData.flex(dt,reduce.matches))dirty=renderer.shadowMap.needsUpdate=true;
   city.update?.(reduce.matches?0:dt,elapsed);
-  renderCity();
+  if(!opening)renderCity();
   let opacity;
   if(lifting){
     const {g,ao}=lifting;
@@ -702,7 +736,7 @@ async function start(){
     if(region!==items[0]&&region!==lifting)dirty=true;
     region=lifting;renderer.shadowMap.needsUpdate=true;
   }
-  if(openingStart!==null&&room.room.visible)openingPass(ms);
+  if(opening)openingPass(ms);
   else if(dirty||keyMotion||lightMotion)studio.renderDesk();
   else if(room.room.visible){
     redrawRegion(region);
@@ -722,6 +756,7 @@ async function start(){
   markRendered();dirty=false;
  }
  stop=()=>{
+   if(opening)finishOpening();
    env.dispose();cityEnv.dispose();city.dispose();backdrop.dispose();backdrop.domElement.remove();listeners.abort();
    window.removeEventListener('pointermove',brushPlant);
    document.removeEventListener('pointerleave',clearBrush);

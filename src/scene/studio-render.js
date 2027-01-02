@@ -81,6 +81,15 @@ export function studioRenderer(T,{scene,camera,renderer,lights,deskLevels,room,m
   mirror.window.value=windowLight/100;
   refreshMirror();
  }
+ // Both sides of the reveal use exactly the same camera and depth geometry.
+ function reveal(fraction){
+  const {clientWidth:w,clientHeight:h}=renderer.domElement;
+  if(fraction>=1){renderDesk();return}
+  const edge=Math.round(w*fraction);
+  if(edge>0)renderDesk();
+  renderer.setScissor(edge,0,w-edge,h);renderer.setScissorTest(true);
+  try{pass('Wireframe')}finally{renderer.setScissorTest(false)}
+ }
  function paint(){
   frame=0;
   const {mode,compare,second,split}=settings;
@@ -138,5 +147,5 @@ export function studioRenderer(T,{scene,camera,renderer,lights,deskLevels,room,m
   if(!signal.aborted)renderDesk();
  }
  signal.addEventListener('abort',()=>{close();for(const m of cache.values())m.dispose()});
- return {open,update,close,renderDesk,resize(){if(original)update(settings)}};
+ return {open,update,close,renderDesk,reveal,resize(){if(original)update(settings)}};
 }
